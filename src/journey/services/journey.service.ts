@@ -671,39 +671,7 @@ export class JourneyService {
             .lean()
             .exec();
 
-        // Group steps by phaseId
-        const stepsByPhaseId = new Map<string, typeof steps>();
-        for (const step of steps) {
-            const pId = step.phaseId.toString();
-            if (!stepsByPhaseId.has(pId)) {
-                stepsByPhaseId.set(pId, []);
-            }
-            stepsByPhaseId.get(pId)!.push(step);
-        }
-
-        // Format phases with their steps
-        const formattedPhases = phases.map((phase) => {
-            const phaseIdStr = phase._id.toString();
-            const phaseSteps = stepsByPhaseId.get(phaseIdStr) || [];
-
-            return {
-                phaseId: phaseIdStr,
-                type: phase.type,
-                descriptionAr: phase.descriptionAr,
-                descriptionEn: phase.descriptionEn,
-                description: lang === 'ar' ? phase.descriptionAr : phase.descriptionEn,
-                steps: phaseSteps.map((step) => ({
-                    id: step._id.toString(),
-                    descriptionAr: step.descriptionAr,
-                    descriptionEn: step.descriptionEn,
-                    type: step.type,
-                    layoutType: step.layoutType,
-                    data: step.data,
-                })),
-            };
-        });
-
-        // Also provide flat list of all steps with phase info
+        // Provide flat list of all steps with phase info
         const phaseMap = new Map(phases.map((p) => [p._id.toString(), p]));
         const formattedSteps = steps.map((step) => {
             const parentPhase = phaseMap.get(step.phaseId.toString());
@@ -721,19 +689,6 @@ export class JourneyService {
 
         return {
             message: msg.dayStepsRetrievedSuccess,
-            day: {
-                id: day.id,
-                nameAr: day.nameAr,
-                nameEn: day.nameEn,
-                headerTextAr: day.headerTextAr,
-                headerTextEn: day.headerTextEn,
-                purpose: day.purpose,
-                expectedTime: day.expectedTime,
-                unitHintAr: day.unitHintAr,
-                unitHintEn: day.unitHintEn,
-                status: day.status,
-            },
-            phases: formattedPhases,
             steps: formattedSteps,
         };
     }

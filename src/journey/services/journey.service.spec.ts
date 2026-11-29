@@ -405,14 +405,9 @@ describe('JourneyService', () => {
 
         const res = await service.getDaySteps(mockUserId, mockDay1Id.toString(), AppLanguage.AR);
 
-        expect(res.day.id).toBe(mockDay1Id.toString());
-        expect(res.day.status).toBe(DayProgressStatus.CURRENT);
-        expect(res.phases).toHaveLength(1);
-        expect(res.phases[0].steps).toHaveLength(1);
-        expect(res.phases[0].steps[0].id).toBe(mockStep1Id.toString());
-        expect(res.phases[0].steps[0].layoutType).toBe('GRID-4');
         expect(res.steps).toHaveLength(1);
         expect(res.steps[0].id).toBe(mockStep1Id.toString());
+        expect(res.steps[0].layoutType).toBe('GRID-4');
     });
 
     it('should throw ForbiddenException if day is LOCKED when requesting steps', async () => {

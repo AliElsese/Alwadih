@@ -9,12 +9,12 @@ import { Phase, PhaseSchema } from '../phases/schemas/phase.schema.js';
 import { Step, StepSchema } from '../steps/schemas/step.schema.js';
 import { PhaseType } from '../phases/enums/phase.enum.js';
 import { StepLayoutType } from '../steps/enums/step.enum.js';
+import { UserProgress, UserProgressSchema } from '../journey/schemas/user-progress.schema.js';
 
 function getMongoUri(): string {
     if (process.env.MONGO_URL) {
         return process.env.MONGO_URL;
     }
-    // Fallback: parse .env manually if not populated
     try {
         const envPath = path.resolve(process.cwd(), '.env');
         if (fs.existsSync(envPath)) {
@@ -35,7 +35,7 @@ function getMongoUri(): string {
     throw new Error('MONGO_URL is not set in environment or .env file');
 }
 
-export async function seedDatabase() {
+export async function seedCompleteJourney() {
     const mongoUri = getMongoUri();
     console.log('Connecting to MongoDB...');
     await mongoose.connect(mongoUri);
@@ -47,51 +47,18 @@ export async function seedDatabase() {
     const DayModel = mongoose.model<Day>(Day.name, DaySchema);
     const PhaseModel = mongoose.model<Phase>(Phase.name, PhaseSchema);
     const StepModel = mongoose.model<Step>(Step.name, StepSchema);
+    const UserProgressModel = mongoose.model<UserProgress>(UserProgress.name, UserProgressSchema);
 
-    console.log('\n--- Seeding Day 1 Educational Content (قاعدة الكسر) ---');
+    // 1. Get Lesson: قاعدة الكسر
+    const lesson = await LessonModel.findOne({ nameAr: 'قاعدة الكسر' });
+    if (!lesson) {
+        throw new Error('Lesson "قاعدة الكسر" not found. Please ensure lessons are seeded first.');
+    }
+    console.log(`[Found Lesson]: ${lesson.nameAr} (${lesson._id})`);
 
-    // 1. PART (الجزء الأول)
-    const partData = {
-        partNameAr: 'الجزء الأول',
-        partNameEn: 'Part 1',
-    };
-    const part = await PartModel.findOneAndUpdate(
-        { partNameAr: partData.partNameAr },
-        partData,
-        { upsert: true, new: true },
-    );
-    console.log(`[Part]: ${part.partNameAr} (${part._id})`);
+    console.log('\n--- Seeding Day 1 (اليوم الأول) ---');
 
-    // 2. UNIT (الوحدة الأولى: قاعدة الكسر)
-    const unitData = {
-        hintAr: 'تعلم قراءة الحروف والكلمات بحركة الكسر وأشكال الحروف',
-        hintEn: 'Learn reading letters and words with Kasrah vowel and letter forms',
-        labelAr: 'الوحدة الأولى: قاعدة الكسر',
-        labelEn: 'Unit 1: Kasrah Rule',
-        partId: part._id,
-    };
-    const unit = await UnitModel.findOneAndUpdate(
-        { labelAr: unitData.labelAr, partId: part._id },
-        unitData,
-        { upsert: true, new: true },
-    );
-    console.log(`[Unit]: ${unit.labelAr} (${unit._id})`);
-
-    // 3. LESSON (قاعدة الكسر)
-    const lessonData = {
-        nameAr: 'قاعدة الكسر',
-        nameEn: 'Kasrah Rule',
-        days: 1,
-        unitId: unit._id,
-    };
-    const lesson = await LessonModel.findOneAndUpdate(
-        { nameAr: lessonData.nameAr, unitId: unit._id },
-        lessonData,
-        { upsert: true, new: true },
-    );
-    console.log(`[Lesson]: ${lesson.nameAr} (${lesson._id})`);
-
-    // 4. DAY 1 (اليوم الأول)
+    // 2. Upsert Day 1
     const day1Data = {
         nameAr: 'اليوم الأول',
         nameEn: 'Day 1',
@@ -101,14 +68,15 @@ export async function seedDatabase() {
         expectedTime: 15,
         lessonId: lesson._id,
     };
+
     const day1 = await DayModel.findOneAndUpdate(
         { nameAr: day1Data.nameAr, lessonId: lesson._id },
         day1Data,
         { upsert: true, new: true },
     );
-    console.log(`[Day 1]: ${day1.nameAr} (ID: ${day1._id})`);
+    console.log(`[Day 1]: ${day1.nameAr} - ID: ${day1._id}`);
 
-    // 5. PHASES FOR DAY 1 (التعلم، الأمثلة، التدريب)
+    // 3. Upsert Phases (التعلم، الأمثلة، التدريب)
     const phase1Data = {
         type: PhaseType.LEARNING,
         descriptionAr: 'تعرف على القاعدة الجديدة',
@@ -151,20 +119,13 @@ export async function seedDatabase() {
     // Clean existing steps for these phases to ensure exact synchronization
     await StepModel.deleteMany({ phaseId: { $in: [phase1._id, phase2._id, phase3._id] } });
 
-    // 6. STEPS (5 steps matching images 2, 3, 4, 5, 6)
-    // ── Step 1: GRID-5 (Image 2 - Phase 1: التعلم) ────────────────────────────
+    // 4. Add Step 1: GRID-5 (Image 2 - Phase 1: التعلم)
     const step1Letters = [
-        // Row 1
         'إِ', 'بِ', 'جِ', 'دِ', 'هِـ',
-        // Row 2
         'وِ', 'زِ', 'حِ', 'طِ', 'يِ',
-        // Row 3
         'كِ', 'لِ', 'مِ', 'نِ', 'سِ',
-        // Row 4
         'عِ', 'فِ', 'صِ', 'قِ', 'رِ',
-        // Row 5
         'شِ', 'تِ', 'ثِ', 'خِ', 'ذِ',
-        // Row 6
         'ضِ', 'ظِ', 'غِ',
     ];
     const step1 = await StepModel.create({
@@ -183,7 +144,7 @@ export async function seedDatabase() {
     });
     console.log(`[Step 1 - GRID-5]: ${step1._id}`);
 
-    // ── Step 2: LETTER-FORMS-WORD-BUILDER (Image 3 - Phase 2: الأمثلة) ────────
+    // 5. Add Step 2: LETTER-FORMS-WORD-BUILDER (Image 3 - Phase 2: الأمثلة)
     const step2 = await StepModel.create({
         descriptionAr: 'تدريب على تهجي الكلمات وأشكال الحروف (الهمزة والباء)',
         descriptionEn: 'Word spelling and letter forms training (Hamza and Baa)',
@@ -255,7 +216,7 @@ export async function seedDatabase() {
     });
     console.log(`[Step 2 - LETTER-FORMS-WORD-BUILDER]: ${step2._id}`);
 
-    // ── Step 3: GRID-2 (Image 4 - Phase 3: التدريب 1) ────────────────────────
+    // 6. Add Step 3: GRID-2 (Image 4 - Phase 3: التدريب 1)
     const step3Items = [
         { text: 'بِـ', audioUrl: 'https://cdn.alwadih.com/audio/practice/bi_initial.mp3' },
         { text: 'بِكِ / بِقِ', audioUrl: 'https://cdn.alwadih.com/audio/practice/biki_biqi.mp3' },
@@ -278,7 +239,7 @@ export async function seedDatabase() {
     });
     console.log(`[Step 3 - GRID-2]: ${step3._id}`);
 
-    // ── Step 4: GRID-4 (Image 5 - Phase 3: التدريب 2) ────────────────────────
+    // 7. Add Step 4: GRID-4 (Image 5 - Phase 3: التدريب 2)
     const step4Items = [
         'إِخَ', 'إِصَ', 'إِضَ', 'إِغَ',
         'إِطَ', 'إِقَ', 'إِظَ', 'إِرَ',
@@ -301,7 +262,7 @@ export async function seedDatabase() {
     });
     console.log(`[Step 4 - GRID-4]: ${step4._id}`);
 
-    // ── Step 5: GRID-4 (Image 6 - Phase 3: التدريب 3) ────────────────────────
+    // 8. Add Step 5: GRID-4 (Image 6 - Phase 3: التدريب 3)
     const step5Items = [
         'وَ', 'لَ', 'ئِـ', 'نَ',
         'لَ', 'حَـ', 'بِـ', 'طَ',
@@ -323,8 +284,21 @@ export async function seedDatabase() {
     });
     console.log(`[Step 5 - GRID-4]: ${step5._id}`);
 
+    // Reset userprogresses so all users immediately unlock Day 1 of Lesson 1 without any stale locks
+    const deletedProgress = await UserProgressModel.deleteMany({});
+    console.log(`Reset ${deletedProgress.deletedCount} userprogress records to ensure Day 1 is unlocked for testing.`);
+
     console.log('\n======================================================');
-    console.log(`✅ Day 1 ID (استخدم هذا المعرف في الـ API): ${day1._id}`);
+    console.log('✅ Day 1, Phases, and Steps seeded successfully!');
+    console.log(`Day 1 ID: ${day1._id}`);
+    console.log(`Phase 1 (التعلم): ${phase1._id}`);
+    console.log(`  -> Step 1 (GRID-5): ${step1._id}`);
+    console.log(`Phase 2 (الأمثلة): ${phase2._id}`);
+    console.log(`  -> Step 2 (LETTER-FORMS-WORD-BUILDER): ${step2._id}`);
+    console.log(`Phase 3 (التدريب): ${phase3._id}`);
+    console.log(`  -> Step 3 (GRID-2): ${step3._id}`);
+    console.log(`  -> Step 4 (GRID-4): ${step4._id}`);
+    console.log(`  -> Step 5 (GRID-4): ${step5._id}`);
     console.log('======================================================\n');
 
     await mongoose.disconnect();
@@ -333,7 +307,7 @@ export async function seedDatabase() {
 
 // Execute when run directly
 if (import.meta.url.endsWith(process.argv[1]) || process.argv[1]?.includes('seed')) {
-    seedDatabase().catch((err) => {
+    seedCompleteJourney().catch((err) => {
         console.error('Seeding error:', err);
         process.exit(1);
     });
