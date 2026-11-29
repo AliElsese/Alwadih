@@ -48,211 +48,285 @@ export async function seedDatabase() {
     const PhaseModel = mongoose.model<Phase>(Phase.name, PhaseSchema);
     const StepModel = mongoose.model<Step>(Step.name, StepSchema);
 
-    console.log('\n--- Seeding Educational Content (Parts, Units, Lessons, Days, Phases, Steps) ---');
+    console.log('\n--- Seeding Day 1 Educational Content (قاعدة الكسر) ---');
 
-    // 1. PARTS (2 objects)
-    const part1Data = {
-        partNameAr: 'الجزء الأول: أحكام النون الساكنة والتنوين',
-        partNameEn: 'Part 1: Rules of Noon Sakinah and Tanween',
+    // 1. PART (الجزء الأول)
+    const partData = {
+        partNameAr: 'الجزء الأول',
+        partNameEn: 'Part 1',
     };
-    let part1 = await PartModel.findOne({ partNameAr: part1Data.partNameAr });
-    if (!part1) {
-        part1 = await PartModel.create(part1Data);
-        console.log(`[Created Part 1]: ${part1.partNameAr} (${part1._id})`);
-    } else {
-        console.log(`[Found Part 1]: ${part1.partNameAr} (${part1._id})`);
-    }
+    const part = await PartModel.findOneAndUpdate(
+        { partNameAr: partData.partNameAr },
+        partData,
+        { upsert: true, new: true },
+    );
+    console.log(`[Part]: ${part.partNameAr} (${part._id})`);
 
-    const part2Data = {
-        partNameAr: 'الجزء الثاني: أحكام الميم الساكنة والميم والنون المشددتين',
-        partNameEn: 'Part 2: Rules of Meem Sakinah and Doubled Letters',
+    // 2. UNIT (الوحدة الأولى: قاعدة الكسر)
+    const unitData = {
+        hintAr: 'تعلم قراءة الحروف والكلمات بحركة الكسر وأشكال الحروف',
+        hintEn: 'Learn reading letters and words with Kasrah vowel and letter forms',
+        labelAr: 'الوحدة الأولى: قاعدة الكسر',
+        labelEn: 'Unit 1: Kasrah Rule',
+        partId: part._id,
     };
-    let part2 = await PartModel.findOne({ partNameAr: part2Data.partNameAr });
-    if (!part2) {
-        part2 = await PartModel.create(part2Data);
-        console.log(`[Created Part 2]: ${part2.partNameAr} (${part2._id})`);
-    } else {
-        console.log(`[Found Part 2]: ${part2.partNameAr} (${part2._id})`);
-    }
+    const unit = await UnitModel.findOneAndUpdate(
+        { labelAr: unitData.labelAr, partId: part._id },
+        unitData,
+        { upsert: true, new: true },
+    );
+    console.log(`[Unit]: ${unit.labelAr} (${unit._id})`);
 
-    // 2. UNITS (2 objects linked to Part 1)
-    const unit1Data = {
-        hintAr: 'مقدمة وتفصيل حكم الإظهار الحلقي وحروفه الستة في القرآن الكريم',
-        hintEn: 'Introduction and details of Throat Manifestation (Izhar Halqi) and its 6 letters',
-        labelAr: 'الوحدة الأولى: الإظهار الحلقي',
-        labelEn: 'Unit 1: Throat Manifestation (Izhar Halqi)',
-        partId: part1._id,
+    // 3. LESSON (قاعدة الكسر)
+    const lessonData = {
+        nameAr: 'قاعدة الكسر',
+        nameEn: 'Kasrah Rule',
+        days: 1,
+        unitId: unit._id,
     };
-    let unit1 = await UnitModel.findOne({ labelAr: unit1Data.labelAr, partId: part1._id });
-    if (!unit1) {
-        unit1 = await UnitModel.create(unit1Data);
-        console.log(`[Created Unit 1]: ${unit1.labelAr} (${unit1._id})`);
-    } else {
-        console.log(`[Found Unit 1]: ${unit1.labelAr} (${unit1._id})`);
-    }
+    const lesson = await LessonModel.findOneAndUpdate(
+        { nameAr: lessonData.nameAr, unitId: unit._id },
+        lessonData,
+        { upsert: true, new: true },
+    );
+    console.log(`[Lesson]: ${lesson.nameAr} (${lesson._id})`);
 
-    const unit2Data = {
-        hintAr: 'شرح أحكام الإدغام بقسميه: الإدغام بغنة والإدغام بغير غنة',
-        hintEn: 'Explanation of Assimilation (Idgham) with and without nasalization',
-        labelAr: 'الوحدة الثانية: الإدغام',
-        labelEn: 'Unit 2: Assimilation (Idgham)',
-        partId: part1._id,
-    };
-    let unit2 = await UnitModel.findOne({ labelAr: unit2Data.labelAr, partId: part1._id });
-    if (!unit2) {
-        unit2 = await UnitModel.create(unit2Data);
-        console.log(`[Created Unit 2]: ${unit2.labelAr} (${unit2._id})`);
-    } else {
-        console.log(`[Found Unit 2]: ${unit2.labelAr} (${unit2._id})`);
-    }
-
-    // 3. LESSONS (2 objects linked to Unit 1)
-    const lesson1Data = {
-        nameAr: 'الدرس الأول: مفهوم الإظهار وحرفا الهمزة والهاء',
-        nameEn: 'Lesson 1: Concept of Izhar and Letters Hamza & Ha',
-        days: 3,
-        unitId: unit1._id,
-    };
-    let lesson1 = await LessonModel.findOne({ nameAr: lesson1Data.nameAr, unitId: unit1._id });
-    if (!lesson1) {
-        lesson1 = await LessonModel.create(lesson1Data);
-        console.log(`[Created Lesson 1]: ${lesson1.nameAr} (${lesson1._id})`);
-    } else {
-        console.log(`[Found Lesson 1]: ${lesson1.nameAr} (${lesson1._id})`);
-    }
-
-    const lesson2Data = {
-        nameAr: 'الدرس الثاني: باقي حروف الحلق (العين والحاء والغين والخاء)',
-        nameEn: 'Lesson 2: Remaining Throat Letters (Ayn, Ha, Ghayn, Kha)',
-        days: 4,
-        unitId: unit1._id,
-    };
-    let lesson2 = await LessonModel.findOne({ nameAr: lesson2Data.nameAr, unitId: unit1._id });
-    if (!lesson2) {
-        lesson2 = await LessonModel.create(lesson2Data);
-        console.log(`[Created Lesson 2]: ${lesson2.nameAr} (${lesson2._id})`);
-    } else {
-        console.log(`[Found Lesson 2]: ${lesson2.nameAr} (${lesson2._id})`);
-    }
-
-    // 4. DAYS (2 objects linked to Lesson 1)
+    // 4. DAY 1 (اليوم الأول)
     const day1Data = {
-        nameAr: 'اليوم الأول: مقدمة ومفهوم الإظهار الحلقي',
-        nameEn: 'Day 1: Introduction and Concept of Izhar Halqi',
-        headerTextAr: 'تعرف على معنى الإظهار الحلقي ومخرجه الصوتي',
-        headerTextEn: 'Learn the meaning of Izhar Halqi and its articulation point',
-        purpose: 'استيعاب مفهوم الإظهار والتمييز بين النون المظهرة وغيرها',
-        expectedTime: 25,
-        lessonId: lesson1._id,
+        nameAr: 'اليوم الأول',
+        nameEn: 'Day 1',
+        headerTextAr: 'الكسرة بتقول "شد أسنانك تحت" !',
+        headerTextEn: 'Kasrah says: pull your teeth down!',
+        purpose: 'تدريب على تهجي الكلمات',
+        expectedTime: 15,
+        lessonId: lesson._id,
     };
-    let day1 = await DayModel.findOne({ nameAr: day1Data.nameAr, lessonId: lesson1._id });
-    if (!day1) {
-        day1 = await DayModel.create(day1Data);
-        console.log(`[Created Day 1]: ${day1.nameAr} (${day1._id})`);
-    } else {
-        console.log(`[Found Day 1]: ${day1.nameAr} (${day1._id})`);
-    }
+    const day1 = await DayModel.findOneAndUpdate(
+        { nameAr: day1Data.nameAr, lessonId: lesson._id },
+        day1Data,
+        { upsert: true, new: true },
+    );
+    console.log(`[Day 1]: ${day1.nameAr} (ID: ${day1._id})`);
 
-    const day2Data = {
-        nameAr: 'اليوم الثاني: التطبيق العملي على الهمزة والهاء',
-        nameEn: 'Day 2: Practical Application on Hamza and Ha',
-        headerTextAr: 'أمثلة تطبيقية من القرآن الكريم على حرفي الهمزة والهاء',
-        headerTextEn: 'Practical Quranic examples on letters Hamza and Ha',
-        purpose: 'إتقان نطق النون الساكنة والتنوين عند ملاقاة الهمزة والهاء',
-        expectedTime: 30,
-        lessonId: lesson1._id,
-    };
-    let day2 = await DayModel.findOne({ nameAr: day2Data.nameAr, lessonId: lesson1._id });
-    if (!day2) {
-        day2 = await DayModel.create(day2Data);
-        console.log(`[Created Day 2]: ${day2.nameAr} (${day2._id})`);
-    } else {
-        console.log(`[Found Day 2]: ${day2.nameAr} (${day2._id})`);
-    }
-
-    // 5. PHASES (2 objects linked to Day 1)
+    // 5. PHASES FOR DAY 1 (التعلم، الأمثلة، التدريب)
     const phase1Data = {
         type: PhaseType.LEARNING,
-        descriptionAr: 'مرحلة التعلم النظري والشرح التفاعلي لقاعدة الإظهار الحلقي',
-        descriptionEn: 'Theoretical learning and interactive explanation phase of Izhar Halqi rule',
+        descriptionAr: 'تعرف على القاعدة الجديدة',
+        descriptionEn: 'Learn the new rule',
         dayId: day1._id,
     };
-    let phase1 = await PhaseModel.findOne({ type: phase1Data.type, dayId: day1._id });
-    if (!phase1) {
-        phase1 = await PhaseModel.create(phase1Data);
-        console.log(`[Created Phase 1]: ${phase1.type} (${phase1._id})`);
-    } else {
-        console.log(`[Found Phase 1]: ${phase1.type} (${phase1._id})`);
-    }
+    const phase1 = await PhaseModel.findOneAndUpdate(
+        { type: phase1Data.type, dayId: day1._id },
+        phase1Data,
+        { upsert: true, new: true },
+    );
+    console.log(`[Phase 1 - التعلم]: ${phase1._id}`);
 
     const phase2Data = {
         type: PhaseType.EXAMPLES,
-        descriptionAr: 'مرحلة الاستماع للأمثلة الصوتية المرتلة وتحديد مواضع الحكم',
-        descriptionEn: 'Audio recitation examples and rule location identification phase',
+        descriptionAr: 'استمع للنطق الصحيح وكرّره',
+        descriptionEn: 'Listen to correct pronunciation and repeat',
         dayId: day1._id,
     };
-    let phase2 = await PhaseModel.findOne({ type: phase2Data.type, dayId: day1._id });
-    if (!phase2) {
-        phase2 = await PhaseModel.create(phase2Data);
-        console.log(`[Created Phase 2]: ${phase2.type} (${phase2._id})`);
-    } else {
-        console.log(`[Found Phase 2]: ${phase2.type} (${phase2._id})`);
-    }
+    const phase2 = await PhaseModel.findOneAndUpdate(
+        { type: phase2Data.type, dayId: day1._id },
+        phase2Data,
+        { upsert: true, new: true },
+    );
+    console.log(`[Phase 2 - الأمثلة]: ${phase2._id}`);
 
-    // 6. STEPS (2 objects linked to Phase 1)
-    const step1Data = {
-        descriptionAr: 'شرح مخرج حروف الحلق مع النون الساكنة والتنوين',
-        descriptionEn: 'Explanation of throat articulation points with Noon Sakinah and Tanween',
-        type: 'lesson_presentation',
+    const phase3Data = {
+        type: PhaseType.TRAINING,
+        descriptionAr: 'تفاعل مع الحروف والحركات',
+        descriptionEn: 'Interact with letters and vowels',
+        dayId: day1._id,
+    };
+    const phase3 = await PhaseModel.findOneAndUpdate(
+        { type: phase3Data.type, dayId: day1._id },
+        phase3Data,
+        { upsert: true, new: true },
+    );
+    console.log(`[Phase 3 - التدريب]: ${phase3._id}`);
+
+    // Clean existing steps for these phases to ensure exact synchronization
+    await StepModel.deleteMany({ phaseId: { $in: [phase1._id, phase2._id, phase3._id] } });
+
+    // 6. STEPS (5 steps matching images 2, 3, 4, 5, 6)
+    // ── Step 1: GRID-5 (Image 2 - Phase 1: التعلم) ────────────────────────────
+    const step1Letters = [
+        // Row 1
+        'إِ', 'بِ', 'جِ', 'دِ', 'هِـ',
+        // Row 2
+        'وِ', 'زِ', 'حِ', 'طِ', 'يِ',
+        // Row 3
+        'كِ', 'لِ', 'مِ', 'نِ', 'سِ',
+        // Row 4
+        'عِ', 'فِ', 'صِ', 'قِ', 'رِ',
+        // Row 5
+        'شِ', 'تِ', 'ثِ', 'خِ', 'ذِ',
+        // Row 6
+        'ضِ', 'ظِ', 'غِ',
+    ];
+    const step1 = await StepModel.create({
+        descriptionAr: 'قاعدة الكسر - الحروف الهجائية بحركة الكسر',
+        descriptionEn: 'Kasrah Rule - Arabic Alphabet with Kasrah',
+        type: 'letters_grid',
+        layoutType: StepLayoutType.GRID_5,
+        data: {
+            title: 'قاعدة الكسر',
+            items: step1Letters.map((char) => ({
+                text: char,
+                audioUrl: `https://cdn.alwadih.com/audio/letters/kasrah/${encodeURIComponent(char)}.mp3`,
+            })),
+        },
+        phaseId: phase1._id,
+    });
+    console.log(`[Step 1 - GRID-5]: ${step1._id}`);
+
+    // ── Step 2: LETTER-FORMS-WORD-BUILDER (Image 3 - Phase 2: الأمثلة) ────────
+    const step2 = await StepModel.create({
+        descriptionAr: 'تدريب على تهجي الكلمات وأشكال الحروف (الهمزة والباء)',
+        descriptionEn: 'Word spelling and letter forms training (Hamza and Baa)',
+        type: 'word_builder',
+        layoutType: StepLayoutType.LETTER_FORMS_WORD_BUILDER,
+        data: {
+            title: 'تدريب على تهجي الكلمات',
+            sections: [
+                {
+                    title: 'أشكال الحروف',
+                    letterForms: [
+                        { text: 'إِ', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza_kasra.mp3', isTarget: false },
+                        { text: 'ـئِـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza_medial.mp3', isTarget: true },
+                        { text: 'ـئـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza_nabra.mp3', isTarget: false },
+                        { text: 'ـئِـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza_nabra2.mp3', isTarget: false },
+                        { text: 'ـئ', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza_final.mp3', isTarget: false },
+                    ],
+                    examples: [
+                        {
+                            firstLetter: { text: 'يَـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ya.mp3' },
+                            targetLetter: { text: 'ـشَـ' },
+                            blendedPart: { text: 'يَشَـ', audioUrl: 'https://cdn.alwadih.com/audio/syllables/yasha.mp3' },
+                            remainingLetter: { text: 'إِ' },
+                            fullWord: { text: 'يَشَإِ', audioUrl: 'https://cdn.alwadih.com/audio/words/yasha_i.mp3' },
+                        },
+                        {
+                            firstLetter: { text: 'يَـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ya.mp3' },
+                            targetLetter: { text: 'ـئِـ' },
+                            blendedPart: { text: 'يَئِـ', audioUrl: 'https://cdn.alwadih.com/audio/syllables/ya_i.mp3' },
+                            remainingLetter: { text: 'سَ' },
+                            fullWord: { text: 'يَئِسَ', audioUrl: 'https://cdn.alwadih.com/audio/words/ya_isa.mp3' },
+                        },
+                        {
+                            firstLetter: { text: 'نَـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/na.mp3' },
+                            targetLetter: { text: 'ـبَـ' },
+                            blendedPart: { text: 'نَبَـ', audioUrl: 'https://cdn.alwadih.com/audio/syllables/naba.mp3' },
+                            remainingLetter: { text: 'إِ' },
+                            fullWord: { text: 'نَبَإِ', audioUrl: 'https://cdn.alwadih.com/audio/words/naba_i.mp3' },
+                        },
+                    ],
+                },
+                {
+                    title: 'أشكال الحروف',
+                    letterForms: [
+                        { text: 'بِـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ba_initial.mp3', isTarget: false },
+                        { text: 'ـبِـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ba_medial.mp3', isTarget: true },
+                        { text: 'ـبِ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ba_final.mp3', isTarget: false },
+                    ],
+                    examples: [
+                        {
+                            firstLetter: { text: 'تَـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ta.mp3' },
+                            targetLetter: { text: 'ـبِـ' },
+                            blendedPart: { text: 'تَبِـ', audioUrl: 'https://cdn.alwadih.com/audio/syllables/tabi.mp3' },
+                            remainingLetter: { text: 'عَ' },
+                            fullWord: { text: 'تَبِعَ', audioUrl: 'https://cdn.alwadih.com/audio/words/tabia.mp3' },
+                        },
+                        {
+                            firstLetter: { text: 'حَـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ha.mp3' },
+                            targetLetter: { text: 'ـبِـ' },
+                            blendedPart: { text: 'حَبِـ', audioUrl: 'https://cdn.alwadih.com/audio/syllables/habi.mp3' },
+                            remainingLetter: { text: 'طَ' },
+                            fullWord: { text: 'حَبِطَ', audioUrl: 'https://cdn.alwadih.com/audio/words/habita.mp3' },
+                        },
+                    ],
+                },
+            ],
+        },
+        phaseId: phase2._id,
+    });
+    console.log(`[Step 2 - LETTER-FORMS-WORD-BUILDER]: ${step2._id}`);
+
+    // ── Step 3: GRID-2 (Image 4 - Phase 3: التدريب 1) ────────────────────────
+    const step3Items = [
+        { text: 'بِـ', audioUrl: 'https://cdn.alwadih.com/audio/practice/bi_initial.mp3' },
+        { text: 'بِكِ / بِقِ', audioUrl: 'https://cdn.alwadih.com/audio/practice/biki_biqi.mp3' },
+        { text: 'بِدِ / بِضِ', audioUrl: 'https://cdn.alwadih.com/audio/practice/bidi_bidhi.mp3' },
+        { text: 'بِصَ / بِسَ', audioUrl: 'https://cdn.alwadih.com/audio/practice/bisa_bisa2.mp3' },
+        { text: 'إِبِ / أَبِ', audioUrl: 'https://cdn.alwadih.com/audio/practice/ibi_abi.mp3' },
+        { text: 'إِ / هِـ', audioUrl: 'https://cdn.alwadih.com/audio/practice/i_hi.mp3' },
+    ];
+    const step3 = await StepModel.create({
+        descriptionAr: 'تدريب على الحروف المتشابهة نطقًا أو كتابةً',
+        descriptionEn: 'Training on phonetically or visually similar letters',
+        type: 'grid_practice',
         layoutType: StepLayoutType.GRID_2,
         data: {
-            title: 'مخرج الإظهار الحلقي',
-            definition: 'الإظهار لغةً هو البيان، واصطلاحاً هو إخراج كل حرف من مخرجه من غير غنة زائدة.',
-            throatSections: [
-                { name: 'أقصى الحلق', letters: ['ء', 'هـ'] },
-                { name: 'وسط الحلق', letters: ['ع', 'ح'] },
-                { name: 'أدنى الحلق', letters: ['غ', 'خ'] },
-            ],
-            audioSample: 'https://cdn.alwadih.com/audio/izhar_intro.mp3',
+            title: 'تدريب على الحروف المتشابهة',
+            subtitle: 'نطقًا أو كتابةً',
+            items: step3Items,
         },
-        phaseId: phase1._id,
-    };
-    let step1 = await StepModel.findOne({ descriptionAr: step1Data.descriptionAr, phaseId: phase1._id });
-    if (!step1) {
-        step1 = await StepModel.create(step1Data);
-        console.log(`[Created Step 1]: ${step1.descriptionAr} (${step1._id})`);
-    } else {
-        console.log(`[Found Step 1]: ${step1.descriptionAr} (${step1._id})`);
-    }
+        phaseId: phase3._id,
+    });
+    console.log(`[Step 3 - GRID-2]: ${step3._id}`);
 
-    const step2Data = {
-        descriptionAr: 'مقارنة صوتية وتفاعلية بين النون المظهرة والنون المخفاة',
-        descriptionEn: 'Audio and interactive comparison between manifest Noon and concealed Noon',
-        type: 'interactive_quiz',
+    // ── Step 4: GRID-4 (Image 5 - Phase 3: التدريب 2) ────────────────────────
+    const step4Items = [
+        'إِخَ', 'إِصَ', 'إِضَ', 'إِغَ',
+        'إِطَ', 'إِقَ', 'إِظَ', 'إِرَ',
+        'بِخَ', 'بِصَ', 'بِضَ', 'بِغَ',
+        'بِطَ', 'بِقَ', 'بِظَ', 'بِرَ',
+    ];
+    const step4 = await StepModel.create({
+        descriptionAr: 'تدريب على الحروف المرققة مع الحروف المفخمة',
+        descriptionEn: 'Training on light vs heavy letters',
+        type: 'grid_practice',
         layoutType: StepLayoutType.GRID_4,
         data: {
-            questionAr: 'استمع للكلمة التالية وحدد الحكم الصحيح: (مَنْ آمَنَ)',
-            questionEn: 'Listen to the word and choose the correct rule: (Man Amana)',
-            audioUrl: 'https://cdn.alwadih.com/audio/man_amana.mp3',
-            options: [
-                { id: '1', text: 'إظهار حلقي', isCorrect: true },
-                { id: '2', text: 'إدغام بغنة', isCorrect: false },
-                { id: '3', text: 'إقلاب', isCorrect: false },
-                { id: '4', text: 'إخفاء حقيقي', isCorrect: false },
-            ],
-            feedbackSuccess: 'أحسنت! جاءت الهمزة بعد النون الساكنة وهو حكم الإظهار الحلقي.',
+            title: 'تدريب على الحروف المرققة مع الحروف المفخمة',
+            items: step4Items.map((text) => ({
+                text,
+                audioUrl: `https://cdn.alwadih.com/audio/practice/tarqeeq_tafkheem/${encodeURIComponent(text)}.mp3`,
+            })),
         },
-        phaseId: phase1._id,
-    };
-    let step2 = await StepModel.findOne({ descriptionAr: step2Data.descriptionAr, phaseId: phase1._id });
-    if (!step2) {
-        step2 = await StepModel.create(step2Data);
-        console.log(`[Created Step 2]: ${step2.descriptionAr} (${step2._id})`);
-    } else {
-        console.log(`[Found Step 2]: ${step2.descriptionAr} (${step2._id})`);
-    }
+        phaseId: phase3._id,
+    });
+    console.log(`[Step 4 - GRID-4]: ${step4._id}`);
 
-    console.log('\n--- Seeding Completed Successfully! ---');
+    // ── Step 5: GRID-4 (Image 6 - Phase 3: التدريب 3) ────────────────────────
+    const step5Items = [
+        'وَ', 'لَ', 'ئِـ', 'نَ',
+        'لَ', 'حَـ', 'بِـ', 'طَ',
+        'لَ', 'لَ', 'بِـ', 'ثَ',
+    ];
+    const step5 = await StepModel.create({
+        descriptionAr: 'تدريب القراءة السريعة',
+        descriptionEn: 'Speed reading training',
+        type: 'speed_reading',
+        layoutType: StepLayoutType.GRID_4,
+        data: {
+            title: 'تدريب القراءة السريعة',
+            items: step5Items.map((text) => ({
+                text,
+                audioUrl: `https://cdn.alwadih.com/audio/speed_reading/${encodeURIComponent(text)}.mp3`,
+            })),
+        },
+        phaseId: phase3._id,
+    });
+    console.log(`[Step 5 - GRID-4]: ${step5._id}`);
+
+    console.log('\n======================================================');
+    console.log(`✅ Day 1 ID (استخدم هذا المعرف في الـ API): ${day1._id}`);
+    console.log('======================================================\n');
+
     await mongoose.disconnect();
     console.log('MongoDB connection closed.');
 }

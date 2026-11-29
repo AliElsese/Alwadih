@@ -49,11 +49,76 @@ describe('validateStepLayoutData', () => {
 
     it('should accept valid GRID items', () => {
         const result = validateStepLayoutData(StepLayoutType.GRID_4, {
+            title: 'تدريب على الحروف',
+            subtitle: 'نطقًا أو كتابةً',
             items: [
                 { text: 'أ', audioUrl: 'https://example.com/alif.mp3' },
                 { text: 'ب', audioUrl: 'https://example.com/baa.mp3' },
             ],
         });
+        expect(result.valid).toBe(true);
+    });
+
+    // ── LETTER-FORMS-WORD-BUILDER tests ──────────────────────────────────────────
+    it('should reject LETTER-FORMS-WORD-BUILDER without sections or letterForms/examples', () => {
+        const result = validateStepLayoutData(StepLayoutType.LETTER_FORMS_WORD_BUILDER, {});
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('must contain either "sections" or');
+    });
+
+    it('should reject LETTER-FORMS-WORD-BUILDER with empty sections array', () => {
+        const result = validateStepLayoutData(StepLayoutType.LETTER_FORMS_WORD_BUILDER, {
+            sections: [],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.sections must contain at least one section');
+    });
+
+    it('should reject LETTER-FORMS-WORD-BUILDER without letterForms in single-section mode', () => {
+        const result = validateStepLayoutData(StepLayoutType.LETTER_FORMS_WORD_BUILDER, {
+            examples: [],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.letterForms must be an array');
+    });
+
+    it('should reject LETTER-FORMS-WORD-BUILDER with empty letterForms', () => {
+        const result = validateStepLayoutData(StepLayoutType.LETTER_FORMS_WORD_BUILDER, {
+            letterForms: [],
+            examples: [{}],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.letterForms must contain at least one item');
+    });
+
+    it('should reject LETTER-FORMS-WORD-BUILDER without examples array', () => {
+        const result = validateStepLayoutData(StepLayoutType.LETTER_FORMS_WORD_BUILDER, {
+            letterForms: [{ text: 'بـ' }],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.examples must be an array');
+    });
+
+    it('should reject LETTER-FORMS-WORD-BUILDER if firstLetter audioUrl is missing', () => {
+        const result = validateStepLayoutData(StepLayoutType.LETTER_FORMS_WORD_BUILDER, {
+            letterForms: [{ text: 'بـ' }],
+            examples: [
+                {
+                    firstLetter: { text: 'تَ' },
+                    targetLetter: { text: 'ـبِـ' },
+                    blendedPart: { text: 'تَبِـ', audioUrl: 'https://example.com/tabi.mp3' },
+                    remainingLetter: { text: 'عَ' },
+                    fullWord: { text: 'تَبِعَ', audioUrl: 'https://example.com/tabia.mp3' },
+                },
+            ],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.examples[0].firstLetter.audioUrl is required');
+    });
+
+    it('should accept valid multi-section LETTER-FORMS-WORD-BUILDER data', () => {
+        const sample = stepLayoutSamples[StepLayoutType.LETTER_FORMS_WORD_BUILDER];
+        const result = validateStepLayoutData(StepLayoutType.LETTER_FORMS_WORD_BUILDER, sample);
         expect(result.valid).toBe(true);
     });
 });

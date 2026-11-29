@@ -29,12 +29,186 @@ export function validateStepLayoutData(
         return validateGridData(data);
     }
 
+    // ── LETTER-FORMS-WORD-BUILDER ─────────────────────────────────────────────
+    if (layoutType === StepLayoutType.LETTER_FORMS_WORD_BUILDER) {
+        return validateLetterFormsWordBuilderData(data);
+    }
+
     // Unknown layoutType – fail safe (should never reach here if enum is in sync)
     return { valid: false, message: `No data validator defined for layoutType "${layoutType}".` };
 }
 
+// ─── LETTER-FORMS-WORD-BUILDER validator ─────────────────────────────────────
+function validateLetterFormsWordBuilderData(data: Record<string, unknown>): ValidationResult {
+    if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
+        return { valid: false, message: 'data.title must be a non-empty string when provided.' };
+    }
+
+    if (data.subtitle !== undefined && (typeof data.subtitle !== 'string' || data.subtitle.trim() === '')) {
+        return { valid: false, message: 'data.subtitle must be a non-empty string when provided.' };
+    }
+
+    // Case 1: Multiple sections provided (e.g. Day 1 Step 2 with Hamza section + Baa section)
+    if (data.sections !== undefined) {
+        if (!Array.isArray(data.sections)) {
+            return { valid: false, message: 'data.sections must be an array for LETTER-FORMS-WORD-BUILDER.' };
+        }
+
+        if (data.sections.length === 0) {
+            return { valid: false, message: 'data.sections must contain at least one section.' };
+        }
+
+        for (let s = 0; s < data.sections.length; s++) {
+            const section = data.sections[s];
+            if (typeof section !== 'object' || section === null) {
+                return { valid: false, message: `data.sections[${s}] must be an object.` };
+            }
+            const secRec = section as Record<string, unknown>;
+
+            if (secRec.title !== undefined && (typeof secRec.title !== 'string' || secRec.title.trim() === '')) {
+                return { valid: false, message: `data.sections[${s}].title must be a non-empty string when provided.` };
+            }
+
+            const formsRes = validateLetterFormsList(secRec.letterForms, `data.sections[${s}].letterForms`);
+            if (!formsRes.valid) return formsRes;
+
+            const exRes = validateExamplesList(secRec.examples, `data.sections[${s}].examples`);
+            if (!exRes.valid) return exRes;
+        }
+
+        return { valid: true };
+    }
+
+    // Case 2: Single section directly on data (letterForms + examples)
+    if (data.letterForms !== undefined || data.examples !== undefined) {
+        const formsRes = validateLetterFormsList(data.letterForms, 'data.letterForms');
+        if (!formsRes.valid) return formsRes;
+
+        const exRes = validateExamplesList(data.examples, 'data.examples');
+        if (!exRes.valid) return exRes;
+
+        return { valid: true };
+    }
+
+    return {
+        valid: false,
+        message: 'LETTER-FORMS-WORD-BUILDER must contain either "sections" or ("letterForms" and "examples").',
+    };
+}
+
+function validateLetterFormsList(forms: unknown, path: string): ValidationResult {
+    if (!Array.isArray(forms)) {
+        return { valid: false, message: `${path} must be an array.` };
+    }
+
+    if (forms.length === 0) {
+        return { valid: false, message: `${path} must contain at least one item.` };
+    }
+
+    for (let i = 0; i < forms.length; i++) {
+        const item = forms[i];
+        if (typeof item !== 'object' || item === null) {
+            return { valid: false, message: `${path}[${i}] must be an object.` };
+        }
+        const record = item as Record<string, unknown>;
+        if (typeof record.text !== 'string' || record.text.trim() === '') {
+            return {
+                valid: false,
+                message: `${path}[${i}].text is required and must be a non-empty string.`,
+            };
+        }
+        if (record.audioUrl !== undefined && (typeof record.audioUrl !== 'string' || record.audioUrl.trim() === '')) {
+            return {
+                valid: false,
+                message: `${path}[${i}].audioUrl must be a non-empty string when provided.`,
+            };
+        }
+        if (record.isTarget !== undefined && typeof record.isTarget !== 'boolean') {
+            return {
+                valid: false,
+                message: `${path}[${i}].isTarget must be a boolean when provided.`,
+            };
+        }
+    }
+
+    return { valid: true };
+}
+
+function validateExamplesList(examples: unknown, path: string): ValidationResult {
+    if (!Array.isArray(examples)) {
+        return { valid: false, message: `${path} must be an array.` };
+    }
+
+    if (examples.length === 0) {
+        return { valid: false, message: `${path} must contain at least one example.` };
+    }
+
+    for (let i = 0; i < examples.length; i++) {
+        const example = examples[i];
+        if (typeof example !== 'object' || example === null) {
+            return { valid: false, message: `${path}[${i}] must be an object.` };
+        }
+        const ex = example as Record<string, unknown>;
+
+        // 1. firstLetter (required text & audioUrl)
+        const firstLetterRes = validateAudioWordPart(ex.firstLetter, `${path}[${i}].firstLetter`, true);
+        if (!firstLetterRes.valid) return firstLetterRes;
+
+        // 2. targetLetter (required text, optional audioUrl)
+        const targetLetterRes = validateAudioWordPart(ex.targetLetter, `${path}[${i}].targetLetter`, false);
+        if (!targetLetterRes.valid) return targetLetterRes;
+
+        // 3. blendedPart (required text & audioUrl)
+        const blendedRes = validateAudioWordPart(ex.blendedPart, `${path}[${i}].blendedPart`, true);
+        if (!blendedRes.valid) return blendedRes;
+
+        // 4. remainingLetter (required text, optional audioUrl)
+        const remainingRes = validateAudioWordPart(ex.remainingLetter, `${path}[${i}].remainingLetter`, false);
+        if (!remainingRes.valid) return remainingRes;
+
+        // 5. fullWord (required text & audioUrl)
+        const fullWordRes = validateAudioWordPart(ex.fullWord, `${path}[${i}].fullWord`, true);
+        if (!fullWordRes.valid) return fullWordRes;
+    }
+
+    return { valid: true };
+}
+
+function validateAudioWordPart(
+    part: unknown,
+    path: string,
+    requireAudio: boolean,
+): ValidationResult {
+    if (typeof part !== 'object' || part === null) {
+        return { valid: false, message: `${path} must be an object.` };
+    }
+
+    const rec = part as Record<string, unknown>;
+    if (typeof rec.text !== 'string' || rec.text.trim() === '') {
+        return { valid: false, message: `${path}.text is required and must be a non-empty string.` };
+    }
+
+    if (requireAudio) {
+        if (typeof rec.audioUrl !== 'string' || rec.audioUrl.trim() === '') {
+            return { valid: false, message: `${path}.audioUrl is required and must be a non-empty string.` };
+        }
+    } else if (rec.audioUrl !== undefined && (typeof rec.audioUrl !== 'string' || rec.audioUrl.trim() === '')) {
+        return { valid: false, message: `${path}.audioUrl must be a non-empty string when provided.` };
+    }
+
+    return { valid: true };
+}
+
 // ─── GRID validator ───────────────────────────────────────────────────────────
 function validateGridData(data: Record<string, unknown>): ValidationResult {
+    if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
+        return { valid: false, message: 'data.title must be a non-empty string when provided.' };
+    }
+
+    if (data.subtitle !== undefined && (typeof data.subtitle !== 'string' || data.subtitle.trim() === '')) {
+        return { valid: false, message: 'data.subtitle must be a non-empty string when provided.' };
+    }
+
     if (!Array.isArray(data.items)) {
         return { valid: false, message: 'data.items must be an array for GRID layout types.' };
     }
