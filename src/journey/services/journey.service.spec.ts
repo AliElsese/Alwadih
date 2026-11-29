@@ -122,6 +122,13 @@ describe('JourneyService', () => {
                     }),
                 }),
             }),
+            findById: vi.fn().mockImplementation((id: string) => ({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue(
+                        mockParts.find((p) => p._id.toString() === id.toString()),
+                    ),
+                }),
+            })),
         };
 
         mockUnitModel = {
@@ -409,8 +416,14 @@ describe('JourneyService', () => {
 
         const res = await service.getDaySteps(mockUserId, mockDay1Id.toString(), AppLanguage.AR);
 
+        expect(res.partNameAr).toBe('الجزء الأول');
+        expect(res.partNameEn).toBe('Part 1');
+        expect(res.lessonNameAr).toBe('الدرس الأول');
+        expect(res.lessonNameEn).toBe('Lesson 1');
         expect(res.steps).toHaveLength(1);
         expect(res.steps[0].id).toBe(mockStep1Id.toString());
+        expect(res.steps[0].banner.descriptionAr).toBe('خطوة 1');
+        expect(res.steps[0].banner.type).toBe('letter-recognition');
         expect(res.steps[0].layoutType).toBe('GRID-4');
     });
 

@@ -657,6 +657,11 @@ export class JourneyService {
 
         const day = dayDetailsResult.day;
 
+        // Fetch parent Lesson, Unit, and Part to provide context
+        const lesson = await this.lessonModel.findById(day.lessonId).lean().exec();
+        const unit = lesson ? await this.unitModel.findById(lesson.unitId).lean().exec() : null;
+        const part = unit ? await this.partModel.findById(unit.partId).lean().exec() : null;
+
         // Fetch phases for this day ordered chronologically
         const phases = await this.phaseModel
             .find({ dayId: new Types.ObjectId(dayId) })
@@ -681,9 +686,11 @@ export class JourneyService {
                 id: step._id.toString(),
                 phaseId: step.phaseId.toString(),
                 phaseType: parentPhase?.type,
-                descriptionAr: step.descriptionAr,
-                descriptionEn: step.descriptionEn,
-                type: step.type,
+                banner: {
+                    descriptionAr: step.descriptionAr,
+                    descriptionEn: step.descriptionEn,
+                    type: step.type,
+                },
                 layoutType: step.layoutType,
                 data: step.data,
             };
@@ -691,6 +698,10 @@ export class JourneyService {
 
         return {
             message: msg.dayStepsRetrievedSuccess,
+            partNameAr: part?.partNameAr ?? '',
+            partNameEn: part?.partNameEn ?? '',
+            lessonNameAr: lesson?.nameAr ?? '',
+            lessonNameEn: lesson?.nameEn ?? '',
             steps: formattedSteps,
         };
     }

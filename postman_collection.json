@@ -43,17 +43,17 @@
     },
     {
       "key": "day_id",
-      "value": "",
+      "value": "6b0ca500d52178ac79fda639",
       "type": "string"
     },
     {
       "key": "phase_id",
-      "value": "",
+      "value": "6b0ca500d52178ac79fda63a",
       "type": "string"
     },
     {
       "key": "step_id",
-      "value": "",
+      "value": "6b0cab0816b856bab90f605a",
       "type": "string"
     },
     {
@@ -2437,7 +2437,7 @@
                 "steps"
               ]
             },
-            "description": "[Requires regular User role: user] Retrieves the ordered flat list of all steps for a specific day with layout-typed data and phase info (phaseId, phaseType). Accessible only if day is CURRENT or COMPLETED (rejects with 403 Forbidden if LOCKED). Returns { message, steps: [...] }."
+            "description": "[Requires regular User role: user] Retrieves the ordered flat list of all steps for a specific day with layout-typed data and phase info (phaseId, phaseType). Accessible only if day is CURRENT or COMPLETED (rejects with 403 Forbidden if LOCKED). Returns { message, partNameAr, partNameEn, lessonNameAr, lessonNameEn, steps: [ { id, phaseId, phaseType, banner: { descriptionAr, descriptionEn, type }, layoutType, data } ] }."
           },
           "response": []
         },
