@@ -28,32 +28,32 @@
     },
     {
       "key": "part_id",
-      "value": "",
+      "value": "6b0c484129ea88f891131bca",
       "type": "string"
     },
     {
       "key": "unit_id",
-      "value": "",
+      "value": "6b0c4d27d52178ac79fd8daf",
       "type": "string"
     },
     {
       "key": "lesson_id",
-      "value": "",
+      "value": "6b0c520bd52178ac79fd8fbd",
       "type": "string"
     },
     {
       "key": "day_id",
-      "value": "",
+      "value": "6b0c56b6d52178ac79fd923a",
       "type": "string"
     },
     {
       "key": "phase_id",
-      "value": "",
+      "value": "6b0c56b7d52178ac79fd923c",
       "type": "string"
     },
     {
       "key": "step_id",
-      "value": "",
+      "value": "6b0c56b77fc41b0c1b0657bb",
       "type": "string"
     },
     {
@@ -2054,6 +2054,58 @@
           "response": []
         },
         {
+          "name": "1b. Create Step (LETTER-FORMS-WORD-BUILDER)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    var data = pm.response.json();",
+                  "    if (data.step && data.step.id) {",
+                  "        pm.collectionVariables.set(\"step_id\", data.step.id);",
+                  "        console.log(\"step_id saved to collection variables:\", data.step.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{accept_language}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descriptionAr\": \"تدريب على تهجي الكلمات وأشكال الحروف\",\n  \"descriptionEn\": \"Word spelling and letter forms training\",\n  \"type\": \"word_builder\",\n  \"layoutType\": \"LETTER-FORMS-WORD-BUILDER\",\n  \"data\": {\n    \"title\": \"تدريب على تهجي الكلمات\",\n    \"sections\": [\n      {\n        \"title\": \"أشكال الحروف\",\n        \"letterForms\": [\n          {\n            \"text\": \"بِـ\",\n            \"audioUrl\": \"https://cdn.alwadih.com/audio/letters/ba_initial.mp3\",\n            \"isTarget\": false\n          },\n          {\n            \"text\": \"ـبِـ\",\n            \"audioUrl\": \"https://cdn.alwadih.com/audio/letters/ba_medial.mp3\",\n            \"isTarget\": true\n          },\n          {\n            \"text\": \"ـبِ\",\n            \"audioUrl\": \"https://cdn.alwadih.com/audio/letters/ba_final.mp3\",\n            \"isTarget\": false\n          }\n        ],\n        \"examples\": [\n          {\n            \"firstLetter\": {\n              \"text\": \"تَـ\",\n              \"audioUrl\": \"https://cdn.alwadih.com/audio/letters/ta.mp3\"\n            },\n            \"targetLetter\": {\n              \"text\": \"ـبِـ\"\n            },\n            \"blendedPart\": {\n              \"text\": \"تَبِـ\",\n              \"audioUrl\": \"https://cdn.alwadih.com/audio/syllables/tabi.mp3\"\n            },\n            \"remainingLetter\": {\n              \"text\": \"عَ\"\n            },\n            \"fullWord\": {\n              \"text\": \"تَبِعَ\",\n              \"audioUrl\": \"https://cdn.alwadih.com/audio/words/tabia.mp3\"\n            }\n          }\n        ]\n      }\n    ]\n  },\n  \"phaseId\": \"{{phase_id}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/steps",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "steps"
+              ]
+            },
+            "description": "Admin-only endpoint to create a step with the LETTER-FORMS-WORD-BUILDER layout type (displays letter positions/shapes followed by progressive phonics blending examples)."
+          },
+          "response": []
+        },
+        {
           "name": "2. Get All Steps",
           "request": {
             "method": "GET",
@@ -2230,7 +2282,7 @@
                 "layout-samples"
               ]
             },
-            "description": "Admin-only endpoint to retrieve sample schema structures for all supported Step layout types (GRID-2, GRID-4, GRID-5)."
+            "description": "Admin-only endpoint to retrieve sample schema structures for all supported Step layout types (GRID-2, GRID-4, GRID-5, LETTER-FORMS-WORD-BUILDER)."
           },
           "response": []
         }
@@ -2385,7 +2437,7 @@
                 "steps"
               ]
             },
-            "description": "[Requires regular User role: user] Retrieves all steps of a specific day across all its phases with layout-typed data. Accessible only if day is CURRENT or COMPLETED (rejects with 403 Forbidden if LOCKED)."
+            "description": "[Requires regular User role: user] Retrieves the ordered flat list of all steps for a specific day with layout-typed data and phase info (phaseId, phaseType). Accessible only if day is CURRENT or COMPLETED (rejects with 403 Forbidden if LOCKED). Returns { message, steps: [...] }."
           },
           "response": []
         },
