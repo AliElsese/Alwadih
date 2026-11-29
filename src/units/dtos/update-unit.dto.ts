@@ -2,14 +2,14 @@ import { IsBoolean, IsMongoId, IsNotEmpty, IsOptional, IsString } from 'class-va
 
 export class UpdateUnitDto {
     @IsOptional()
-    @IsString({ message: 'Arabic hint must be a valid string.' })
-    @IsNotEmpty({ message: 'Arabic hint cannot be empty.' })
-    hintAr?: string;
+    @IsString({ message: 'Arabic name must be a valid string.' })
+    @IsNotEmpty({ message: 'Arabic name cannot be empty.' })
+    nameAr?: string;
 
     @IsOptional()
-    @IsString({ message: 'English hint must be a valid string.' })
-    @IsNotEmpty({ message: 'English hint cannot be empty.' })
-    hintEn?: string;
+    @IsString({ message: 'English name must be a valid string.' })
+    @IsNotEmpty({ message: 'English name cannot be empty.' })
+    nameEn?: string;
 
     @IsOptional()
     @IsString({ message: 'Arabic label must be a valid string.' })

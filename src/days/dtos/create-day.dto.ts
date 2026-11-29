@@ -9,6 +9,14 @@ export class CreateDayDto {
     @IsNotEmpty({ message: 'English day name is required.' })
     nameEn: string;
 
+    @IsString({ message: 'Arabic hint must be a valid string.' })
+    @IsNotEmpty({ message: 'Arabic hint is required.' })
+    hintAr: string;
+
+    @IsString({ message: 'English hint must be a valid string.' })
+    @IsNotEmpty({ message: 'English hint is required.' })
+    hintEn: string;
+
     @IsString({ message: 'Arabic header text must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic header text is required.' })
     headerTextAr: string;

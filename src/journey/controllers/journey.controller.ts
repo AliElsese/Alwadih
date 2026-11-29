@@ -53,7 +53,7 @@ export class JourneyController {
 
     /**
      * GET /journey/days/:dayId
-     * Retrieves the details of a specific day, including its unit hints (unitHintAr, unitHintEn),
+     * Retrieves the details of a specific day, including its hints (hintAr, hintEn),
      * user progress status (CURRENT, COMPLETED, LOCKED), and its phases.
      */
     @Get('days/:dayId')

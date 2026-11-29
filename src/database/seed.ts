@@ -7,8 +7,6 @@ import { Lesson, LessonSchema } from '../lessons/schemas/lesson.schema.js';
 import { Day, DaySchema } from '../days/schemas/day.schema.js';
 import { Phase, PhaseSchema } from '../phases/schemas/phase.schema.js';
 import { Step, StepSchema } from '../steps/schemas/step.schema.js';
-import { PhaseType } from '../phases/enums/phase.enum.js';
-import { StepLayoutType } from '../steps/enums/step.enum.js';
 import { UserProgress, UserProgressSchema } from '../journey/schemas/user-progress.schema.js';
 
 function getMongoUri(): string {
@@ -35,7 +33,7 @@ function getMongoUri(): string {
     throw new Error('MONGO_URL is not set in environment or .env file');
 }
 
-export async function seedCompleteJourney() {
+export async function resetAndSeedCurriculum() {
     const mongoUri = getMongoUri();
     console.log('Connecting to MongoDB...');
     await mongoose.connect(mongoUri);
@@ -49,256 +47,104 @@ export async function seedCompleteJourney() {
     const StepModel = mongoose.model<Step>(Step.name, StepSchema);
     const UserProgressModel = mongoose.model<UserProgress>(UserProgress.name, UserProgressSchema);
 
-    // 1. Get Lesson: قاعدة الكسر
-    const lesson = await LessonModel.findOne({ nameAr: 'قاعدة الكسر' });
-    if (!lesson) {
-        throw new Error('Lesson "قاعدة الكسر" not found. Please ensure lessons are seeded first.');
-    }
-    console.log(`[Found Lesson]: ${lesson.nameAr} (${lesson._id})`);
+    console.log('\n--- Clearing educational collections from DB ---');
+    const [delSteps, delPhases, delDays, delLessons, delUnits, delParts, delProgress] = await Promise.all([
+        StepModel.deleteMany({}),
+        PhaseModel.deleteMany({}),
+        DayModel.deleteMany({}),
+        LessonModel.deleteMany({}),
+        UnitModel.deleteMany({}),
+        PartModel.deleteMany({}),
+        UserProgressModel.deleteMany({}),
+    ]);
 
-    console.log('\n--- Seeding Day 1 (اليوم الأول) ---');
+    console.log(`Deleted ${delSteps.deletedCount} steps`);
+    console.log(`Deleted ${delPhases.deletedCount} phases`);
+    console.log(`Deleted ${delDays.deletedCount} days`);
+    console.log(`Deleted ${delLessons.deletedCount} lessons`);
+    console.log(`Deleted ${delUnits.deletedCount} units`);
+    console.log(`Deleted ${delParts.deletedCount} parts`);
+    console.log(`Deleted ${delProgress.deletedCount} userprogress records`);
 
-    // 2. Upsert Day 1
-    const day1Data = {
-        nameAr: 'اليوم الأول',
-        nameEn: 'Day 1',
-        headerTextAr: 'الكسرة بتقول "شد أسنانك تحت" !',
-        headerTextEn: 'Kasrah says: pull your teeth down!',
-        purpose: 'تدريب على تهجي الكلمات',
-        expectedTime: 15,
-        lessonId: lesson._id,
-    };
-
-    const day1 = await DayModel.findOneAndUpdate(
-        { nameAr: day1Data.nameAr, lessonId: lesson._id },
-        day1Data,
-        { upsert: true, new: true },
-    );
-    console.log(`[Day 1]: ${day1.nameAr} - ID: ${day1._id}`);
-
-    // 3. Upsert Phases (التعلم، الأمثلة، التدريب)
-    const phase1Data = {
-        type: PhaseType.LEARNING,
-        descriptionAr: 'تعرف على القاعدة الجديدة',
-        descriptionEn: 'Learn the new rule',
-        dayId: day1._id,
-    };
-    const phase1 = await PhaseModel.findOneAndUpdate(
-        { type: phase1Data.type, dayId: day1._id },
-        phase1Data,
-        { upsert: true, new: true },
-    );
-    console.log(`[Phase 1 - التعلم]: ${phase1._id}`);
-
-    const phase2Data = {
-        type: PhaseType.EXAMPLES,
-        descriptionAr: 'استمع للنطق الصحيح وكرّره',
-        descriptionEn: 'Listen to correct pronunciation and repeat',
-        dayId: day1._id,
-    };
-    const phase2 = await PhaseModel.findOneAndUpdate(
-        { type: phase2Data.type, dayId: day1._id },
-        phase2Data,
-        { upsert: true, new: true },
-    );
-    console.log(`[Phase 2 - الأمثلة]: ${phase2._id}`);
-
-    const phase3Data = {
-        type: PhaseType.TRAINING,
-        descriptionAr: 'تفاعل مع الحروف والحركات',
-        descriptionEn: 'Interact with letters and vowels',
-        dayId: day1._id,
-    };
-    const phase3 = await PhaseModel.findOneAndUpdate(
-        { type: phase3Data.type, dayId: day1._id },
-        phase3Data,
-        { upsert: true, new: true },
-    );
-    console.log(`[Phase 3 - التدريب]: ${phase3._id}`);
-
-    // Clean existing steps for these phases to ensure exact synchronization
-    await StepModel.deleteMany({ phaseId: { $in: [phase1._id, phase2._id, phase3._id] } });
-
-    // 4. Add Step 1: GRID-5 (Image 2 - Phase 1: التعلم)
-    const step1Letters = [
-        'إِ', 'بِ', 'جِ', 'دِ', 'هِـ',
-        'وِ', 'زِ', 'حِ', 'طِ', 'يِ',
-        'كِ', 'لِ', 'مِ', 'نِ', 'سِ',
-        'عِ', 'فِ', 'صِ', 'قِ', 'رِ',
-        'شِ', 'تِ', 'ثِ', 'خِ', 'ذِ',
-        'ضِ', 'ظِ', 'غِ',
-    ];
-    const step1 = await StepModel.create({
-        descriptionAr: 'قاعدة الكسر - الحروف الهجائية بحركة الكسر',
-        descriptionEn: 'Kasrah Rule - Arabic Alphabet with Kasrah',
-        type: 'letters_grid',
-        layoutType: StepLayoutType.GRID_5,
-        data: {
-            title: 'قاعدة الكسر',
-            items: step1Letters.map((char) => ({
-                text: char,
-                audioUrl: `https://cdn.alwadih.com/audio/letters/kasrah/${encodeURIComponent(char)}.mp3`,
-            })),
-        },
-        phaseId: phase1._id,
+    console.log('\n--- 1. Seeding Parts ---');
+    const part1 = await PartModel.create({
+        partNameAr: 'الجزء الأول',
+        partNameEn: 'Part 1',
     });
-    console.log(`[Step 1 - GRID-5]: ${step1._id}`);
+    console.log(`[Created Part 1]: ${part1.partNameAr} (${part1._id})`);
 
-    // 5. Add Step 2: LETTER-FORMS-WORD-BUILDER (Image 3 - Phase 2: الأمثلة)
-    const step2 = await StepModel.create({
-        descriptionAr: 'تدريب على تهجي الكلمات وأشكال الحروف (الهمزة والباء)',
-        descriptionEn: 'Word spelling and letter forms training (Hamza and Baa)',
-        type: 'word_builder',
-        layoutType: StepLayoutType.LETTER_FORMS_WORD_BUILDER,
-        data: {
-            title: 'تدريب على تهجي الكلمات',
-            sections: [
-                {
-                    title: 'أشكال الحروف',
-                    letterForms: [
-                        { text: 'إِ', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza_kasra.mp3', isTarget: false },
-                        { text: 'ـئِـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza_medial.mp3', isTarget: true },
-                        { text: 'ـئـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza_nabra.mp3', isTarget: false },
-                        { text: 'ـئِـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza_nabra2.mp3', isTarget: false },
-                        { text: 'ـئ', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza_final.mp3', isTarget: false },
-                    ],
-                    examples: [
-                        {
-                            firstLetter: { text: 'يَـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ya.mp3' },
-                            targetLetter: { text: 'ـشَـ' },
-                            blendedPart: { text: 'يَشَـ', audioUrl: 'https://cdn.alwadih.com/audio/syllables/yasha.mp3' },
-                            remainingLetter: { text: 'إِ' },
-                            fullWord: { text: 'يَشَإِ', audioUrl: 'https://cdn.alwadih.com/audio/words/yasha_i.mp3' },
-                        },
-                        {
-                            firstLetter: { text: 'يَـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ya.mp3' },
-                            targetLetter: { text: 'ـئِـ' },
-                            blendedPart: { text: 'يَئِـ', audioUrl: 'https://cdn.alwadih.com/audio/syllables/ya_i.mp3' },
-                            remainingLetter: { text: 'سَ' },
-                            fullWord: { text: 'يَئِسَ', audioUrl: 'https://cdn.alwadih.com/audio/words/ya_isa.mp3' },
-                        },
-                        {
-                            firstLetter: { text: 'نَـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/na.mp3' },
-                            targetLetter: { text: 'ـبَـ' },
-                            blendedPart: { text: 'نَبَـ', audioUrl: 'https://cdn.alwadih.com/audio/syllables/naba.mp3' },
-                            remainingLetter: { text: 'إِ' },
-                            fullWord: { text: 'نَبَإِ', audioUrl: 'https://cdn.alwadih.com/audio/words/naba_i.mp3' },
-                        },
-                    ],
-                },
-                {
-                    title: 'أشكال الحروف',
-                    letterForms: [
-                        { text: 'بِـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ba_initial.mp3', isTarget: false },
-                        { text: 'ـبِـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ba_medial.mp3', isTarget: true },
-                        { text: 'ـبِ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ba_final.mp3', isTarget: false },
-                    ],
-                    examples: [
-                        {
-                            firstLetter: { text: 'تَـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ta.mp3' },
-                            targetLetter: { text: 'ـبِـ' },
-                            blendedPart: { text: 'تَبِـ', audioUrl: 'https://cdn.alwadih.com/audio/syllables/tabi.mp3' },
-                            remainingLetter: { text: 'عَ' },
-                            fullWord: { text: 'تَبِعَ', audioUrl: 'https://cdn.alwadih.com/audio/words/tabia.mp3' },
-                        },
-                        {
-                            firstLetter: { text: 'حَـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ha.mp3' },
-                            targetLetter: { text: 'ـبِـ' },
-                            blendedPart: { text: 'حَبِـ', audioUrl: 'https://cdn.alwadih.com/audio/syllables/habi.mp3' },
-                            remainingLetter: { text: 'طَ' },
-                            fullWord: { text: 'حَبِطَ', audioUrl: 'https://cdn.alwadih.com/audio/words/habita.mp3' },
-                        },
-                    ],
-                },
-            ],
-        },
-        phaseId: phase2._id,
+    const part2 = await PartModel.create({
+        partNameAr: 'الجزء الثاني',
+        partNameEn: 'Part 2',
     });
-    console.log(`[Step 2 - LETTER-FORMS-WORD-BUILDER]: ${step2._id}`);
+    console.log(`[Created Part 2]: ${part2.partNameAr} (${part2._id})`);
 
-    // 6. Add Step 3: GRID-2 (Image 4 - Phase 3: التدريب 1)
-    const step3Items = [
-        { text: 'بِـ', audioUrl: 'https://cdn.alwadih.com/audio/practice/bi_initial.mp3' },
-        { text: 'بِكِ / بِقِ', audioUrl: 'https://cdn.alwadih.com/audio/practice/biki_biqi.mp3' },
-        { text: 'بِدِ / بِضِ', audioUrl: 'https://cdn.alwadih.com/audio/practice/bidi_bidhi.mp3' },
-        { text: 'بِصَ / بِسَ', audioUrl: 'https://cdn.alwadih.com/audio/practice/bisa_bisa2.mp3' },
-        { text: 'إِبِ / أَبِ', audioUrl: 'https://cdn.alwadih.com/audio/practice/ibi_abi.mp3' },
-        { text: 'إِ / هِـ', audioUrl: 'https://cdn.alwadih.com/audio/practice/i_hi.mp3' },
-    ];
-    const step3 = await StepModel.create({
-        descriptionAr: 'تدريب على الحروف المتشابهة نطقًا أو كتابةً',
-        descriptionEn: 'Training on phonetically or visually similar letters',
-        type: 'grid_practice',
-        layoutType: StepLayoutType.GRID_2,
-        data: {
-            title: 'تدريب على الحروف المتشابهة',
-            subtitle: 'نطقًا أو كتابةً',
-            items: step3Items,
-        },
-        phaseId: phase3._id,
+    console.log('\n--- 2. Seeding Units for Part 1 ---');
+    const unit1 = await UnitModel.create({
+        nameAr: 'الحركات',
+        nameEn: 'Vowels',
+        labelAr: 'الجزء الأول - 3 دروس',
+        labelEn: 'Part 1 - 3 Lessons',
+        partId: part1._id,
+        isPublished: true,
     });
-    console.log(`[Step 3 - GRID-2]: ${step3._id}`);
+    console.log(`[Created Unit 1 - الحركات]: (${unit1._id})`);
 
-    // 7. Add Step 4: GRID-4 (Image 5 - Phase 3: التدريب 2)
-    const step4Items = [
-        'إِخَ', 'إِصَ', 'إِضَ', 'إِغَ',
-        'إِطَ', 'إِقَ', 'إِظَ', 'إِرَ',
-        'بِخَ', 'بِصَ', 'بِضَ', 'بِغَ',
-        'بِطَ', 'بِقَ', 'بِظَ', 'بِرَ',
-    ];
-    const step4 = await StepModel.create({
-        descriptionAr: 'تدريب على الحروف المرققة مع الحروف المفخمة',
-        descriptionEn: 'Training on light vs heavy letters',
-        type: 'grid_practice',
-        layoutType: StepLayoutType.GRID_4,
-        data: {
-            title: 'تدريب على الحروف المرققة مع الحروف المفخمة',
-            items: step4Items.map((text) => ({
-                text,
-                audioUrl: `https://cdn.alwadih.com/audio/practice/tarqeeq_tafkheem/${encodeURIComponent(text)}.mp3`,
-            })),
-        },
-        phaseId: phase3._id,
+    const unit2 = await UnitModel.create({
+        nameAr: 'المدود',
+        nameEn: 'Madd Letters',
+        labelAr: 'الجزء الأول - 3 دروس',
+        labelEn: 'Part 1 - 3 Lessons',
+        partId: part1._id,
+        isPublished: true,
     });
-    console.log(`[Step 4 - GRID-4]: ${step4._id}`);
+    console.log(`[Created Unit 2 - المدود]: (${unit2._id})`);
 
-    // 8. Add Step 5: GRID-4 (Image 6 - Phase 3: التدريب 3)
-    const step5Items = [
-        'وَ', 'لَ', 'ئِـ', 'نَ',
-        'لَ', 'حَـ', 'بِـ', 'طَ',
-        'لَ', 'لَ', 'بِـ', 'ثَ',
-    ];
-    const step5 = await StepModel.create({
-        descriptionAr: 'تدريب القراءة السريعة',
-        descriptionEn: 'Speed reading training',
-        type: 'speed_reading',
-        layoutType: StepLayoutType.GRID_4,
-        data: {
-            title: 'تدريب القراءة السريعة',
-            items: step5Items.map((text) => ({
-                text,
-                audioUrl: `https://cdn.alwadih.com/audio/speed_reading/${encodeURIComponent(text)}.mp3`,
-            })),
-        },
-        phaseId: phase3._id,
+    console.log('\n--- 3. Seeding Lessons ---');
+    // Unit 1 Lessons
+    const lesson1 = await LessonModel.create({
+        nameAr: 'قاعدة الكسر',
+        nameEn: 'Kasrah Rule',
+        days: 10,
+        unitId: unit1._id,
     });
-    console.log(`[Step 5 - GRID-4]: ${step5._id}`);
+    console.log(`[Created Lesson 1 - قاعدة الكسر]: (${lesson1._id})`);
 
-    // Reset userprogresses so all users immediately unlock Day 1 of Lesson 1 without any stale locks
-    const deletedProgress = await UserProgressModel.deleteMany({});
-    console.log(`Reset ${deletedProgress.deletedCount} userprogress records to ensure Day 1 is unlocked for testing.`);
+    const lesson2 = await LessonModel.create({
+        nameAr: 'قاعدة الفتح',
+        nameEn: 'Fathah Rule',
+        days: 10,
+        unitId: unit1._id,
+    });
+    console.log(`[Created Lesson 2 - قاعدة الفتح]: (${lesson2._id})`);
+
+    // Unit 2 Lessons
+    const lesson3 = await LessonModel.create({
+        nameAr: 'قاعدة المد بالألف',
+        nameEn: 'Madd with Alif Rule',
+        days: 10,
+        unitId: unit2._id,
+    });
+    console.log(`[Created Lesson 3 - قاعدة المد بالألف]: (${lesson3._id})`);
+
+    const lesson4 = await LessonModel.create({
+        nameAr: 'قاعدة المد بالياء',
+        nameEn: 'Madd with Yaa Rule',
+        days: 10,
+        unitId: unit2._id,
+    });
+    console.log(`[Created Lesson 4 - قاعدة المد بالياء]: (${lesson4._id})`);
 
     console.log('\n======================================================');
-    console.log('✅ Day 1, Phases, and Steps seeded successfully!');
-    console.log(`Day 1 ID: ${day1._id}`);
-    console.log(`Phase 1 (التعلم): ${phase1._id}`);
-    console.log(`  -> Step 1 (GRID-5): ${step1._id}`);
-    console.log(`Phase 2 (الأمثلة): ${phase2._id}`);
-    console.log(`  -> Step 2 (LETTER-FORMS-WORD-BUILDER): ${step2._id}`);
-    console.log(`Phase 3 (التدريب): ${phase3._id}`);
-    console.log(`  -> Step 3 (GRID-2): ${step3._id}`);
-    console.log(`  -> Step 4 (GRID-4): ${step4._id}`);
-    console.log(`  -> Step 5 (GRID-4): ${step5._id}`);
+    console.log('✅ Parts, Units, and Lessons seeded successfully!');
+    console.log(`Part 1: ${part1.partNameAr} (ID: ${part1._id})`);
+    console.log(`  - Unit 1: ${unit1.nameAr} (ID: ${unit1._id})`);
+    console.log(`    - Lesson 1: ${lesson1.nameAr} (ID: ${lesson1._id})`);
+    console.log(`    - Lesson 2: ${lesson2.nameAr} (ID: ${lesson2._id})`);
+    console.log(`  - Unit 2: ${unit2.nameAr} (ID: ${unit2._id})`);
+    console.log(`    - Lesson 3: ${lesson3.nameAr} (ID: ${lesson3._id})`);
+    console.log(`    - Lesson 4: ${lesson4.nameAr} (ID: ${lesson4._id})`);
+    console.log(`Part 2: ${part2.partNameAr} (ID: ${part2._id})`);
     console.log('======================================================\n');
 
     await mongoose.disconnect();
@@ -307,7 +153,7 @@ export async function seedCompleteJourney() {
 
 // Execute when run directly
 if (import.meta.url.endsWith(process.argv[1]) || process.argv[1]?.includes('seed')) {
-    seedCompleteJourney().catch((err) => {
+    resetAndSeedCurriculum().catch((err) => {
         console.error('Seeding error:', err);
         process.exit(1);
     });

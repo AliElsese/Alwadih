@@ -11,6 +11,12 @@ export class Day extends Document {
     nameEn: string;
 
     @Prop({ required: true, trim: true })
+    hintAr: string;
+
+    @Prop({ required: true, trim: true })
+    hintEn: string;
+
+    @Prop({ required: true, trim: true })
     headerTextAr: string;
 
     @Prop({ required: true, trim: true })

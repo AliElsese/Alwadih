@@ -33,6 +33,8 @@ export class DayService {
         const msg = getMessages(lang);
         const nameAr = createDayDto.nameAr.trim();
         const nameEn = createDayDto.nameEn.trim();
+        const hintAr = createDayDto.hintAr.trim();
+        const hintEn = createDayDto.hintEn.trim();
         const headerTextAr = createDayDto.headerTextAr.trim();
         const headerTextEn = createDayDto.headerTextEn.trim();
         const purpose = createDayDto.purpose.trim();
@@ -44,6 +46,8 @@ export class DayService {
         const createdDay = await this.DayModel.create({
             nameAr,
             nameEn,
+            hintAr,
+            hintEn,
             headerTextAr,
             headerTextEn,
             purpose,
@@ -129,6 +133,8 @@ export class DayService {
         const updateData: Partial<{
             nameAr: string;
             nameEn: string;
+            hintAr: string;
+            hintEn: string;
             headerTextAr: string;
             headerTextEn: string;
             purpose: string;
@@ -141,6 +147,12 @@ export class DayService {
         }
         if (updateDayDto.nameEn !== undefined) {
             updateData.nameEn = updateDayDto.nameEn.trim();
+        }
+        if (updateDayDto.hintAr !== undefined) {
+            updateData.hintAr = updateDayDto.hintAr.trim();
+        }
+        if (updateDayDto.hintEn !== undefined) {
+            updateData.hintEn = updateDayDto.hintEn.trim();
         }
         if (updateDayDto.headerTextAr !== undefined) {
             updateData.headerTextAr = updateDayDto.headerTextAr.trim();
@@ -297,6 +309,8 @@ export class DayService {
             id: day._id.toString(),
             nameAr: day.nameAr,
             nameEn: day.nameEn,
+            hintAr: day.hintAr,
+            hintEn: day.hintEn,
             headerTextAr: day.headerTextAr,
             headerTextEn: day.headerTextEn,
             purpose: day.purpose,

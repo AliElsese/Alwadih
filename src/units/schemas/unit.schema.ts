@@ -5,10 +5,10 @@ import { Part } from "../../parts/schemas/part.schema.js";
 @Schema({ timestamps: true })
 export class Unit extends Document {
     @Prop({ required: true, trim: true })
-    hintAr: string;
+    nameAr: string;
 
     @Prop({ required: true, trim: true })
-    hintEn: string;
+    nameEn: string;
 
     @Prop({ required: true, trim: true })
     labelAr: string;

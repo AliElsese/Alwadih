@@ -29,8 +29,8 @@ export class UnitService {
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
         const msg = getMessages(lang);
-        const hintAr = createUnitDto.hintAr.trim();
-        const hintEn = createUnitDto.hintEn.trim();
+        const nameAr = createUnitDto.nameAr.trim();
+        const nameEn = createUnitDto.nameEn.trim();
         const labelAr = createUnitDto.labelAr.trim();
         const labelEn = createUnitDto.labelEn.trim();
         const { partId } = createUnitDto;
@@ -41,8 +41,8 @@ export class UnitService {
         const isPublished = createUnitDto.isPublished !== undefined ? createUnitDto.isPublished : true;
 
         const createdUnit = await this.UnitModel.create({
-            hintAr,
-            hintEn,
+            nameAr,
+            nameEn,
             labelAr,
             labelEn,
             partId,
@@ -130,19 +130,19 @@ export class UnitService {
         }
 
         const updateData: Partial<{
-            hintAr: string;
-            hintEn: string;
+            nameAr: string;
+            nameEn: string;
             labelAr: string;
             labelEn: string;
             partId: string;
             isPublished: boolean;
         }> = {};
 
-        if (updateUnitDto.hintAr !== undefined) {
-            updateData.hintAr = updateUnitDto.hintAr.trim();
+        if (updateUnitDto.nameAr !== undefined) {
+            updateData.nameAr = updateUnitDto.nameAr.trim();
         }
-        if (updateUnitDto.hintEn !== undefined) {
-            updateData.hintEn = updateUnitDto.hintEn.trim();
+        if (updateUnitDto.nameEn !== undefined) {
+            updateData.nameEn = updateUnitDto.nameEn.trim();
         }
         if (updateUnitDto.labelAr !== undefined) {
             updateData.labelAr = updateUnitDto.labelAr.trim();
@@ -288,8 +288,8 @@ export class UnitService {
 
         return {
             id: unit._id.toString(),
-            hintAr: unit.hintAr,
-            hintEn: unit.hintEn,
+            nameAr: unit.nameAr,
+            nameEn: unit.nameEn,
             labelAr: unit.labelAr,
             labelEn: unit.labelEn,
             partId: isPopulated ? partDoc._id!.toString() : unit.partId.toString(),

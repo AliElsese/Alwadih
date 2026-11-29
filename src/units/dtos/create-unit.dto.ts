@@ -1,13 +1,13 @@
 import { IsBoolean, IsMongoId, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class CreateUnitDto {
-    @IsString({ message: 'Arabic hint must be a valid string.' })
-    @IsNotEmpty({ message: 'Arabic hint is required.' })
-    hintAr: string;
+    @IsString({ message: 'Arabic name must be a valid string.' })
+    @IsNotEmpty({ message: 'Arabic name is required.' })
+    nameAr: string;
 
-    @IsString({ message: 'English hint must be a valid string.' })
-    @IsNotEmpty({ message: 'English hint is required.' })
-    hintEn: string;
+    @IsString({ message: 'English name must be a valid string.' })
+    @IsNotEmpty({ message: 'English name is required.' })
+    nameEn: string;
 
     @IsString({ message: 'Arabic label must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic label is required.' })

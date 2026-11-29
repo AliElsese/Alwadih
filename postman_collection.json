@@ -28,32 +28,32 @@
     },
     {
       "key": "part_id",
-      "value": "6b0c484129ea88f891131bca",
+      "value": "6b0c95ee13b1b3372ae08dcb",
       "type": "string"
     },
     {
       "key": "unit_id",
-      "value": "6b0c4d27d52178ac79fd8daf",
+      "value": "6b0c95ef13b1b3372ae08dcd",
       "type": "string"
     },
     {
       "key": "lesson_id",
-      "value": "6b0c520bd52178ac79fd8fbd",
+      "value": "6b0c95ef13b1b3372ae08dcf",
       "type": "string"
     },
     {
       "key": "day_id",
-      "value": "6b0c56b6d52178ac79fd923a",
+      "value": "",
       "type": "string"
     },
     {
       "key": "phase_id",
-      "value": "6b0c56b7d52178ac79fd923c",
+      "value": "",
       "type": "string"
     },
     {
       "key": "step_id",
-      "value": "6b0c56b77fc41b0c1b0657bb",
+      "value": "",
       "type": "string"
     },
     {
@@ -1198,7 +1198,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"hintAr\": \"مقدمة عن الجزء الأول\",\n  \"hintEn\": \"Introduction to Part 1\",\n  \"labelAr\": \"الوحدة الأولى\",\n  \"labelEn\": \"Unit 1\",\n  \"partId\": \"{{part_id}}\",\n  \"isPublished\": true\n}"
+              "raw": "{\n  \"labelAr\": \"الوحدة الأولى\",\n  \"labelEn\": \"Unit 1\",\n  \"partId\": \"{{part_id}}\",\n  \"isPublished\": true,\n  \"nameAr\": \"الحركات\",\n  \"nameEn\": \"Vowels\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/units",
@@ -1618,7 +1618,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nameAr\": \"اليوم الأول\",\n  \"nameEn\": \"Day 1\",\n  \"headerTextAr\": \"عنوان اليوم الأول\",\n  \"headerTextEn\": \"Day 1 Header Text\",\n  \"purpose\": \"فهم وممارسة أحكام التجويد الأساسية\",\n  \"expectedTime\": 30,\n  \"lessonId\": \"{{lesson_id}}\"\n}"
+              "raw": "{\n  \"nameAr\": \"اليوم الأول\",\n  \"nameEn\": \"Day 1\",\n  \"headerTextAr\": \"عنوان اليوم الأول\",\n  \"headerTextEn\": \"Day 1 Header Text\",\n  \"purpose\": \"فهم وممارسة أحكام التجويد الأساسية\",\n  \"expectedTime\": 30,\n  \"lessonId\": \"{{lesson_id}}\",\n  \"hintAr\": \"الكسرة بتقول شد أسنانك تحت\",\n  \"hintEn\": \"Kasrah says pull your teeth down\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/days",

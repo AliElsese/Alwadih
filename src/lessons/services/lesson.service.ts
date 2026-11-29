@@ -14,7 +14,7 @@ import { GetLessonsQueryDto } from '../dtos/get-lessons-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 
-const UNIT_POPULATE_FIELDS = 'hintAr hintEn labelAr labelEn partId';
+const UNIT_POPULATE_FIELDS = 'nameAr nameEn labelAr labelEn partId';
 
 @Injectable()
 export class LessonService {
@@ -269,8 +269,8 @@ export class LessonService {
     private formatLesson(lesson: Lesson) {
         const unitDoc = lesson.unitId as unknown as {
             _id?: { toString(): string };
-            hintAr?: string;
-            hintEn?: string;
+            nameAr?: string;
+            nameEn?: string;
             labelAr?: string;
             labelEn?: string;
             partId?: { toString(): string };
@@ -286,8 +286,8 @@ export class LessonService {
             ...(isPopulated && {
                 unit: {
                     id: unitDoc._id!.toString(),
-                    hintAr: unitDoc.hintAr,
-                    hintEn: unitDoc.hintEn,
+                    nameAr: unitDoc.nameAr,
+                    nameEn: unitDoc.nameEn,
                     labelAr: unitDoc.labelAr,
                     labelEn: unitDoc.labelEn,
                     partId: unitDoc.partId?.toString(),

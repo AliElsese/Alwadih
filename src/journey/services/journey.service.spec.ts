@@ -47,8 +47,8 @@ describe('JourneyService', () => {
         {
             _id: mockUnit1Id,
             partId: mockPart1Id,
-            hintAr: 'تلميح الوحدة الأولى',
-            hintEn: 'Unit 1 Hint',
+            nameAr: 'اسم الوحدة الأولى',
+            nameEn: 'Unit 1 Name',
             labelAr: 'الوحدة الأولى',
             labelEn: 'Unit 1',
             isPublished: true,
@@ -80,6 +80,8 @@ describe('JourneyService', () => {
             _id: mockDay1Id,
             nameAr: 'اليوم الأول',
             nameEn: 'Day 1',
+            hintAr: 'تلميح اليوم الأول',
+            hintEn: 'Day 1 Hint',
             headerTextAr: 'رأس 1',
             headerTextEn: 'Header 1',
             purpose: 'هدف 1',
@@ -375,8 +377,10 @@ describe('JourneyService', () => {
 
         expect(res.day.id).toBe(mockDay1Id.toString());
         expect(res.day.nameAr).toBe('اليوم الأول');
-        expect(res.day.unitHintAr).toBe('تلميح الوحدة الأولى');
-        expect(res.day.unitHintEn).toBe('Unit 1 Hint');
+        expect(res.day.hintAr).toBe('تلميح اليوم الأول');
+        expect(res.day.hintEn).toBe('Day 1 Hint');
+        expect(res.day.unitNameAr).toBe('اسم الوحدة الأولى');
+        expect(res.day.unitNameEn).toBe('Unit 1 Name');
         expect(res.day.status).toBe(DayProgressStatus.CURRENT);
         expect(res.day.phases).toHaveLength(1);
         expect(res.day.phases[0].phaseId).toBe(mockPhase1Id.toString());
@@ -442,8 +446,8 @@ describe('JourneyService', () => {
             {
                 _id: unpublishedUnitId,
                 partId: mockPart1Id,
-                hintAr: 'غير منشور',
-                hintEn: 'Unpublished',
+                nameAr: 'غير منشور',
+                nameEn: 'Unpublished',
                 labelAr: 'وحدة مخفية',
                 labelEn: 'Hidden Unit',
                 isPublished: false,
