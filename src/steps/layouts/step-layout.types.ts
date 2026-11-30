@@ -160,6 +160,64 @@ export interface SentenceListData {
     items: SentenceItem[];
 }
 
+// ─── Chairs Rule & Transformation ─────────────────────────────────────────────
+// Used by: CHAIRS-RULE-TRANSFORMATION
+// Displays chairs rule definition card, note card, and 4-column transformation table (chair, madd, spoken, written).
+
+export interface ChairBadge {
+    text: string;
+    color?: string;
+}
+
+export interface ChairsRuleBox {
+    title: string;
+    definition: string;
+    chairs: ChairBadge[];
+}
+
+export interface ChairsNoteBox {
+    title: string;
+    items: string[];
+}
+
+export interface ChairsTableRow {
+    chair: string;
+    maddLetter: string;
+    spokenParts: string[];
+    writtenWord: string;
+    audioUrl?: string;
+}
+
+export interface ChairsRuleTransformationData {
+    title?: string;
+    subtitle?: string;
+    rule: ChairsRuleBox;
+    note: ChairsNoteBox;
+    table: ChairsTableRow[];
+}
+
+// ─── Notebook Pairs Grid ──────────────────────────────────────────────────────
+// Used by: NOTEBOOK-PAIRS-GRID
+// Displays notebook/spiral cards with letter pairs (short vs long sound) including missing placeholder pairs (؟ ؟).
+
+export interface NotebookPairItem {
+    short: string;
+    long: string;
+    isMissing?: boolean;
+    audioUrl?: string;
+}
+
+export interface NotebookCard {
+    id?: number;
+    pairs: NotebookPairItem[];
+}
+
+export interface NotebookPairsGridData {
+    title?: string;
+    subtitle?: string;
+    notebooks: NotebookCard[];
+}
+
 // ─── Discriminated union of ALL layout data shapes ───────────────────────────
 // Add new members here when a new layoutType is introduced.
 export type StepLayoutData =
@@ -169,4 +227,6 @@ export type StepLayoutData =
     | { layoutType: StepLayoutType.LETTER_FORMS_WORD_BUILDER; data: LetterFormsWordBuilderData }
     | { layoutType: StepLayoutType.RULE_EXPLANATION_TRANSFORMATION; data: RuleExplanationTransformationData }
     | { layoutType: StepLayoutType.PHONICS_EQUATIONS; data: PhonicsEquationsData }
-    | { layoutType: StepLayoutType.SENTENCE_LIST; data: SentenceListData };
+    | { layoutType: StepLayoutType.SENTENCE_LIST; data: SentenceListData }
+    | { layoutType: StepLayoutType.CHAIRS_RULE_TRANSFORMATION; data: ChairsRuleTransformationData }
+    | { layoutType: StepLayoutType.NOTEBOOK_PAIRS_GRID; data: NotebookPairsGridData };

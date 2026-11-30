@@ -49,6 +49,16 @@ export function validateStepLayoutData(
         return validateSentenceListData(data);
     }
 
+    // ── CHAIRS-RULE-TRANSFORMATION ─────────────────────────────────────────────
+    if (layoutType === StepLayoutType.CHAIRS_RULE_TRANSFORMATION) {
+        return validateChairsRuleTransformationData(data);
+    }
+
+    // ── NOTEBOOK-PAIRS-GRID ───────────────────────────────────────────────────
+    if (layoutType === StepLayoutType.NOTEBOOK_PAIRS_GRID) {
+        return validateNotebookPairsGridData(data);
+    }
+
     // Unknown layoutType – fail safe (should never reach here if enum is in sync)
     return { valid: false, message: `No data validator defined for layoutType "${layoutType}".` };
 }
@@ -434,6 +444,137 @@ function validateSentenceListData(data: Record<string, unknown>): ValidationResu
 
         if (itemRec.audioUrl !== undefined && (typeof itemRec.audioUrl !== 'string' || itemRec.audioUrl.trim() === '')) {
             return { valid: false, message: `data.items[${i}].audioUrl must be a non-empty string when provided.` };
+        }
+    }
+
+    return { valid: true };
+}
+
+// ─── CHAIRS-RULE-TRANSFORMATION validator ─────────────────────────────────────
+function validateChairsRuleTransformationData(data: Record<string, unknown>): ValidationResult {
+    if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
+        return { valid: false, message: 'data.title must be a non-empty string when provided.' };
+    }
+
+    if (data.subtitle !== undefined && (typeof data.subtitle !== 'string' || data.subtitle.trim() === '')) {
+        return { valid: false, message: 'data.subtitle must be a non-empty string when provided.' };
+    }
+
+    // 1. rule
+    if (typeof data.rule !== 'object' || data.rule === null) {
+        return { valid: false, message: 'data.rule is required and must be an object.' };
+    }
+    const ruleRec = data.rule as Record<string, unknown>;
+    if (typeof ruleRec.title !== 'string' || ruleRec.title.trim() === '') {
+        return { valid: false, message: 'data.rule.title is required and must be a non-empty string.' };
+    }
+    if (typeof ruleRec.definition !== 'string' || ruleRec.definition.trim() === '') {
+        return { valid: false, message: 'data.rule.definition is required and must be a non-empty string.' };
+    }
+    if (!Array.isArray(ruleRec.chairs) || ruleRec.chairs.length === 0) {
+        return { valid: false, message: 'data.rule.chairs is required and must be a non-empty array.' };
+    }
+    for (let i = 0; i < ruleRec.chairs.length; i++) {
+        const item = ruleRec.chairs[i];
+        if (typeof item !== 'object' || item === null) {
+            return { valid: false, message: `data.rule.chairs[${i}] must be an object.` };
+        }
+        const chairRec = item as Record<string, unknown>;
+        if (typeof chairRec.text !== 'string' || chairRec.text.trim() === '') {
+            return { valid: false, message: `data.rule.chairs[${i}].text is required and must be a non-empty string.` };
+        }
+    }
+
+    // 2. note
+    if (typeof data.note !== 'object' || data.note === null) {
+        return { valid: false, message: 'data.note is required and must be an object.' };
+    }
+    const noteRec = data.note as Record<string, unknown>;
+    if (typeof noteRec.title !== 'string' || noteRec.title.trim() === '') {
+        return { valid: false, message: 'data.note.title is required and must be a non-empty string.' };
+    }
+    if (!Array.isArray(noteRec.items) || noteRec.items.length === 0) {
+        return { valid: false, message: 'data.note.items is required and must be a non-empty array of strings.' };
+    }
+    for (let i = 0; i < noteRec.items.length; i++) {
+        if (typeof noteRec.items[i] !== 'string' || (noteRec.items[i] as string).trim() === '') {
+            return { valid: false, message: `data.note.items[${i}] must be a non-empty string.` };
+        }
+    }
+
+    // 3. table
+    if (!Array.isArray(data.table) || data.table.length === 0) {
+        return { valid: false, message: 'data.table is required and must be a non-empty array.' };
+    }
+    for (let i = 0; i < data.table.length; i++) {
+        const item = data.table[i];
+        if (typeof item !== 'object' || item === null) {
+            return { valid: false, message: `data.table[${i}] must be an object.` };
+        }
+        const rowRec = item as Record<string, unknown>;
+        if (typeof rowRec.chair !== 'string' || rowRec.chair.trim() === '') {
+            return { valid: false, message: `data.table[${i}].chair is required and must be a non-empty string.` };
+        }
+        if (typeof rowRec.maddLetter !== 'string' || rowRec.maddLetter.trim() === '') {
+            return { valid: false, message: `data.table[${i}].maddLetter is required and must be a non-empty string.` };
+        }
+        if (!Array.isArray(rowRec.spokenParts) || rowRec.spokenParts.length === 0) {
+            return { valid: false, message: `data.table[${i}].spokenParts is required and must be a non-empty array.` };
+        }
+        for (let s = 0; s < rowRec.spokenParts.length; s++) {
+            if (typeof rowRec.spokenParts[s] !== 'string' || (rowRec.spokenParts[s] as string).trim() === '') {
+                return { valid: false, message: `data.table[${i}].spokenParts[${s}] must be a non-empty string.` };
+            }
+        }
+        if (typeof rowRec.writtenWord !== 'string' || rowRec.writtenWord.trim() === '') {
+            return { valid: false, message: `data.table[${i}].writtenWord is required and must be a non-empty string.` };
+        }
+    }
+
+    return { valid: true };
+}
+
+// ─── NOTEBOOK-PAIRS-GRID validator ───────────────────────────────────────────
+function validateNotebookPairsGridData(data: Record<string, unknown>): ValidationResult {
+    if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
+        return { valid: false, message: 'data.title must be a non-empty string when provided.' };
+    }
+
+    if (data.subtitle !== undefined && (typeof data.subtitle !== 'string' || data.subtitle.trim() === '')) {
+        return { valid: false, message: 'data.subtitle must be a non-empty string when provided.' };
+    }
+
+    if (!Array.isArray(data.notebooks) || data.notebooks.length === 0) {
+        return { valid: false, message: 'data.notebooks is required and must be a non-empty array for NOTEBOOK-PAIRS-GRID.' };
+    }
+
+    for (let n = 0; n < data.notebooks.length; n++) {
+        const nb = data.notebooks[n];
+        if (typeof nb !== 'object' || nb === null) {
+            return { valid: false, message: `data.notebooks[${n}] must be an object.` };
+        }
+        const nbRec = nb as Record<string, unknown>;
+
+        if (!Array.isArray(nbRec.pairs) || nbRec.pairs.length === 0) {
+            return { valid: false, message: `data.notebooks[${n}].pairs is required and must be a non-empty array.` };
+        }
+
+        for (let p = 0; p < nbRec.pairs.length; p++) {
+            const pair = nbRec.pairs[p];
+            if (typeof pair !== 'object' || pair === null) {
+                return { valid: false, message: `data.notebooks[${n}].pairs[${p}] must be an object.` };
+            }
+            const pairRec = pair as Record<string, unknown>;
+
+            if (typeof pairRec.short !== 'string' || pairRec.short.trim() === '') {
+                return { valid: false, message: `data.notebooks[${n}].pairs[${p}].short is required and must be a non-empty string.` };
+            }
+            if (typeof pairRec.long !== 'string' || pairRec.long.trim() === '') {
+                return { valid: false, message: `data.notebooks[${n}].pairs[${p}].long is required and must be a non-empty string.` };
+            }
+            if (pairRec.isMissing !== undefined && typeof pairRec.isMissing !== 'boolean') {
+                return { valid: false, message: `data.notebooks[${n}].pairs[${p}].isMissing must be a boolean when provided.` };
+            }
         }
     }
 

@@ -199,4 +199,56 @@ describe('validateStepLayoutData', () => {
         expect(result.valid).toBe(false);
         expect(result.message).toContain('text is required');
     });
+
+    // ── CHAIRS-RULE-TRANSFORMATION tests ────────────────────────────────────────
+    it('should accept valid CHAIRS-RULE-TRANSFORMATION data', () => {
+        const sample = stepLayoutSamples[StepLayoutType.CHAIRS_RULE_TRANSFORMATION];
+        const result = validateStepLayoutData(StepLayoutType.CHAIRS_RULE_TRANSFORMATION, sample);
+        expect(result.valid).toBe(true);
+    });
+
+    it('should reject CHAIRS-RULE-TRANSFORMATION missing rule', () => {
+        const result = validateStepLayoutData(StepLayoutType.CHAIRS_RULE_TRANSFORMATION, {
+            note: { title: 'ملاحظة', items: ['شرط 1'] },
+            table: [{ chair: 'ـا', maddLetter: 'ا', spokenParts: ['بَ'], writtenWord: 'بَا' }],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.rule is required');
+    });
+
+    it('should reject CHAIRS-RULE-TRANSFORMATION missing table', () => {
+        const result = validateStepLayoutData(StepLayoutType.CHAIRS_RULE_TRANSFORMATION, {
+            rule: { title: 'كراسي', definition: 'تعريف', chairs: [{ text: 'ـا' }] },
+            note: { title: 'ملاحظة', items: ['شرط 1'] },
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.table is required');
+    });
+
+    // ── NOTEBOOK-PAIRS-GRID tests ───────────────────────────────────────────────
+    it('should accept valid NOTEBOOK-PAIRS-GRID data', () => {
+        const sample = stepLayoutSamples[StepLayoutType.NOTEBOOK_PAIRS_GRID];
+        const result = validateStepLayoutData(StepLayoutType.NOTEBOOK_PAIRS_GRID, sample);
+        expect(result.valid).toBe(true);
+    });
+
+    it('should reject NOTEBOOK-PAIRS-GRID with empty notebooks', () => {
+        const result = validateStepLayoutData(StepLayoutType.NOTEBOOK_PAIRS_GRID, {
+            notebooks: [],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.notebooks is required and must be a non-empty array');
+    });
+
+    it('should reject NOTEBOOK-PAIRS-GRID if pair short text is missing', () => {
+        const result = validateStepLayoutData(StepLayoutType.NOTEBOOK_PAIRS_GRID, {
+            notebooks: [
+                {
+                    pairs: [{ short: '', long: 'ءَا' }],
+                },
+            ],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('short is required');
+    });
 });

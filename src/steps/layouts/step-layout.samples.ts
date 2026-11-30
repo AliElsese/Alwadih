@@ -5,6 +5,8 @@ import {
     RuleExplanationTransformationData,
     PhonicsEquationsData,
     SentenceListData,
+    ChairsRuleTransformationData,
+    NotebookPairsGridData,
 } from './step-layout.types.js';
 
 // ─── Sample data per layoutType ───────────────────────────────────────────────
@@ -167,6 +169,47 @@ const sentenceListSample: SentenceListData = {
     ],
 };
 
+const chairsRuleTransformationSample: ChairsRuleTransformationData = {
+    title: 'كراسي المد بالألف',
+    rule: {
+        title: 'كراسي المد بالألف',
+        definition: 'أشكال كراسي المد بالألف',
+        chairs: [
+            { text: 'ـا', color: 'grey' },
+            { text: 'ىٰ', color: 'pink' },
+            { text: 'وٰ', color: 'green' },
+        ],
+    },
+    note: {
+        title: 'كراسي الألف',
+        items: [
+            'لا نقرأ الكرسي،',
+            'نقرأ المد الذي عليه',
+        ],
+    },
+    table: [
+        { chair: 'ـا', maddLetter: 'ا', spokenParts: ['بَ', 'نَا', 'هَا'], writtenWord: 'بَنَاهَا' },
+        { chair: 'ـا', maddLetter: 'ا', spokenParts: ['ءَا', 'تَا', 'نَا'], writtenWord: 'ءَاتَانَا' },
+        { chair: 'ىٰ', maddLetter: 'ا', spokenParts: ['إِ', 'لَا'], writtenWord: 'إِلَىٰ' },
+        { chair: 'ىٰ', maddLetter: 'ا', spokenParts: ['لَ', 'ظَا'], writtenWord: 'لَظَىٰ' },
+        { chair: 'وٰ', maddLetter: 'ا', spokenParts: ['صَ', 'لَا', 'ةِ'], writtenWord: 'صَلَوٰةِ' },
+    ],
+};
+
+const notebookPairsGridSample: NotebookPairsGridData = {
+    title: 'ما هي الحروف الناقصة؟',
+    notebooks: [
+        {
+            id: 1,
+            pairs: [
+                { short: 'أَ', long: 'ءَا', isMissing: false },
+                { short: 'بَ', long: 'بَا', isMissing: true },
+                { short: 'تَ', long: 'تَا', isMissing: false },
+            ],
+        },
+    ],
+};
+
 export const stepLayoutSamples: Record<
     StepLayoutType,
     | GridLayoutData
@@ -174,6 +217,8 @@ export const stepLayoutSamples: Record<
     | RuleExplanationTransformationData
     | PhonicsEquationsData
     | SentenceListData
+    | ChairsRuleTransformationData
+    | NotebookPairsGridData
 > = {
     [StepLayoutType.GRID_2]: gridSample,
     [StepLayoutType.GRID_4]: gridSample,
@@ -182,4 +227,6 @@ export const stepLayoutSamples: Record<
     [StepLayoutType.RULE_EXPLANATION_TRANSFORMATION]: ruleExplanationTransformationSample,
     [StepLayoutType.PHONICS_EQUATIONS]: phonicsEquationsSample,
     [StepLayoutType.SENTENCE_LIST]: sentenceListSample,
+    [StepLayoutType.CHAIRS_RULE_TRANSFORMATION]: chairsRuleTransformationSample,
+    [StepLayoutType.NOTEBOOK_PAIRS_GRID]: notebookPairsGridSample,
 };

@@ -2282,7 +2282,7 @@
                 "layout-samples"
               ]
             },
-            "description": "Admin-only endpoint to retrieve sample schema structures for all supported Step layout types (GRID-2, GRID-4, GRID-5, LETTER-FORMS-WORD-BUILDER, RULE-EXPLANATION-TRANSFORMATION, PHONICS-EQUATIONS, SENTENCE-LIST)."
+            "description": "Admin-only endpoint to retrieve sample schema structures for all supported Step layout types (GRID-2, GRID-4, GRID-5, LETTER-FORMS-WORD-BUILDER, RULE-EXPLANATION-TRANSFORMATION, PHONICS-EQUATIONS, SENTENCE-LIST, CHAIRS-RULE-TRANSFORMATION, NOTEBOOK-PAIRS-GRID)."
           },
           "response": []
         }

@@ -471,6 +471,258 @@ export async function seedDay1Journey() {
     });
     console.log(`[Alif Madd Step 3 - SENTENCE-LIST]: ${maddStep3._id}`);
 
+    // =========================================================================
+    // --- Seeding Day 9 for Lesson: قاعدة المد بالألف (كراسي المد بالألف) ---
+    // =========================================================================
+    console.log('\n--- Seeding Day 9 for Lesson: قاعدة المد بالألف ---');
+    const maddDay9Data = {
+        nameAr: 'اليوم التاسع',
+        nameEn: 'Day 9',
+        hintAr: 'كراسي الألف: لا نقرأ الكرسي، نقرأ المد الذي عليه',
+        hintEn: 'Alif chairs: we do not read the chair, we read the Madd upon it',
+        headerTextAr: 'ىٰ',
+        headerTextEn: 'Dagger Alif',
+        purpose: 'التعرّف على كراسي المد',
+        expectedTime: 15,
+        lessonId: maddAlifLesson._id,
+    };
+    const maddDay9 = await DayModel.findOneAndUpdate(
+        { nameAr: maddDay9Data.nameAr, lessonId: maddAlifLesson._id },
+        maddDay9Data,
+        { upsert: true, returnDocument: 'after' },
+    );
+    console.log(`[Alif Madd Day 9]: ID: ${maddDay9._id}`);
+
+    // Phase 1 (التعلم)
+    const maddDay9Phase1Data = {
+        type: PhaseType.LEARNING,
+        descriptionAr: 'تعرف على القاعدة الجديدة',
+        descriptionEn: 'Learn the new rule',
+        dayId: maddDay9._id,
+    };
+    const maddDay9Phase1 = await PhaseModel.findOneAndUpdate(
+        { type: maddDay9Phase1Data.type, dayId: maddDay9._id },
+        maddDay9Phase1Data,
+        { upsert: true, returnDocument: 'after' },
+    );
+    console.log(`[Alif Madd Day 9 Phase 1 - التعلم]: ID: ${maddDay9Phase1._id}`);
+
+    // Phase 2 (الأمثلة)
+    const maddDay9Phase2Data = {
+        type: PhaseType.EXAMPLES,
+        descriptionAr: 'استمع للنطق الصحيح وكرّره',
+        descriptionEn: 'Listen to correct pronunciation and repeat',
+        dayId: maddDay9._id,
+    };
+    const maddDay9Phase2 = await PhaseModel.findOneAndUpdate(
+        { type: maddDay9Phase2Data.type, dayId: maddDay9._id },
+        maddDay9Phase2Data,
+        { upsert: true, returnDocument: 'after' },
+    );
+    console.log(`[Alif Madd Day 9 Phase 2 - الأمثلة]: ID: ${maddDay9Phase2._id}`);
+
+    // Delete existing steps for Day 9 phases
+    await StepModel.deleteMany({ phaseId: { $in: [maddDay9Phase1._id, maddDay9Phase2._id] } });
+
+    // Step 1: CHAIRS-RULE-TRANSFORMATION (Phase 1: التعلم)
+    const maddDay9Step1 = await StepModel.create({
+        descriptionAr: 'استمع، ولاحظ كيف يطول الصوت مع ألف المد.',
+        descriptionEn: 'Listen, and observe how sound lengthens with Alif Madd.',
+        type: 'chairs_explanation',
+        layoutType: StepLayoutType.CHAIRS_RULE_TRANSFORMATION,
+        data: {
+            title: 'كراسي المد بالألف',
+            rule: {
+                title: 'كراسي المد بالألف',
+                definition: 'أشكال كراسي المد بالألف',
+                chairs: [
+                    { text: 'ـا', color: 'grey' },
+                    { text: 'ىٰ', color: 'pink' },
+                    { text: 'وٰ', color: 'green' },
+                ],
+            },
+            note: {
+                title: 'كراسي الألف',
+                items: [
+                    'لا نقرأ الكرسي،',
+                    'نقرأ المد الذي عليه',
+                ],
+            },
+            table: [
+                {
+                    chair: 'ـا',
+                    maddLetter: 'ا',
+                    spokenParts: ['بَ', 'نَا', 'هَا'],
+                    writtenWord: 'بَنَاهَا',
+                    audioUrl: 'https://cdn.alwadih.com/audio/chairs/banaha.mp3',
+                },
+                {
+                    chair: 'ـا',
+                    maddLetter: 'ا',
+                    spokenParts: ['ءَا', 'تَا', 'نَا'],
+                    writtenWord: 'ءَاتَانَا',
+                    audioUrl: 'https://cdn.alwadih.com/audio/chairs/aatana.mp3',
+                },
+                {
+                    chair: 'ىٰ',
+                    maddLetter: 'ا',
+                    spokenParts: ['إِ', 'لَا'],
+                    writtenWord: 'إِلَىٰ',
+                    audioUrl: 'https://cdn.alwadih.com/audio/chairs/ila.mp3',
+                },
+                {
+                    chair: 'ىٰ',
+                    maddLetter: 'ا',
+                    spokenParts: ['لَ', 'ظَا'],
+                    writtenWord: 'لَظَىٰ',
+                    audioUrl: 'https://cdn.alwadih.com/audio/chairs/laza.mp3',
+                },
+                {
+                    chair: 'وٰ',
+                    maddLetter: 'ا',
+                    spokenParts: ['صَ', 'لَا', 'ةِ'],
+                    writtenWord: 'صَلَوٰةِ',
+                    audioUrl: 'https://cdn.alwadih.com/audio/chairs/salat.mp3',
+                },
+            ],
+        },
+        phaseId: maddDay9Phase1._id,
+    });
+    console.log(`[Alif Madd Day 9 Step 1 - CHAIRS-RULE-TRANSFORMATION]: ${maddDay9Step1._id}`);
+
+    // Step 2: NOTEBOOK-PAIRS-GRID (Phase 1: التعلم)
+    const maddDay9Step2 = await StepModel.create({
+        descriptionAr: 'اقرأ، ولاحظ الفرق بين الصوت القصير والصوت الطويل.',
+        descriptionEn: 'Read, and notice the difference between short and long sounds.',
+        type: 'missing_letters_exercise',
+        layoutType: StepLayoutType.NOTEBOOK_PAIRS_GRID,
+        data: {
+            title: 'ما هي الحروف الناقصة؟',
+            notebooks: [
+                {
+                    id: 1,
+                    pairs: [
+                        { short: 'أَ', long: 'ءَا', isMissing: false },
+                        { short: 'بَ', long: 'بَا', isMissing: true },
+                        { short: 'تَ', long: 'تَا', isMissing: false },
+                        { short: 'ثَ', long: 'ثَا', isMissing: false },
+                        { short: 'جَ', long: 'جَا', isMissing: false },
+                        { short: 'حَ', long: 'حَا', isMissing: false },
+                        { short: 'خَ', long: 'خَا', isMissing: true },
+                    ],
+                },
+                {
+                    id: 2,
+                    pairs: [
+                        { short: 'دَ', long: 'دَا', isMissing: false },
+                        { short: 'ذَ', long: 'ذَا', isMissing: false },
+                        { short: 'رَ', long: 'رَا', isMissing: false },
+                        { short: 'زَ', long: 'زَا', isMissing: true },
+                        { short: 'سَ', long: 'سَا', isMissing: false },
+                        { short: 'شَ', long: 'شَا', isMissing: true },
+                        { short: 'صَ', long: 'صَا', isMissing: false },
+                    ],
+                },
+                {
+                    id: 3,
+                    pairs: [
+                        { short: 'ضَ', long: 'ضَا', isMissing: true },
+                        { short: 'طَ', long: 'طَا', isMissing: false },
+                        { short: 'ظَ', long: 'ظَا', isMissing: false },
+                        { short: 'عَ', long: 'عَا', isMissing: false },
+                        { short: 'غَ', long: 'غَا', isMissing: true },
+                        { short: 'فَ', long: 'فَا', isMissing: false },
+                        { short: 'قَ', long: 'قَا', isMissing: true },
+                    ],
+                },
+                {
+                    id: 4,
+                    pairs: [
+                        { short: 'كَ', long: 'كَا', isMissing: false },
+                        { short: 'لَ', long: 'لَا', isMissing: false },
+                        { short: 'مَ', long: 'مَا', isMissing: false },
+                        { short: 'نَ', long: 'نَا', isMissing: true },
+                        { short: 'هَ', long: 'هَا', isMissing: false },
+                        { short: 'وَ', long: 'وَا', isMissing: true },
+                        { short: 'يَ', long: 'يَا', isMissing: false },
+                    ],
+                },
+            ],
+        },
+        phaseId: maddDay9Phase1._id,
+    });
+    console.log(`[Alif Madd Day 9 Step 2 - NOTEBOOK-PAIRS-GRID]: ${maddDay9Step2._id}`);
+
+    // Step 3: PHONICS-EQUATIONS (Phase 2: الأمثلة)
+    const maddDay9Step3 = await StepModel.create({
+        descriptionAr: 'اقرأ، ولاحظ الفرق بين الصوت القصير والصوت الطويل.',
+        descriptionEn: 'Read, and notice the difference between short and long sounds.',
+        type: 'word_equations',
+        layoutType: StepLayoutType.PHONICS_EQUATIONS,
+        data: {
+            title: 'أمثلة الكلمات على كراسي المد',
+            category: 'words',
+            items: [
+                {
+                    parts: [
+                        { text: 'طَ', isHighlighted: false },
+                        { text: 'حَا', isHighlighted: false },
+                        { text: 'هَا', isHighlighted: true },
+                    ],
+                    result: 'طَحَىٰهَا',
+                    audioUrl: 'https://cdn.alwadih.com/audio/words/tahaha.mp3',
+                },
+                {
+                    parts: [
+                        { text: 'ءَا', isHighlighted: false },
+                        { text: 'تَا', isHighlighted: false },
+                        { text: 'نَا', isHighlighted: true },
+                    ],
+                    result: 'ءَاتَىٰنَا',
+                    audioUrl: 'https://cdn.alwadih.com/audio/words/aatana.mp3',
+                },
+                {
+                    parts: [
+                        { text: 'تَ', isHighlighted: false },
+                        { text: 'لَا', isHighlighted: false },
+                        { text: 'هَا', isHighlighted: true },
+                    ],
+                    result: 'تَلَىٰهَا',
+                    audioUrl: 'https://cdn.alwadih.com/audio/words/talaha.mp3',
+                },
+                {
+                    parts: [
+                        { text: 'بَ', isHighlighted: false },
+                        { text: 'نَا', isHighlighted: false },
+                        { text: 'هَا', isHighlighted: true },
+                    ],
+                    result: 'بَنَىٰهَا',
+                    audioUrl: 'https://cdn.alwadih.com/audio/words/banaha.mp3',
+                },
+                {
+                    parts: [
+                        { text: 'ضُ', isHighlighted: false },
+                        { text: 'حَا', isHighlighted: false },
+                        { text: 'هَا', isHighlighted: true },
+                    ],
+                    result: 'ضُحَىٰهَا',
+                    audioUrl: 'https://cdn.alwadih.com/audio/words/dohaha.mp3',
+                },
+                {
+                    parts: [
+                        { text: 'نَ', isHighlighted: false },
+                        { text: 'صَا', isHighlighted: false },
+                        { text: 'رَا', isHighlighted: true },
+                    ],
+                    result: 'نَصَارَىٰ',
+                    audioUrl: 'https://cdn.alwadih.com/audio/words/nasara.mp3',
+                },
+            ],
+        },
+        phaseId: maddDay9Phase2._id,
+    });
+    console.log(`[Alif Madd Day 9 Step 3 - PHONICS-EQUATIONS]: ${maddDay9Step3._id}`);
+
     // Reset userprogresses to make sure testing Day 1 works instantly without any locks
     const deletedProgress = await UserProgressModel.deleteMany({});
     console.log(`Reset ${deletedProgress.deletedCount} userprogress records to ensure Day 1 is unlocked.`);
@@ -485,8 +737,11 @@ export async function seedDay1Journey() {
     console.log('------------------------------------------------------');
     console.log(`[Lesson 2]: ${maddAlifLesson.nameAr} (${maddAlifLesson._id})`);
     console.log(`  Day 1: ${maddDay1.nameAr} (${maddDay1._id})`);
-    console.log(`  Phase 1 (التعلم): ${maddPhase1._id} -> Step 1 (RULE-EXPLANATION-TRANSFORMATION): ${maddStep1._id}`);
-    console.log(`  Phase 2 (الأمثلة): ${maddPhase2._id} -> Step 2 (PHONICS-EQUATIONS): ${maddStep2._id}, Step 3 (SENTENCE-LIST): ${maddStep3._id}`);
+    console.log(`    Phase 1 (التعلم): ${maddPhase1._id} -> Step 1 (RULE-EXPLANATION-TRANSFORMATION): ${maddStep1._id}`);
+    console.log(`    Phase 2 (الأمثلة): ${maddPhase2._id} -> Step 2 (PHONICS-EQUATIONS): ${maddStep2._id}, Step 3 (SENTENCE-LIST): ${maddStep3._id}`);
+    console.log(`  Day 9: ${maddDay9.nameAr} (${maddDay9._id})`);
+    console.log(`    Phase 1 (التعلم): ${maddDay9Phase1._id} -> Step 1 (CHAIRS-RULE-TRANSFORMATION): ${maddDay9Step1._id}, Step 2 (NOTEBOOK-PAIRS-GRID): ${maddDay9Step2._id}`);
+    console.log(`    Phase 2 (الأمثلة): ${maddDay9Phase2._id} -> Step 3 (PHONICS-EQUATIONS): ${maddDay9Step3._id}`);
     console.log('======================================================\n');
 
     await mongoose.disconnect();
