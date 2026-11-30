@@ -121,4 +121,82 @@ describe('validateStepLayoutData', () => {
         const result = validateStepLayoutData(StepLayoutType.LETTER_FORMS_WORD_BUILDER, sample);
         expect(result.valid).toBe(true);
     });
+
+    // ── RULE-EXPLANATION-TRANSFORMATION tests ───────────────────────────────────
+    it('should accept valid RULE-EXPLANATION-TRANSFORMATION data', () => {
+        const sample = stepLayoutSamples[StepLayoutType.RULE_EXPLANATION_TRANSFORMATION];
+        const result = validateStepLayoutData(StepLayoutType.RULE_EXPLANATION_TRANSFORMATION, sample);
+        expect(result.valid).toBe(true);
+    });
+
+    it('should reject RULE-EXPLANATION-TRANSFORMATION missing rule', () => {
+        const result = validateStepLayoutData(StepLayoutType.RULE_EXPLANATION_TRANSFORMATION, {
+            conditions: { title: 'شروط', items: ['شرط 1'] },
+            quickPairs: [{ short: 'أَ', long: 'ءَا' }],
+            transformationTable: [{ shortSound: 'بَ', maddLetter: 'ا', longSound: 'بَا' }],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.rule is required');
+    });
+
+    it('should reject RULE-EXPLANATION-TRANSFORMATION missing transformationTable', () => {
+        const result = validateStepLayoutData(StepLayoutType.RULE_EXPLANATION_TRANSFORMATION, {
+            rule: { title: 'المد', definition: 'تعريف', letters: [{ text: 'ا' }] },
+            conditions: { title: 'شروط', items: ['شرط 1'] },
+            quickPairs: [{ short: 'أَ', long: 'ءَا' }],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.transformationTable is required');
+    });
+
+    // ── PHONICS-EQUATIONS tests ─────────────────────────────────────────────────
+    it('should accept valid PHONICS-EQUATIONS data', () => {
+        const sample = stepLayoutSamples[StepLayoutType.PHONICS_EQUATIONS];
+        const result = validateStepLayoutData(StepLayoutType.PHONICS_EQUATIONS, sample);
+        expect(result.valid).toBe(true);
+    });
+
+    it('should reject PHONICS-EQUATIONS with empty items', () => {
+        const result = validateStepLayoutData(StepLayoutType.PHONICS_EQUATIONS, {
+            items: [],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.items is required and must be a non-empty array');
+    });
+
+    it('should reject PHONICS-EQUATIONS if item result is missing', () => {
+        const result = validateStepLayoutData(StepLayoutType.PHONICS_EQUATIONS, {
+            items: [
+                {
+                    parts: [{ text: 'ءَ' }],
+                    result: '',
+                },
+            ],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('result is required');
+    });
+
+    // ── SENTENCE-LIST tests ─────────────────────────────────────────────────────
+    it('should accept valid SENTENCE-LIST data', () => {
+        const sample = stepLayoutSamples[StepLayoutType.SENTENCE_LIST];
+        const result = validateStepLayoutData(StepLayoutType.SENTENCE_LIST, sample);
+        expect(result.valid).toBe(true);
+    });
+
+    it('should reject SENTENCE-LIST with empty items', () => {
+        const result = validateStepLayoutData(StepLayoutType.SENTENCE_LIST, {
+            items: [],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('data.items is required and must be a non-empty array');
+    });
+
+    it('should reject SENTENCE-LIST if item text is missing', () => {
+        const result = validateStepLayoutData(StepLayoutType.SENTENCE_LIST, {
+            items: [{ text: '' }],
+        });
+        expect(result.valid).toBe(false);
+        expect(result.message).toContain('text is required');
+    });
 });

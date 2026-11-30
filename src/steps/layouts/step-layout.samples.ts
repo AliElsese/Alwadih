@@ -1,5 +1,11 @@
 import { StepLayoutType } from '../enums/step.enum.js';
-import { GridLayoutData, LetterFormsWordBuilderData } from './step-layout.types.js';
+import {
+    GridLayoutData,
+    LetterFormsWordBuilderData,
+    RuleExplanationTransformationData,
+    PhonicsEquationsData,
+    SentenceListData,
+} from './step-layout.types.js';
 
 // ─── Sample data per layoutType ───────────────────────────────────────────────
 // Use these in seed scripts, documentation, or Postman examples.
@@ -78,9 +84,102 @@ const letterFormsWordBuilderSample: LetterFormsWordBuilderData = {
     ],
 };
 
-export const stepLayoutSamples: Record<StepLayoutType, GridLayoutData | LetterFormsWordBuilderData> = {
+const ruleExplanationTransformationSample: RuleExplanationTransformationData = {
+    title: 'قاعدة المد بالألف',
+    rule: {
+        title: 'المد',
+        definition: 'هو إطالة الصوت بأحد أحرف المد',
+        letters: [
+            { text: 'ا', isActive: true },
+            { text: 'ى', isActive: false },
+            { text: 'و', isActive: false },
+        ],
+    },
+    conditions: {
+        title: 'شروط المد بالألف',
+        items: [
+            'خالي من الحركات',
+            'يسبقه حرف مفتوح',
+            'لا يأتي ألف المد في أول الكلام لأنه حرف ساكن والعرب لا تبدأ بالساكن',
+        ],
+    },
+    quickPairs: [
+        { short: 'أَ', long: 'ءَا' },
+        { short: 'بَ', long: 'بَا' },
+        { short: 'تَ', long: 'تَا' },
+        { short: 'ثَ', long: 'ثَا' },
+        { short: 'جَ', long: 'جَا' },
+        { short: 'حَ', long: 'حَا' },
+    ],
+    transformationTable: [
+        { shortSound: 'ءَ أَنَا', maddLetter: 'ا', longSound: 'ءَا' },
+        { shortSound: 'ءَ أَدْعُو', maddLetter: 'ا', longSound: 'ءَا' },
+        { shortSound: 'بَ', maddLetter: 'ا', longSound: 'بَا' },
+        { shortSound: 'تَ', maddLetter: 'ا', longSound: 'تَا' },
+        { shortSound: 'ثَ', maddLetter: 'ا', longSound: 'ثَا' },
+    ],
+};
+
+const phonicsEquationsSample: PhonicsEquationsData = {
+    title: 'أمثلة الكلمات',
+    category: 'words',
+    items: [
+        {
+            parts: [
+                { text: 'ءَ', isHighlighted: false },
+                { text: 'ا', isHighlighted: false },
+                { text: 'خَرَ', isHighlighted: true },
+            ],
+            result: 'ءَاخَرَ',
+            audioUrl: 'https://cdn.alwadih.com/audio/words/aakhara.mp3',
+        },
+        {
+            parts: [
+                { text: 'ءَ', isHighlighted: false },
+                { text: 'ا', isHighlighted: false },
+                { text: 'يَاتُ', isHighlighted: true },
+            ],
+            result: 'ءَايَاتُ',
+            audioUrl: 'https://cdn.alwadih.com/audio/words/aayaatu.mp3',
+        },
+    ],
+};
+
+const sentenceListSample: SentenceListData = {
+    title: 'أمثلة الجُمل',
+    category: 'sentences',
+    items: [
+        {
+            text: 'تَابَ وَ آمَنَ وَ عَمِلَ',
+            reference: 'الفرقان - 70',
+            audioUrl: 'https://cdn.alwadih.com/audio/sentences/furqan_70.mp3',
+        },
+        {
+            text: 'وَ ثُلَثَ وَ رُبُعَ',
+            reference: 'النساء - 3',
+            audioUrl: 'https://cdn.alwadih.com/audio/sentences/nisaa_3.mp3',
+        },
+        {
+            text: 'كَمَثَلِ ءَادَمَ',
+            reference: 'آل عمران - 59',
+            audioUrl: 'https://cdn.alwadih.com/audio/sentences/al_imran_59.mp3',
+        },
+    ],
+};
+
+export const stepLayoutSamples: Record<
+    StepLayoutType,
+    | GridLayoutData
+    | LetterFormsWordBuilderData
+    | RuleExplanationTransformationData
+    | PhonicsEquationsData
+    | SentenceListData
+> = {
     [StepLayoutType.GRID_2]: gridSample,
     [StepLayoutType.GRID_4]: gridSample,
     [StepLayoutType.GRID_5]: gridSample,
     [StepLayoutType.LETTER_FORMS_WORD_BUILDER]: letterFormsWordBuilderSample,
+    [StepLayoutType.RULE_EXPLANATION_TRANSFORMATION]: ruleExplanationTransformationSample,
+    [StepLayoutType.PHONICS_EQUATIONS]: phonicsEquationsSample,
+    [StepLayoutType.SENTENCE_LIST]: sentenceListSample,
 };

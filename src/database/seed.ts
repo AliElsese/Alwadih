@@ -286,22 +286,207 @@ export async function seedDay1Journey() {
     });
     console.log(`[Step 5 - GRID-4]: ${step5._id}`);
 
+    // =========================================================================
+    // --- Seeding Day 1 for Lesson: قاعدة المد بالألف (Unit: المدود) ---
+    // =========================================================================
+    console.log('\n--- Seeding Day 1 for Lesson: قاعدة المد بالألف ---');
+    const maddAlifLesson = await LessonModel.findOne({ nameAr: 'قاعدة المد بالألف' });
+    if (!maddAlifLesson) {
+        throw new Error('Lesson "قاعدة المد بالألف" not found.');
+    }
+    console.log(`[Found Lesson]: ${maddAlifLesson.nameAr} (${maddAlifLesson._id})`);
+
+    const maddDay1Data = {
+        nameAr: 'اليوم الأول',
+        nameEn: 'Day 1',
+        hintAr: 'المد: إطالة الصوت بأحد أحرف المد',
+        hintEn: 'Madd: prolonging the sound with one of the letters of Madd',
+        headerTextAr: 'بَا',
+        headerTextEn: 'Baa',
+        purpose: 'التفريق بين الصوت القصير والطويل',
+        expectedTime: 15,
+        lessonId: maddAlifLesson._id,
+    };
+    const maddDay1 = await DayModel.findOneAndUpdate(
+        { nameAr: maddDay1Data.nameAr, lessonId: maddAlifLesson._id },
+        maddDay1Data,
+        { upsert: true, returnDocument: 'after' },
+    );
+    console.log(`[Alif Madd Day 1]: ID: ${maddDay1._id}`);
+
+    // Phase 1 (التعلم)
+    const maddPhase1Data = {
+        type: PhaseType.LEARNING,
+        descriptionAr: 'تعرف على القاعدة الجديدة',
+        descriptionEn: 'Learn the new rule',
+        dayId: maddDay1._id,
+    };
+    const maddPhase1 = await PhaseModel.findOneAndUpdate(
+        { type: maddPhase1Data.type, dayId: maddDay1._id },
+        maddPhase1Data,
+        { upsert: true, returnDocument: 'after' },
+    );
+    console.log(`[Alif Madd Phase 1 - التعلم]: ID: ${maddPhase1._id}`);
+
+    // Phase 2 (الأمثلة)
+    const maddPhase2Data = {
+        type: PhaseType.EXAMPLES,
+        descriptionAr: 'استمع للنطق الصحيح وكرّره',
+        descriptionEn: 'Listen to correct pronunciation and repeat',
+        dayId: maddDay1._id,
+    };
+    const maddPhase2 = await PhaseModel.findOneAndUpdate(
+        { type: maddPhase2Data.type, dayId: maddDay1._id },
+        maddPhase2Data,
+        { upsert: true, returnDocument: 'after' },
+    );
+    console.log(`[Alif Madd Phase 2 - الأمثلة]: ID: ${maddPhase2._id}`);
+
+    // Delete existing steps for these phases
+    await StepModel.deleteMany({ phaseId: { $in: [maddPhase1._id, maddPhase2._id] } });
+
+    // Step 1: RULE-EXPLANATION-TRANSFORMATION (Image 2 - Phase 1: التعلم)
+    const maddStep1 = await StepModel.create({
+        descriptionAr: 'استمع، ولاحظ كيف يطول الصوت مع ألف المد.',
+        descriptionEn: 'Listen, and observe how sound lengthens with Alif Madd.',
+        type: 'rule_explanation',
+        layoutType: StepLayoutType.RULE_EXPLANATION_TRANSFORMATION,
+        data: {
+            title: 'قاعدة المد بالألف',
+            rule: {
+                title: 'المد',
+                definition: 'هو إطالة الصوت بأحد أحرف المد',
+                letters: [
+                    { text: 'ا', isActive: true },
+                    { text: 'ى', isActive: false },
+                    { text: 'و', isActive: false },
+                ],
+            },
+            conditions: {
+                title: 'شروط المد بالألف',
+                items: [
+                    'خالي من الحركات',
+                    'يسبقه حرف مفتوح',
+                    'لا يأتي ألف المد في أول الكلام لأنه حرف ساكن والعرب لا تبدأ بالساكن',
+                ],
+            },
+            quickPairs: [
+                { short: 'أَ', long: 'ءَا', audioUrl: 'https://cdn.alwadih.com/audio/pairs/hamza.mp3' },
+                { short: 'بَ', long: 'بَا', audioUrl: 'https://cdn.alwadih.com/audio/pairs/baa.mp3' },
+                { short: 'تَ', long: 'تَا', audioUrl: 'https://cdn.alwadih.com/audio/pairs/taa.mp3' },
+                { short: 'ثَ', long: 'ثَا', audioUrl: 'https://cdn.alwadih.com/audio/pairs/thaa.mp3' },
+                { short: 'جَ', long: 'جَا', audioUrl: 'https://cdn.alwadih.com/audio/pairs/jeem.mp3' },
+                { short: 'حَ', long: 'حَا', audioUrl: 'https://cdn.alwadih.com/audio/pairs/haa.mp3' },
+            ],
+            transformationTable: [
+                { shortSound: 'ءَ أَنَا', maddLetter: 'ا', longSound: 'ءَا', audioUrl: 'https://cdn.alwadih.com/audio/transformation/ana.mp3' },
+                { shortSound: 'ءَ أَدْعُو', maddLetter: 'ا', longSound: 'ءَا', audioUrl: 'https://cdn.alwadih.com/audio/transformation/ad3oo.mp3' },
+                { shortSound: 'بَ', maddLetter: 'ا', longSound: 'بَا', audioUrl: 'https://cdn.alwadih.com/audio/transformation/ba.mp3' },
+                { shortSound: 'تَ', maddLetter: 'ا', longSound: 'تَا', audioUrl: 'https://cdn.alwadih.com/audio/transformation/ta.mp3' },
+                { shortSound: 'ثَ', maddLetter: 'ا', longSound: 'ثَا', audioUrl: 'https://cdn.alwadih.com/audio/transformation/tha.mp3' },
+            ],
+        },
+        phaseId: maddPhase1._id,
+    });
+    console.log(`[Alif Madd Step 1 - RULE-EXPLANATION-TRANSFORMATION]: ${maddStep1._id}`);
+
+    // Step 2: PHONICS-EQUATIONS (Image 3 - Phase 2: الأمثلة - الكلمات)
+    const maddStep2 = await StepModel.create({
+        descriptionAr: 'اقرأ، ولاحظ الفرق بين الصوت القصير والصوت الطويل.',
+        descriptionEn: 'Read, and notice the difference between short and long sounds.',
+        type: 'word_equations',
+        layoutType: StepLayoutType.PHONICS_EQUATIONS,
+        data: {
+            title: 'أمثلة الكلمات',
+            category: 'words',
+            items: [
+                {
+                    parts: [
+                        { text: 'ءَ', isHighlighted: false },
+                        { text: 'ا', isHighlighted: false },
+                        { text: 'خَرَ', isHighlighted: true },
+                    ],
+                    result: 'ءَاخَرَ',
+                    audioUrl: 'https://cdn.alwadih.com/audio/words/aakhara.mp3',
+                },
+                {
+                    parts: [
+                        { text: 'ءَ', isHighlighted: false },
+                        { text: 'ا', isHighlighted: false },
+                        { text: 'يَاتُ', isHighlighted: true },
+                    ],
+                    result: 'ءَايَاتُ',
+                    audioUrl: 'https://cdn.alwadih.com/audio/words/aayaatu.mp3',
+                },
+                {
+                    parts: [
+                        { text: 'ءَا', isHighlighted: false },
+                        { text: 'مَنَ', isHighlighted: false },
+                    ],
+                    result: 'ءَامَنَ',
+                    audioUrl: 'https://cdn.alwadih.com/audio/words/aamana.mp3',
+                },
+                {
+                    parts: [
+                        { text: 'ءَا', isHighlighted: false },
+                        { text: 'لِ', isHighlighted: false },
+                    ],
+                    result: 'ءَالَ',
+                    audioUrl: 'https://cdn.alwadih.com/audio/words/aala.mp3',
+                },
+            ],
+        },
+        phaseId: maddPhase2._id,
+    });
+    console.log(`[Alif Madd Step 2 - PHONICS-EQUATIONS]: ${maddStep2._id}`);
+
+    // Step 3: SENTENCE-LIST (Image 4 - Phase 2: الأمثلة - الجُمل)
+    const maddStep3 = await StepModel.create({
+        descriptionAr: 'اضغط على الكلمة لتسمعها، ثم ردّدها.',
+        descriptionEn: 'Tap the word to listen, then repeat it.',
+        type: 'quranic_sentences',
+        layoutType: StepLayoutType.SENTENCE_LIST,
+        data: {
+            title: 'أمثلة الجُمل',
+            category: 'sentences',
+            items: [
+                {
+                    text: 'تَابَ وَ آمَنَ وَ عَمِلَ',
+                    reference: 'الفرقان - 70',
+                    audioUrl: 'https://cdn.alwadih.com/audio/sentences/furqan_70.mp3',
+                },
+                {
+                    text: 'وَ ثُلَثَ وَ رُبُعَ',
+                    reference: 'النساء - 3',
+                    audioUrl: 'https://cdn.alwadih.com/audio/sentences/nisaa_3.mp3',
+                },
+                {
+                    text: 'كَمَثَلِ ءَادَمَ',
+                    reference: 'آل عمران - 59',
+                    audioUrl: 'https://cdn.alwadih.com/audio/sentences/al_imran_59.mp3',
+                },
+            ],
+        },
+        phaseId: maddPhase2._id,
+    });
+    console.log(`[Alif Madd Step 3 - SENTENCE-LIST]: ${maddStep3._id}`);
+
     // Reset userprogresses to make sure testing Day 1 works instantly without any locks
     const deletedProgress = await UserProgressModel.deleteMany({});
     console.log(`Reset ${deletedProgress.deletedCount} userprogress records to ensure Day 1 is unlocked.`);
 
     console.log('\n======================================================');
     console.log('✅ Day 1, Phases, and Steps seeded successfully!');
-    console.log(`Lesson ID (قاعدة الكسر): ${lesson._id}`);
-    console.log(`Day 1 ID: ${day1._id}`);
-    console.log(`Phase 1 (التعلم): ${phase1._id}`);
-    console.log(`  -> Step 1 (GRID-5): ${step1._id}`);
-    console.log(`Phase 2 (الأمثلة): ${phase2._id}`);
-    console.log(`  -> Step 2 (LETTER-FORMS-WORD-BUILDER): ${step2._id}`);
-    console.log(`Phase 3 (التدريب): ${phase3._id}`);
-    console.log(`  -> Step 3 (GRID-2): ${step3._id}`);
-    console.log(`  -> Step 4 (GRID-4): ${step4._id}`);
-    console.log(`  -> Step 5 (GRID-4): ${step5._id}`);
+    console.log(`[Lesson 1]: ${lesson.nameAr} (${lesson._id})`);
+    console.log(`  Day 1: ${day1.nameAr} (${day1._id})`);
+    console.log(`  Phase 1 (التعلم): ${phase1._id} -> Step 1: ${step1._id}`);
+    console.log(`  Phase 2 (الأمثلة): ${phase2._id} -> Step 2: ${step2._id}`);
+    console.log(`  Phase 3 (التدريب): ${phase3._id} -> Steps 3, 4, 5: ${step3._id}, ${step4._id}, ${step5._id}`);
+    console.log('------------------------------------------------------');
+    console.log(`[Lesson 2]: ${maddAlifLesson.nameAr} (${maddAlifLesson._id})`);
+    console.log(`  Day 1: ${maddDay1.nameAr} (${maddDay1._id})`);
+    console.log(`  Phase 1 (التعلم): ${maddPhase1._id} -> Step 1 (RULE-EXPLANATION-TRANSFORMATION): ${maddStep1._id}`);
+    console.log(`  Phase 2 (الأمثلة): ${maddPhase2._id} -> Step 2 (PHONICS-EQUATIONS): ${maddStep2._id}, Step 3 (SENTENCE-LIST): ${maddStep3._id}`);
     console.log('======================================================\n');
 
     await mongoose.disconnect();

@@ -81,10 +81,92 @@ export interface LetterFormsWordBuilderData {
     examples?: WordBuilderExample[];
 }
 
+// ─── Rule Explanation & Transformation ─────────────────────────────────────────
+// Used by: RULE-EXPLANATION-TRANSFORMATION
+// Displays rule definition card, conditions card, quick pairs grid, and transformation phonics table.
+
+export interface RuleLetterIndicator {
+    text: string;
+    isActive?: boolean;
+}
+
+export interface RuleDefinitionBox {
+    title: string;
+    definition: string;
+    letters: RuleLetterIndicator[];
+}
+
+export interface RuleConditionsBox {
+    title: string;
+    items: string[];
+}
+
+export interface QuickPairItem {
+    short: string;
+    long: string;
+    audioUrl?: string;
+}
+
+export interface TransformationTableRow {
+    shortSound: string;
+    maddLetter: string;
+    longSound: string;
+    audioUrl?: string;
+}
+
+export interface RuleExplanationTransformationData {
+    title?: string;
+    subtitle?: string;
+    rule: RuleDefinitionBox;
+    conditions: RuleConditionsBox;
+    quickPairs: QuickPairItem[];
+    transformationTable: TransformationTableRow[];
+}
+
+// ─── Phonics Equations ───────────────────────────────────────────────────────
+// Used by: PHONICS-EQUATIONS
+// Displays word building / phonics synthesis equations with parts [part1] + [part2] => result.
+
+export interface PhonicsEquationPart {
+    text: string;
+    isHighlighted?: boolean;
+}
+
+export interface PhonicsEquationItem {
+    parts: PhonicsEquationPart[];
+    result: string;
+    audioUrl?: string;
+}
+
+export interface PhonicsEquationsData {
+    title?: string;
+    category?: string;
+    items: PhonicsEquationItem[];
+}
+
+// ─── Sentence List ───────────────────────────────────────────────────────────
+// Used by: SENTENCE-LIST
+// Displays Quranic verses or practice sentences with optional reference and audio.
+
+export interface SentenceItem {
+    text: string;
+    reference?: string;
+    audioUrl?: string;
+}
+
+export interface SentenceListData {
+    title?: string;
+    category?: string;
+    items: SentenceItem[];
+}
+
 // ─── Discriminated union of ALL layout data shapes ───────────────────────────
 // Add new members here when a new layoutType is introduced.
 export type StepLayoutData =
     | { layoutType: StepLayoutType.GRID_2; data: GridLayoutData }
     | { layoutType: StepLayoutType.GRID_4; data: GridLayoutData }
     | { layoutType: StepLayoutType.GRID_5; data: GridLayoutData }
-    | { layoutType: StepLayoutType.LETTER_FORMS_WORD_BUILDER; data: LetterFormsWordBuilderData };
+    | { layoutType: StepLayoutType.LETTER_FORMS_WORD_BUILDER; data: LetterFormsWordBuilderData }
+    | { layoutType: StepLayoutType.RULE_EXPLANATION_TRANSFORMATION; data: RuleExplanationTransformationData }
+    | { layoutType: StepLayoutType.PHONICS_EQUATIONS; data: PhonicsEquationsData }
+    | { layoutType: StepLayoutType.SENTENCE_LIST; data: SentenceListData };
