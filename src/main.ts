@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import { ExpressAdapter } from '@nestjs/platform-express';
+import { setupSwagger } from './common/swagger/swagger.setup.js';
 import express, { Express, Request, Response } from 'express';
 
 const server: Express = express();
@@ -17,6 +18,9 @@ async function bootstrap() {
         forbidNonWhitelisted: true,
       }),
     );
+
+    setupSwagger(app, server);
+
     await app.init();
     isAppInitialized = true;
   }

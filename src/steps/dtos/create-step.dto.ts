@@ -1,29 +1,50 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsDefined, IsEnum, IsMongoId, IsNotEmpty, IsObject, IsString } from 'class-validator';
 import { StepLayoutType } from '../enums/step.enum.js';
 
 export class CreateStepDto {
+    @ApiProperty({ description: 'Arabic banner/instruction description for the step.', example: 'استمع للحروف الحلقية' })
     @IsString({ message: 'Arabic description must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic description is required.' })
     descriptionAr: string;
 
+    @ApiProperty({ description: 'English banner/instruction description for the step.', example: 'Listen to the throat letters' })
     @IsString({ message: 'English description must be a valid string.' })
     @IsNotEmpty({ message: 'English description is required.' })
     descriptionEn: string;
 
+    @ApiProperty({ description: 'Step category/type identifier.', example: 'letter-recognition' })
     @IsString({ message: 'Step type must be a valid string.' })
     @IsNotEmpty({ message: 'Step type is required.' })
     type: string;
 
+    @ApiProperty({
+        description: 'UI layout template type. Determines the required structure of `data`. See `GET /steps/layout-samples`.',
+        enum: StepLayoutType,
+        example: StepLayoutType.GRID_4,
+    })
     @IsEnum(StepLayoutType, {
         message: `Layout type must be one of: ${Object.values(StepLayoutType).join(', ')}.`,
     })
     @IsNotEmpty({ message: 'Layout type is required.' })
     layoutType: StepLayoutType;
 
+    @ApiProperty({
+        description: 'Layout-specific JSON payload validated against `layoutType`.',
+        type: 'object',
+        additionalProperties: true,
+        example: {
+            items: [
+                { text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' },
+                { text: 'هـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ha.mp3' },
+            ],
+        },
+    })
     @IsDefined({ message: 'Data is required.' })
     @IsObject({ message: 'Data must be a valid object.' })
     data: Record<string, unknown>;
 
+    @ApiProperty({ description: 'Parent Phase MongoDB ObjectId.', example: '674123abc456def789012345' })
     @IsMongoId({ message: 'Phase ID must be a valid MongoDB ObjectId.' })
     @IsNotEmpty({ message: 'Phase ID is required.' })
     phaseId: string;

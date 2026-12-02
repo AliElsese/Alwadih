@@ -1,33 +1,47 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsDefined, IsEnum, IsMongoId, IsNotEmpty, IsObject, IsOptional, IsString } from 'class-validator';
 import { StepLayoutType } from '../enums/step.enum.js';
 
 export class UpdateStepDto {
+    @ApiPropertyOptional({ description: 'Updated Arabic description.', example: 'وصف محدث' })
     @IsOptional()
     @IsString({ message: 'Arabic description must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic description cannot be empty.' })
     descriptionAr?: string;
 
+    @ApiPropertyOptional({ description: 'Updated English description.', example: 'Updated description' })
     @IsOptional()
     @IsString({ message: 'English description must be a valid string.' })
     @IsNotEmpty({ message: 'English description cannot be empty.' })
     descriptionEn?: string;
 
+    @ApiPropertyOptional({ description: 'Updated step type.', example: 'letter-recognition' })
     @IsOptional()
     @IsString({ message: 'Step type must be a valid string.' })
     @IsNotEmpty({ message: 'Step type cannot be empty.' })
     type?: string;
 
+    @ApiPropertyOptional({ description: 'Updated UI layout type.', enum: StepLayoutType, example: StepLayoutType.GRID_4 })
     @IsOptional()
     @IsEnum(StepLayoutType, {
         message: `Layout type must be one of: ${Object.values(StepLayoutType).join(', ')}.`,
     })
     layoutType?: StepLayoutType;
 
+    @ApiPropertyOptional({
+        description: 'Updated layout-specific JSON payload (validated against effective `layoutType`).',
+        type: 'object',
+        additionalProperties: true,
+        example: {
+            items: [{ text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' }],
+        },
+    })
     @IsOptional()
     @IsDefined({ message: 'Data is required.' })
     @IsObject({ message: 'Data must be a valid object.' })
     data?: Record<string, unknown>;
 
+    @ApiPropertyOptional({ description: 'Move step to another Phase ObjectId.', example: '674123abc456def789012345' })
     @IsOptional()
     @IsMongoId({ message: 'Phase ID must be a valid MongoDB ObjectId.' })
     phaseId?: string;

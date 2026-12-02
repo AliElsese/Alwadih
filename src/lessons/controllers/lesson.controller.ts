@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { LessonService } from '../services/lesson.service.js';
 import { CreateLessonDto } from '../dtos/create-lesson.dto.js';
 import { UpdateLessonDto } from '../dtos/update-lesson.dto.js';
@@ -7,15 +8,46 @@ import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { UserRole } from '../../auth/enums/auth.enum.js';
 import { RolesGuard } from '../../auth/guards/roles.guard.js';
+import {
+    ApiAdminAuth,
+    ApiErrorResponse,
+    ApiLanguageHeader,
+    ApiValidationErrorResponse,
+} from '../../common/swagger/swagger.decorators.js';
 
+@ApiTags('Admin - Lessons')
+@ApiLanguageHeader()
+@ApiAdminAuth()
 @Roles(UserRole.ADMIN)
 @UseGuards(RolesGuard)
 @Controller('lessons')
 export class LessonController {
     constructor(private readonly lessonService: LessonService) { }
 
-    // POST /lessons
     @Post()
+    @ApiOperation({
+        summary: 'Create a new lesson',
+        description: 'Creates a lesson linked to an existing Unit.',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Lesson created successfully.',
+        schema: {
+            example: {
+                message: 'Lesson created successfully.',
+                lesson: {
+                    id: '674123abc456def789012347',
+                    nameAr: 'الدرس الأول: الحروف الحلقية',
+                    nameEn: 'Lesson 1: Throat Letters',
+                    days: 3,
+                    unitId: '674123abc456def789012346',
+                },
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Days must be at least 1.'])
+    @ApiErrorResponse(404, 'Parent unit not found.', 'Unit not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Lesson name already exists in this unit.', 'Lesson already exists.', 'Conflict')
     async createLesson(
         @Body() createLessonDto: CreateLessonDto,
         @Language() lang: AppLanguage,
@@ -23,8 +55,32 @@ export class LessonController {
         return this.lessonService.createLesson(createLessonDto, lang);
     }
 
-    // GET /lessons (optional ?unitId=...)
     @Get()
+    @ApiOperation({
+        summary: 'Get all lessons',
+        description: 'Retrieves all lessons ordered chronologically, optionally filtered by `unitId`.',
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Lessons retrieved successfully.',
+        schema: {
+            example: {
+                message: 'Lessons retrieved successfully.',
+                count: 1,
+                lessons: [
+                    {
+                        id: '674123abc456def789012347',
+                        nameAr: 'الدرس الأول: الحروف الحلقية',
+                        nameEn: 'Lesson 1: Throat Letters',
+                        days: 3,
+                        unitId: '674123abc456def789012346',
+                    },
+                ],
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Unit ID must be a valid MongoDB ObjectId.'])
+    @ApiErrorResponse(404, 'Filtered Unit ID not found.', 'Unit not found.', 'Not Found')
     async getAllLessons(
         @Query() query: GetLessonsQueryDto,
         @Language() lang: AppLanguage,
@@ -32,8 +88,27 @@ export class LessonController {
         return this.lessonService.getAllLessons(query, lang);
     }
 
-    // GET /lessons/:id
     @Get(':id')
+    @ApiOperation({ summary: 'Get lesson by ID' })
+    @ApiParam({ name: 'id', description: 'Lesson MongoDB ObjectId', example: '674123abc456def789012347' })
+    @ApiResponse({
+        status: 200,
+        description: 'Lesson retrieved successfully.',
+        schema: {
+            example: {
+                message: 'Lesson retrieved successfully.',
+                lesson: {
+                    id: '674123abc456def789012347',
+                    nameAr: 'الدرس الأول: الحروف الحلقية',
+                    nameEn: 'Lesson 1: Throat Letters',
+                    days: 3,
+                    unitId: '674123abc456def789012346',
+                },
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid lesson ID.', 'Invalid lesson ID.', 'Bad Request')
+    @ApiErrorResponse(404, 'Lesson not found.', 'Lesson not found.', 'Not Found')
     async getLessonById(
         @Param('id') id: string,
         @Language() lang: AppLanguage,
@@ -41,8 +116,28 @@ export class LessonController {
         return this.lessonService.getLessonById(id, lang);
     }
 
-    // PATCH /lessons/:id
     @Patch(':id')
+    @ApiOperation({ summary: 'Update lesson by ID' })
+    @ApiParam({ name: 'id', description: 'Lesson MongoDB ObjectId', example: '674123abc456def789012347' })
+    @ApiResponse({
+        status: 200,
+        description: 'Lesson updated successfully.',
+        schema: {
+            example: {
+                message: 'Lesson updated successfully.',
+                lesson: {
+                    id: '674123abc456def789012347',
+                    nameAr: 'الدرس الأول - معدل',
+                    nameEn: 'Lesson 1 - Updated',
+                    days: 4,
+                    unitId: '674123abc456def789012346',
+                },
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid lesson ID or validation error.', 'Invalid lesson ID.', 'Bad Request')
+    @ApiErrorResponse(404, 'Lesson or unit not found.', 'Lesson not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Duplicate lesson name in target unit.', 'Lesson already exists.', 'Conflict')
     async updateLesson(
         @Param('id') id: string,
         @Body() updateLessonDto: UpdateLessonDto,
@@ -51,8 +146,27 @@ export class LessonController {
         return this.lessonService.updateLesson(id, updateLessonDto, lang);
     }
 
-    // DELETE /lessons/:id
     @Delete(':id')
+    @ApiOperation({ summary: 'Delete lesson by ID' })
+    @ApiParam({ name: 'id', description: 'Lesson MongoDB ObjectId', example: '674123abc456def789012347' })
+    @ApiResponse({
+        status: 200,
+        description: 'Lesson deleted successfully.',
+        schema: {
+            example: {
+                message: 'Lesson deleted successfully.',
+                lesson: {
+                    id: '674123abc456def789012347',
+                    nameAr: 'الدرس الأول: الحروف الحلقية',
+                    nameEn: 'Lesson 1: Throat Letters',
+                    days: 3,
+                    unitId: '674123abc456def789012346',
+                },
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid lesson ID.', 'Invalid lesson ID.', 'Bad Request')
+    @ApiErrorResponse(404, 'Lesson not found.', 'Lesson not found.', 'Not Found')
     async deleteLesson(
         @Param('id') id: string,
         @Language() lang: AppLanguage,

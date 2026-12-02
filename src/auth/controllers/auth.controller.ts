@@ -1,4 +1,5 @@
 import { Body, Controller, Post, Req } from "@nestjs/common";
+import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { AuthService } from "../services/auth.service.js";
 import { SignupDto } from "../dtos/signup.dto.js";
 import { LoginDto } from "../dtos/login.dto.js";
@@ -10,14 +11,35 @@ import { ResetPasswordDto } from "../dtos/reset-password.dto.js";
 import { GoogleAuthDto } from "../dtos/google-auth.dto.js";
 import { AppLanguage, Language } from "../../common/i18n/language.decorator.js";
 import { Public } from "../decorators/public.decorator.js";
+import {
+    ApiErrorResponse,
+    ApiLanguageHeader,
+    ApiProtectedAuth,
+    ApiValidationErrorResponse,
+} from "../../common/swagger/swagger.decorators.js";
 
+@ApiTags('User Auth')
+@ApiLanguageHeader()
 @Controller('auth')
 export class AuthController {
     constructor(private readonly authService: AuthService) { }
 
-    // POST Signup
     @Public()
     @Post('signup')
+    @ApiOperation({
+        summary: 'Register a new user account',
+        description: 'Creates a new unverified user account (or updates an unverified existing registration) and stores a 4-digit OTP.',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'User registered successfully; OTP verification required.',
+        schema: {
+            example: {
+                message: 'Account registered successfully. Please check your email for verification OTP.',
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Account already exists or validation failed.', 'Account already exists with this email.', 'Bad Request')
     async signup(
         @Body() signupData: SignupDto,
         @Language() lang: AppLanguage,
@@ -25,9 +47,23 @@ export class AuthController {
         return this.authService.signup(signupData, lang);
     }
 
-    // POST Verify Account OTP
     @Public()
     @Post('verify-otp')
+    @ApiOperation({
+        summary: 'Verify user account OTP',
+        description: 'Validates the 4-digit verification OTP and activates the user account.',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Account verified successfully (or already verified).',
+        schema: {
+            example: {
+                message: 'Account verified successfully.',
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid/expired OTP or validation failed.', 'Invalid verification code.', 'Bad Request')
+    @ApiErrorResponse(404, 'Account not found.', 'No account found with this email.', 'Not Found')
     async verifyOtp(
         @Body() verifyOtpData: VerifyOtpDto,
         @Language() lang: AppLanguage,
@@ -35,9 +71,23 @@ export class AuthController {
         return this.authService.verifyOtp(verifyOtpData, lang);
     }
 
-    // POST Resend Account OTP
     @Public()
     @Post('resend-otp')
+    @ApiOperation({
+        summary: 'Resend account verification OTP',
+        description: 'Generates a fresh 4-digit verification OTP with a 10-minute expiry for an unverified user account.',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'OTP resent successfully.',
+        schema: {
+            example: {
+                message: 'Verification OTP resent successfully.',
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Please provide a valid email address.'])
+    @ApiErrorResponse(404, 'Account not found.', 'No account found with this email.', 'Not Found')
     async resendOtp(
         @Body() resendOtpData: ResendOtpDto,
         @Language() lang: AppLanguage,
@@ -45,9 +95,31 @@ export class AuthController {
         return this.authService.resendOtp(resendOtpData, lang);
     }
 
-    // POST Google Register or Login
     @Public()
     @Post('google')
+    @ApiOperation({
+        summary: 'Authenticate with Google',
+        description: 'Registers a new user or logs in an existing user using a Google OAuth2 ID token, access token, or One Tap credential.',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Google authentication succeeded; returns JWT token (valid 180 days) and user details.',
+        schema: {
+            example: {
+                message: 'Google authentication successful.',
+                token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+                user: {
+                    id: '674123abc456def789012345',
+                    name: 'Ahmed Ali',
+                    email: 'ahmed@gmail.com',
+                    avatar: 'https://lh3.googleusercontent.com/...',
+                    isVerified: true,
+                },
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Google token missing from request body.', 'Google token is required.', 'Bad Request')
+    @ApiErrorResponse(401, 'Invalid or expired Google token.', 'Google authentication failed.', 'Unauthorized')
     async googleAuth(
         @Body() googleAuthData: GoogleAuthDto,
         @Language() lang: AppLanguage,
@@ -55,9 +127,23 @@ export class AuthController {
         return this.authService.googleAuth(googleAuthData, lang);
     }
 
-    // POST Forgot Password (Step 1: Check email and send OTP)
     @Public()
     @Post('forgot-password')
+    @ApiOperation({
+        summary: 'Request password reset OTP (Step 1)',
+        description: 'Generates a 4-digit password reset OTP for a registered user email.',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Password reset OTP generated.',
+        schema: {
+            example: {
+                message: 'Password reset OTP has been sent to your email.',
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Please provide a valid email address.'])
+    @ApiErrorResponse(404, 'Email not found.', 'Email address not found.', 'Not Found')
     async forgotPassword(
         @Body() forgotPasswordData: ForgotPasswordDto,
         @Language() lang: AppLanguage,
@@ -65,9 +151,23 @@ export class AuthController {
         return this.authService.forgotPassword(forgotPasswordData, lang);
     }
 
-    // POST Resend Reset Password OTP
     @Public()
     @Post('resend-reset-otp')
+    @ApiOperation({
+        summary: 'Resend password reset OTP',
+        description: 'Regenerates a fresh 4-digit password reset OTP with a 10-minute expiry.',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Password reset OTP resent.',
+        schema: {
+            example: {
+                message: 'Password reset OTP resent successfully.',
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Please provide a valid email address.'])
+    @ApiErrorResponse(404, 'Email not found.', 'Email address not found.', 'Not Found')
     async resendResetOtp(
         @Body() resendResetOtpData: ResendOtpDto,
         @Language() lang: AppLanguage,
@@ -75,9 +175,24 @@ export class AuthController {
         return this.authService.resendResetOtp(resendResetOtpData, lang);
     }
 
-    // POST Verify Reset OTP (Step 2: Verify OTP)
     @Public()
     @Post('verify-reset-otp')
+    @ApiOperation({
+        summary: 'Verify password reset OTP (Step 2)',
+        description: 'Validates the reset OTP and issues a temporary 15-minute `resetToken`.',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Reset OTP verified; returns temporary resetToken.',
+        schema: {
+            example: {
+                message: 'OTP verified successfully. You may now reset your password.',
+                resetToken: '9f8e7d6c5b4a3210...',
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid or expired reset OTP.', 'Invalid verification code.', 'Bad Request')
+    @ApiErrorResponse(404, 'Email not found.', 'Email address not found.', 'Not Found')
     async verifyResetOtp(
         @Body() verifyResetOtpData: VerifyResetOtpDto,
         @Language() lang: AppLanguage,
@@ -85,9 +200,23 @@ export class AuthController {
         return this.authService.verifyResetOtp(verifyResetOtpData, lang);
     }
 
-    // POST Reset Password (Step 3: Change password)
     @Public()
     @Post('reset-password')
+    @ApiOperation({
+        summary: 'Reset user password (Step 3)',
+        description: 'Updates the user password after reset OTP verification.',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Password updated successfully.',
+        schema: {
+            example: {
+                message: 'Password has been reset successfully.',
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Reset session expired, invalid reset token, or weak password.', 'Reset session expired. Please request a new OTP.', 'Bad Request')
+    @ApiErrorResponse(404, 'Email not found.', 'Email address not found.', 'Not Found')
     async resetPassword(
         @Body() resetPasswordData: ResetPasswordDto,
         @Language() lang: AppLanguage,
@@ -95,9 +224,30 @@ export class AuthController {
         return this.authService.resetPassword(resetPasswordData, lang);
     }
 
-    // POST Login
     @Public()
     @Post('login')
+    @ApiOperation({
+        summary: 'Login user account',
+        description: 'Authenticates a verified user using email and password and issues a long-lived JWT token (180 days).',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Login successful.',
+        schema: {
+            example: {
+                message: 'Login successful.',
+                token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+                user: {
+                    name: 'Ahmed Ali',
+                    email: 'user@example.com',
+                    avatar: null,
+                    isVerified: true,
+                },
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Please provide a valid email address.'])
+    @ApiErrorResponse(401, 'Invalid credentials, Google-only account, or unverified account.', 'Invalid email or password.', 'Unauthorized')
     async login(
         @Body() loginData: LoginDto,
         @Language() lang: AppLanguage,
@@ -105,8 +255,21 @@ export class AuthController {
         return this.authService.login(loginData, lang);
     }
 
-    // POST Logout (Invalidates the user's active session/tokens)
     @Post('logout')
+    @ApiProtectedAuth()
+    @ApiOperation({
+        summary: 'Logout user and invalidate active tokens',
+        description: 'Increments the user `tokenVersion`, immediately invalidating all previously issued JWT tokens for this user.',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Logged out successfully.',
+        schema: {
+            example: {
+                message: 'Logged out successfully.',
+            },
+        },
+    })
     async logout(
         @Req() req: any,
         @Language() lang: AppLanguage,

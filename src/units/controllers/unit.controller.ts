@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UnitService } from '../services/unit.service.js';
 import { CreateUnitDto } from '../dtos/create-unit.dto.js';
 import { UpdateUnitDto } from '../dtos/update-unit.dto.js';
@@ -7,15 +8,53 @@ import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { UserRole } from '../../auth/enums/auth.enum.js';
 import { RolesGuard } from '../../auth/guards/roles.guard.js';
+import {
+    ApiAdminAuth,
+    ApiErrorResponse,
+    ApiLanguageHeader,
+    ApiValidationErrorResponse,
+} from '../../common/swagger/swagger.decorators.js';
 
+@ApiTags('Admin - Units')
+@ApiLanguageHeader()
+@ApiAdminAuth()
 @Roles(UserRole.ADMIN)
 @UseGuards(RolesGuard)
 @Controller('units')
 export class UnitController {
     constructor(private readonly unitService: UnitService) { }
 
-    // POST /units
     @Post()
+    @ApiOperation({
+        summary: 'Create a new unit',
+        description: 'Creates a unit linked to an existing Part. Supports `isPublished` (`true`/`false`, defaults to `true`).',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Unit created successfully.',
+        schema: {
+            example: {
+                message: 'Unit created successfully.',
+                unit: {
+                    id: '674123abc456def789012346',
+                    nameAr: 'مخارج الحروف',
+                    nameEn: 'Articulation Points',
+                    labelAr: 'الوحدة الأولى',
+                    labelEn: 'Unit 1',
+                    partId: '674123abc456def789012345',
+                    isPublished: true,
+                    part: {
+                        id: '674123abc456def789012345',
+                        partNameAr: 'الجزء الأول',
+                        partNameEn: 'Part 1',
+                    },
+                },
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Arabic name is required.'])
+    @ApiErrorResponse(404, 'Parent part not found.', 'Part not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Unit label already exists in this part.', 'Unit already exists.', 'Conflict')
     async createUnit(
         @Body() createUnitDto: CreateUnitDto,
         @Language() lang: AppLanguage,
@@ -23,8 +62,34 @@ export class UnitController {
         return this.unitService.createUnit(createUnitDto, lang);
     }
 
-    // GET /units (optional ?partId=...)
     @Get()
+    @ApiOperation({
+        summary: 'Get all units',
+        description: 'Retrieves all units (published and unpublished), optionally filtered by `partId`.',
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Units retrieved successfully.',
+        schema: {
+            example: {
+                message: 'Units retrieved successfully.',
+                count: 1,
+                units: [
+                    {
+                        id: '674123abc456def789012346',
+                        nameAr: 'مخارج الحروف',
+                        nameEn: 'Articulation Points',
+                        labelAr: 'الوحدة الأولى',
+                        labelEn: 'Unit 1',
+                        partId: '674123abc456def789012345',
+                        isPublished: true,
+                    },
+                ],
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Part ID must be a valid MongoDB ObjectId.'])
+    @ApiErrorResponse(404, 'Filtered Part ID does not exist.', 'Part not found.', 'Not Found')
     async getAllUnits(
         @Query() query: GetUnitsQueryDto,
         @Language() lang: AppLanguage,
@@ -32,8 +97,29 @@ export class UnitController {
         return this.unitService.getAllUnits(query, lang);
     }
 
-    // GET /units/:id
     @Get(':id')
+    @ApiOperation({ summary: 'Get unit by ID' })
+    @ApiParam({ name: 'id', description: 'Unit MongoDB ObjectId', example: '674123abc456def789012346' })
+    @ApiResponse({
+        status: 200,
+        description: 'Unit retrieved successfully.',
+        schema: {
+            example: {
+                message: 'Unit retrieved successfully.',
+                unit: {
+                    id: '674123abc456def789012346',
+                    nameAr: 'مخارج الحروف',
+                    nameEn: 'Articulation Points',
+                    labelAr: 'الوحدة الأولى',
+                    labelEn: 'Unit 1',
+                    partId: '674123abc456def789012345',
+                    isPublished: true,
+                },
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid unit ID.', 'Invalid unit ID.', 'Bad Request')
+    @ApiErrorResponse(404, 'Unit not found.', 'Unit not found.', 'Not Found')
     async getUnitById(
         @Param('id') id: string,
         @Language() lang: AppLanguage,
@@ -41,8 +127,33 @@ export class UnitController {
         return this.unitService.getUnitById(id, lang);
     }
 
-    // PATCH /units/:id
     @Patch(':id')
+    @ApiOperation({
+        summary: 'Update unit by ID',
+        description: 'Partially updates unit fields including `isPublished`, labels, names, or `partId`.',
+    })
+    @ApiParam({ name: 'id', description: 'Unit MongoDB ObjectId', example: '674123abc456def789012346' })
+    @ApiResponse({
+        status: 200,
+        description: 'Unit updated successfully.',
+        schema: {
+            example: {
+                message: 'Unit updated successfully.',
+                unit: {
+                    id: '674123abc456def789012346',
+                    nameAr: 'مخارج الحروف',
+                    nameEn: 'Articulation Points',
+                    labelAr: 'الوحدة الأولى',
+                    labelEn: 'Unit 1',
+                    partId: '674123abc456def789012345',
+                    isPublished: false,
+                },
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid ID or validation error.', 'Invalid unit ID.', 'Bad Request')
+    @ApiErrorResponse(404, 'Unit or target part not found.', 'Unit not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Duplicate unit label in target part.', 'Unit already exists.', 'Conflict')
     async updateUnit(
         @Param('id') id: string,
         @Body() updateUnitDto: UpdateUnitDto,
@@ -51,8 +162,29 @@ export class UnitController {
         return this.unitService.updateUnit(id, updateUnitDto, lang);
     }
 
-    // DELETE /units/:id
     @Delete(':id')
+    @ApiOperation({ summary: 'Delete unit by ID' })
+    @ApiParam({ name: 'id', description: 'Unit MongoDB ObjectId', example: '674123abc456def789012346' })
+    @ApiResponse({
+        status: 200,
+        description: 'Unit deleted successfully.',
+        schema: {
+            example: {
+                message: 'Unit deleted successfully.',
+                unit: {
+                    id: '674123abc456def789012346',
+                    nameAr: 'مخارج الحروف',
+                    nameEn: 'Articulation Points',
+                    labelAr: 'الوحدة الأولى',
+                    labelEn: 'Unit 1',
+                    partId: '674123abc456def789012345',
+                    isPublished: true,
+                },
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid unit ID.', 'Invalid unit ID.', 'Bad Request')
+    @ApiErrorResponse(404, 'Unit not found.', 'Unit not found.', 'Not Found')
     async deleteUnit(
         @Param('id') id: string,
         @Language() lang: AppLanguage,

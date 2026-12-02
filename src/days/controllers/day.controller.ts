@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { DayService } from '../services/day.service.js';
 import { CreateDayDto } from '../dtos/create-day.dto.js';
 import { UpdateDayDto } from '../dtos/update-day.dto.js';
@@ -7,15 +8,48 @@ import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { UserRole } from '../../auth/enums/auth.enum.js';
 import { RolesGuard } from '../../auth/guards/roles.guard.js';
+import {
+    ApiAdminAuth,
+    ApiErrorResponse,
+    ApiLanguageHeader,
+    ApiValidationErrorResponse,
+} from '../../common/swagger/swagger.decorators.js';
 
+@ApiTags('Admin - Days')
+@ApiLanguageHeader()
+@ApiAdminAuth()
 @Roles(UserRole.ADMIN)
 @UseGuards(RolesGuard)
 @Controller('days')
 export class DayController {
     constructor(private readonly dayService: DayService) { }
 
-    // POST /days
     @Post()
+    @ApiOperation({ summary: 'Create a new day', description: 'Creates a study day linked to an existing Lesson.' })
+    @ApiResponse({
+        status: 201,
+        description: 'Day created successfully.',
+        schema: {
+            example: {
+                message: 'Day created successfully.',
+                day: {
+                    id: '674123abc456def789012348',
+                    nameAr: 'اليوم الأول',
+                    nameEn: 'Day 1',
+                    hintAr: 'التعرف على حروف الحلق',
+                    hintEn: 'Learn throat letters',
+                    headerTextAr: 'أهلاً بك في اليوم الأول',
+                    headerTextEn: 'Welcome to Day 1',
+                    purpose: 'Master pronunciation of throat letters',
+                    expectedTime: 15,
+                    lessonId: '674123abc456def789012347',
+                },
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Expected time in minutes must be at least 1.'])
+    @ApiErrorResponse(404, 'Parent lesson not found.', 'Lesson not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Day name already exists in this lesson.', 'Day already exists.', 'Conflict')
     async createDay(
         @Body() createDayDto: CreateDayDto,
         @Language() lang: AppLanguage,
@@ -23,8 +57,34 @@ export class DayController {
         return this.dayService.createDay(createDayDto, lang);
     }
 
-    // GET /days (optional ?lessonId=...)
     @Get()
+    @ApiOperation({ summary: 'Get all days', description: 'Retrieves all days ordered chronologically, optionally filtered by `lessonId`.' })
+    @ApiResponse({
+        status: 200,
+        description: 'Days retrieved successfully.',
+        schema: {
+            example: {
+                message: 'Days retrieved successfully.',
+                count: 1,
+                days: [
+                    {
+                        id: '674123abc456def789012348',
+                        nameAr: 'اليوم الأول',
+                        nameEn: 'Day 1',
+                        hintAr: 'التعرف على حروف الحلق',
+                        hintEn: 'Learn throat letters',
+                        headerTextAr: 'أهلاً بك في اليوم الأول',
+                        headerTextEn: 'Welcome to Day 1',
+                        purpose: 'Master pronunciation of throat letters',
+                        expectedTime: 15,
+                        lessonId: '674123abc456def789012347',
+                    },
+                ],
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Lesson ID must be a valid MongoDB ObjectId.'])
+    @ApiErrorResponse(404, 'Filtered Lesson ID not found.', 'Lesson not found.', 'Not Found')
     async getAllDays(
         @Query() query: GetDaysQueryDto,
         @Language() lang: AppLanguage,
@@ -32,8 +92,32 @@ export class DayController {
         return this.dayService.getAllDays(query, lang);
     }
 
-    // GET /days/:id
     @Get(':id')
+    @ApiOperation({ summary: 'Get day by ID' })
+    @ApiParam({ name: 'id', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
+    @ApiResponse({
+        status: 200,
+        description: 'Day retrieved successfully.',
+        schema: {
+            example: {
+                message: 'Day retrieved successfully.',
+                day: {
+                    id: '674123abc456def789012348',
+                    nameAr: 'اليوم الأول',
+                    nameEn: 'Day 1',
+                    hintAr: 'التعرف على حروف الحلق',
+                    hintEn: 'Learn throat letters',
+                    headerTextAr: 'أهلاً بك في اليوم الأول',
+                    headerTextEn: 'Welcome to Day 1',
+                    purpose: 'Master pronunciation of throat letters',
+                    expectedTime: 15,
+                    lessonId: '674123abc456def789012347',
+                },
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid day ID.', 'Invalid day ID.', 'Bad Request')
+    @ApiErrorResponse(404, 'Day not found.', 'Day not found.', 'Not Found')
     async getDayById(
         @Param('id') id: string,
         @Language() lang: AppLanguage,
@@ -41,8 +125,28 @@ export class DayController {
         return this.dayService.getDayById(id, lang);
     }
 
-    // PATCH /days/:id
     @Patch(':id')
+    @ApiOperation({ summary: 'Update day by ID' })
+    @ApiParam({ name: 'id', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
+    @ApiResponse({
+        status: 200,
+        description: 'Day updated successfully.',
+        schema: {
+            example: {
+                message: 'Day updated successfully.',
+                day: {
+                    id: '674123abc456def789012348',
+                    nameAr: 'اليوم الأول - معدل',
+                    nameEn: 'Day 1 - Updated',
+                    expectedTime: 20,
+                    lessonId: '674123abc456def789012347',
+                },
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid day ID or validation error.', 'Invalid day ID.', 'Bad Request')
+    @ApiErrorResponse(404, 'Day or target lesson not found.', 'Day not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Duplicate day name in target lesson.', 'Day already exists.', 'Conflict')
     async updateDay(
         @Param('id') id: string,
         @Body() updateDayDto: UpdateDayDto,
@@ -51,8 +155,26 @@ export class DayController {
         return this.dayService.updateDay(id, updateDayDto, lang);
     }
 
-    // DELETE /days/:id
     @Delete(':id')
+    @ApiOperation({ summary: 'Delete day by ID' })
+    @ApiParam({ name: 'id', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
+    @ApiResponse({
+        status: 200,
+        description: 'Day deleted successfully.',
+        schema: {
+            example: {
+                message: 'Day deleted successfully.',
+                day: {
+                    id: '674123abc456def789012348',
+                    nameAr: 'اليوم الأول',
+                    nameEn: 'Day 1',
+                    lessonId: '674123abc456def789012347',
+                },
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid day ID.', 'Invalid day ID.', 'Bad Request')
+    @ApiErrorResponse(404, 'Day not found.', 'Day not found.', 'Not Found')
     async deleteDay(
         @Param('id') id: string,
         @Language() lang: AppLanguage,

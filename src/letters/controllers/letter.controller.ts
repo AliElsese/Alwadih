@@ -7,6 +7,7 @@ import {
     Query,
     UseGuards,
 } from '@nestjs/common';
+import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { LetterService } from '../services/letter.service.js';
 import { GetLettersQueryDto } from '../dtos/get-letters-query.dto.js';
 import { UpdateLetterAudioDto } from '../dtos/update-letter-audio.dto.js';
@@ -15,17 +16,48 @@ import { Public } from '../../auth/decorators/public.decorator.js';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { UserRole } from '../../auth/enums/auth.enum.js';
 import { RolesGuard } from '../../auth/guards/roles.guard.js';
+import {
+    ApiAdminAuth,
+    ApiErrorResponse,
+    ApiLanguageHeader,
+    ApiValidationErrorResponse,
+} from '../../common/swagger/swagger.decorators.js';
 
+@ApiTags('Arabic Letters')
+@ApiLanguageHeader()
 @Controller('letters')
 export class LetterController {
     constructor(private readonly letterService: LetterService) { }
 
-    /**
-     * GET /letters
-     * Public API: Returns all 28 Arabic letters with their tajweed types and audio URLs.
-     */
     @Public()
     @Get()
+    @ApiOperation({
+        summary: 'Get all Arabic letters',
+        description: 'Public endpoint returning all 28 Arabic letters ordered 1–28 with Tajweed classification and audio URLs, optionally filtered by `type`.',
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Letters retrieved successfully.',
+        schema: {
+            example: {
+                message: 'Arabic letters retrieved successfully.',
+                count: 28,
+                letters: [
+                    {
+                        id: '674123abc456def789012360',
+                        letter: 'أ',
+                        nameAr: 'ألف',
+                        nameEn: 'Alif',
+                        order: 1,
+                        type: 'TARQEEQ_WA_TAFKHEEM',
+                        typeLabel: 'Letters Alternating Between Tarqeeq and Tafkheem',
+                        audioUrl: 'https://cdn.alwadih.com/audio/letters/alif.mp3',
+                    },
+                ],
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['type must be one of: LATHWI, TAFKHEEM, LATHWI_MUFAKKHAM, TARQEEQ_WA_TAFKHEEM.'])
     async getAllLetters(
         @Query() query: GetLettersQueryDto,
         @Language() lang: AppLanguage,
@@ -33,12 +65,33 @@ export class LetterController {
         return this.letterService.getAllLetters(query, lang);
     }
 
-    /**
-     * GET /letters/:id
-     * Public API: Returns a single Arabic letter by its ObjectId or character.
-     */
     @Public()
     @Get(':id')
+    @ApiOperation({
+        summary: 'Get a single Arabic letter by ID or character',
+        description: 'Public endpoint returning a single Arabic letter lookup by MongoDB ObjectId or exact Arabic character (e.g. `أ`).',
+    })
+    @ApiParam({ name: 'id', description: 'Letter MongoDB ObjectId or Arabic character', example: 'أ' })
+    @ApiResponse({
+        status: 200,
+        description: 'Letter retrieved successfully.',
+        schema: {
+            example: {
+                message: 'Arabic letter retrieved successfully.',
+                letter: {
+                    id: '674123abc456def789012360',
+                    letter: 'أ',
+                    nameAr: 'ألف',
+                    nameEn: 'Alif',
+                    order: 1,
+                    type: 'TARQEEQ_WA_TAFKHEEM',
+                    typeLabel: 'Letters Alternating Between Tarqeeq and Tafkheem',
+                    audioUrl: 'https://cdn.alwadih.com/audio/letters/alif.mp3',
+                },
+            },
+        },
+    })
+    @ApiErrorResponse(404, 'Letter not found.', 'Letter not found.', 'Not Found')
     async getLetterById(
         @Param('id') id: string,
         @Language() lang: AppLanguage,
@@ -46,13 +99,35 @@ export class LetterController {
         return this.letterService.getLetterById(id, lang);
     }
 
-    /**
-     * PATCH /letters/:id/audio
-     * Admin-only API: Updates or attaches an audio clip URL to an Arabic letter.
-     */
+    @ApiAdminAuth()
     @Roles(UserRole.ADMIN)
     @UseGuards(RolesGuard)
     @Patch(':id/audio')
+    @ApiOperation({
+        summary: 'Attach or update letter audio URL (Admin)',
+        description: 'Admin-only endpoint to set or update the pronunciation audio clip URL for a specific Arabic letter.',
+    })
+    @ApiParam({ name: 'id', description: 'Letter MongoDB ObjectId or Arabic character', example: '674123abc456def789012360' })
+    @ApiResponse({
+        status: 200,
+        description: 'Letter audio updated successfully.',
+        schema: {
+            example: {
+                message: 'Letter audio URL updated successfully.',
+                letter: {
+                    id: '674123abc456def789012360',
+                    letter: 'أ',
+                    nameAr: 'ألف',
+                    nameEn: 'Alif',
+                    order: 1,
+                    type: 'TARQEEQ_WA_TAFKHEEM',
+                    audioUrl: 'https://cdn.alwadih.com/audio/letters/alif.mp3',
+                },
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Audio URL must be a valid URL format.'])
+    @ApiErrorResponse(404, 'Letter not found.', 'Letter not found.', 'Not Found')
     async updateLetterAudio(
         @Param('id') id: string,
         @Body() dto: UpdateLetterAudioDto,
