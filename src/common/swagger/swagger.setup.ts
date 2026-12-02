@@ -1,9 +1,10 @@
 import { INestApplication } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { Express, Request, Response } from 'express';
 
 const SWAGGER_UI_VERSION = '5.36.0';
 const SWAGGER_CDN_BASE = `https://cdn.jsdelivr.net/npm/swagger-ui-dist@${SWAGGER_UI_VERSION}`;
+const DEFAULT_API_BASE_URL = 'https://api.alwadih.org';
 
 function buildSwaggerHtml(jsonSpecUrl: string): string {
     return `<!DOCTYPE html>
@@ -49,14 +50,31 @@ function buildSwaggerHtml(jsonSpecUrl: string): string {
 </html>`;
 }
 
+function resolveRequestBaseUrl(req: Request): string | null {
+    const rawHost = (req.headers['x-forwarded-host'] ?? req.headers.host) as string | undefined;
+    if (!rawHost) {
+        return null;
+    }
+
+    const host = rawHost.split(',')[0].trim();
+    const rawProto = (req.headers['x-forwarded-proto'] as string | undefined)?.split(',')[0].trim();
+    const proto = rawProto || (host.startsWith('localhost') || host.startsWith('127.0.0.1') ? 'http' : 'https');
+
+    return `${proto}://${host}`;
+}
+
 /**
  * Configures OpenAPI JSON/YAML endpoints and serves a serverless-safe CDN Swagger UI at /docs.
  */
 export function setupSwagger(app: INestApplication, server: Express): void {
+    const configuredBaseUrl =
+        process.env.API_BASE_URL?.trim().replace(/\/+$/, '') || DEFAULT_API_BASE_URL;
+
     const swaggerConfig = new DocumentBuilder()
         .setTitle('Alwadih API')
         .setDescription(
             'Complete REST API documentation for the Alwadih Quranic learning platform.\n\n' +
+            `### Base URL\n\`${configuredBaseUrl}\`\n\n` +
             '### Authentication\n' +
             '- Use **User Auth** or **Admin Auth** endpoints to obtain a JWT token.\n' +
             '- Click **Authorize** and paste your JWT token to test protected endpoints.\n\n' +
@@ -64,6 +82,7 @@ export function setupSwagger(app: INestApplication, server: Express): void {
             '- Send `Accept-Language: ar` or `Accept-Language: en` in request headers to receive localized messages.',
         )
         .setVersion('1.0.0')
+        .addServer(configuredBaseUrl, 'Production API Server')
         .addBearerAuth(
             {
                 type: 'http',
@@ -83,6 +102,19 @@ export function setupSwagger(app: INestApplication, server: Express): void {
     SwaggerModule.setup('docs', app, document, {
         ui: false,
         raw: true,
+        patchDocumentOnRequest: (req: unknown, _res: unknown, doc: OpenAPIObject) => {
+            const servers: NonNullable<OpenAPIObject['servers']> = [...(doc.servers ?? [])];
+            const requestUrl = resolveRequestBaseUrl(req as Request);
+
+            if (requestUrl && !servers.some((s) => s.url === requestUrl)) {
+                servers.push({ url: requestUrl, description: 'Current Request Server' });
+            }
+
+            return {
+                ...doc,
+                servers,
+            };
+        },
     });
 
     const html = buildSwaggerHtml('/docs-json');

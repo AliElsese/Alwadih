@@ -2,8 +2,10 @@
 
 Welcome to the **Alwadih Backend API** documentation. This document covers all endpoints for Authentication, Google Sign-in / Sign-up, Account Verification, and Password Reset with **Multilingual Support (Arabic & English)**.
 
-You can import the included Postman collection directly:
-📁 **File:** [`postman_collection.json`](./postman_collection.json)
+You can view and test all endpoints interactively via **Swagger UI**:
+- **Production Base URL:** `https://api.alwadih.org`
+- **Swagger UI:** `https://api.alwadih.org/docs`
+- **OpenAPI JSON:** `https://api.alwadih.org/docs-json`
 
 ---
 
@@ -24,10 +26,9 @@ All API endpoints support language selection via the standard HTTP header:
 
 | Variable | Default Value | Description |
 | :--- | :--- | :--- |
-| `{{base_url}}` | `http://localhost:8000` | Base URL of the API server |
-| `{{accept_language}}` | `en` *(toggle between `ar` and `en`)* | Header used in Postman collection |
-| `{{jwt_token}}` | Auto-set on login / google auth | Bearer token for authorized requests |
-| `{{reset_token}}` | Auto-set on OTP verify | Temporary token used to complete password reset |
+| `Base URL` | `https://api.alwadih.org` | Production Base URL of the API server shown in Swagger UI |
+| `Accept-Language` | `en` *(toggle between `ar` and `en`)* | Language header used across all API requests |
+| `Authorization` | `Bearer <jwt_token>` | Bearer token set via **Authorize** in Swagger UI |
 
 ---
 

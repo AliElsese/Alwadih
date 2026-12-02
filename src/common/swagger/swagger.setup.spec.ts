@@ -107,10 +107,16 @@ describe('Swagger Documentation Setup', () => {
     });
 
     it('should expose complete OpenAPI 3.0 JSON spec at /docs-json covering all endpoints', async () => {
-        const res = await request(server).get('/docs-json').expect(200);
+        const res = await request(server)
+            .get('/docs-json')
+            .set('Host', 'localhost:3000')
+            .expect(200);
         expect(res.body.openapi).toBe('3.0.0');
         expect(res.body.info?.title).toBe('Alwadih API');
+        expect(res.body.info?.description).toContain('https://api.alwadih.org');
         expect(res.body.components?.securitySchemes?.['JWT-auth']).toBeDefined();
+        expect(res.body.servers?.[0]?.url).toBe('https://api.alwadih.org');
+        expect(res.body.servers?.some((s: { url: string }) => s.url === 'http://localhost:3000')).toBe(true);
 
         const paths = Object.keys(res.body.paths || {});
         expect(paths).toContain('/auth/signup');
