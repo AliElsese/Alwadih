@@ -31,9 +31,12 @@ export class Unit extends Document {
         index: true,
     })
     isPublished: boolean;
+
+    @Prop({ type: Number, required: true, min: 1, index: true })
+    order: number;
 }
 
 export const UnitSchema = SchemaFactory.createForClass(Unit);
 
-// Optimize querying units belonging to a specific part in chronological order
-UnitSchema.index({ partId: 1, createdAt: 1 });
+// Optimize querying units belonging to a specific part in display order
+UnitSchema.index({ partId: 1, order: 1, createdAt: 1 });

@@ -21,4 +21,9 @@ export class CreateLessonDto {
     @IsMongoId({ message: 'Unit ID must be a valid MongoDB ObjectId.' })
     @IsNotEmpty({ message: 'Unit ID is required.' })
     unitId: string;
+
+    @ApiProperty({ description: 'Display order of the lesson inside its unit (starts at 1).', example: 1, minimum: 1 })
+    @IsInt({ message: 'Order must be an integer.' })
+    @Min(1, { message: 'Order must be at least 1.' })
+    order: number;
 }

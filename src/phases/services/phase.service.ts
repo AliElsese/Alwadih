@@ -32,7 +32,7 @@ export class PhaseService {
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
         const msg = getMessages(lang);
-        const { type, dayId } = createPhaseDto;
+        const { type, dayId, order } = createPhaseDto;
         const descriptionAr = createPhaseDto.descriptionAr.trim();
         const descriptionEn = createPhaseDto.descriptionEn.trim();
 
@@ -44,6 +44,7 @@ export class PhaseService {
             descriptionAr,
             descriptionEn,
             dayId,
+            order,
         });
 
         await createdPhase.populate('dayId', DAY_POPULATE_FIELDS);
@@ -70,7 +71,7 @@ export class PhaseService {
         }
 
         const phases = await this.PhaseModel.find(filter)
-            .sort({ createdAt: 1 })
+            .sort({ order: 1, createdAt: 1 })
             .populate('dayId', DAY_POPULATE_FIELDS)
             .exec();
 
@@ -126,6 +127,7 @@ export class PhaseService {
             descriptionAr: string;
             descriptionEn: string;
             dayId: string;
+            order: number;
         }> = {};
 
         if (updatePhaseDto.type !== undefined) {
@@ -136,6 +138,9 @@ export class PhaseService {
         }
         if (updatePhaseDto.descriptionEn !== undefined) {
             updateData.descriptionEn = updatePhaseDto.descriptionEn.trim();
+        }
+        if (updatePhaseDto.order !== undefined) {
+            updateData.order = updatePhaseDto.order;
         }
 
         const targetDayId = updatePhaseDto.dayId ?? existingPhase.dayId.toString();
@@ -262,6 +267,7 @@ export class PhaseService {
             descriptionAr: phase.descriptionAr,
             descriptionEn: phase.descriptionEn,
             dayId: isPopulated ? dayDoc._id!.toString() : phase.dayId.toString(),
+            order: phase.order ?? 1,
             ...(isPopulated && {
                 day: {
                     id: dayDoc._id!.toString(),

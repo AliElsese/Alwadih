@@ -38,7 +38,7 @@ export class DayService {
         const headerTextAr = createDayDto.headerTextAr.trim();
         const headerTextEn = createDayDto.headerTextEn.trim();
         const purpose = createDayDto.purpose.trim();
-        const { expectedTime, lessonId } = createDayDto;
+        const { expectedTime, lessonId, order } = createDayDto;
 
         await this.ensureLessonExists(lessonId, msg);
         await this.ensureUniqueNamesInLesson(msg, lessonId, nameAr, nameEn);
@@ -53,6 +53,7 @@ export class DayService {
             purpose,
             expectedTime,
             lessonId,
+            order,
         });
 
         await createdDay.populate('lessonId', LESSON_POPULATE_FIELDS);
@@ -79,7 +80,7 @@ export class DayService {
         }
 
         const days = await this.DayModel.find(filter)
-            .sort({ createdAt: 1 })
+            .sort({ order: 1, createdAt: 1 })
             .populate('lessonId', LESSON_POPULATE_FIELDS)
             .exec();
 
@@ -140,6 +141,7 @@ export class DayService {
             purpose: string;
             expectedTime: number;
             lessonId: string;
+            order: number;
         }> = {};
 
         if (updateDayDto.nameAr !== undefined) {
@@ -165,6 +167,9 @@ export class DayService {
         }
         if (updateDayDto.expectedTime !== undefined) {
             updateData.expectedTime = updateDayDto.expectedTime;
+        }
+        if (updateDayDto.order !== undefined) {
+            updateData.order = updateDayDto.order;
         }
 
         const targetLessonId = updateDayDto.lessonId ?? existingDay.lessonId.toString();
@@ -316,6 +321,7 @@ export class DayService {
             purpose: day.purpose,
             expectedTime: day.expectedTime,
             lessonId: isPopulated ? lessonDoc._id!.toString() : day.lessonId.toString(),
+            order: day.order ?? 1,
             ...(isPopulated && {
                 lesson: {
                     id: lessonDoc._id!.toString(),

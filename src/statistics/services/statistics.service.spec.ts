@@ -26,7 +26,7 @@ describe('StatisticsService', () => {
                 sort: vi.fn().mockReturnValue({
                     lean: vi.fn().mockReturnValue({
                         exec: vi.fn().mockResolvedValue([
-                            { _id: mockPart1Id, partNameAr: 'الجزء الأول', partNameEn: 'Part 1' },
+                            { _id: mockPart1Id, partNameAr: 'الجزء الأول', partNameEn: 'Part 1', order: 1 },
                         ]),
                     }),
                 }),
@@ -102,6 +102,7 @@ describe('StatisticsService', () => {
 
         expect(part.partId).toBe(mockPart1Id.toString());
         expect(part.partNameAr).toBe('الجزء الأول');
+        expect(part.order).toBe(1);
         expect(part.unitsCount).toBe(1);
         expect(part.lessonsCount).toBe(1);
         expect(part.stepsCount).toBe(2);

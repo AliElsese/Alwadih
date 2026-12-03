@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDefined, IsEnum, IsMongoId, IsNotEmpty, IsObject, IsOptional, IsString } from 'class-validator';
+import { IsDefined, IsEnum, IsInt, IsMongoId, IsNotEmpty, IsObject, IsOptional, IsString, Min } from 'class-validator';
 import { StepLayoutType } from '../enums/step.enum.js';
 
 export class UpdateStepDto {
@@ -45,4 +45,10 @@ export class UpdateStepDto {
     @IsOptional()
     @IsMongoId({ message: 'Phase ID must be a valid MongoDB ObjectId.' })
     phaseId?: string;
+
+    @ApiPropertyOptional({ description: 'Updated display order of the step (starts at 1).', example: 2, minimum: 1 })
+    @IsOptional()
+    @IsInt({ message: 'Order must be an integer.' })
+    @Min(1, { message: 'Order must be at least 1.' })
+    order?: number;
 }

@@ -46,4 +46,9 @@ export class CreateDayDto {
     @IsMongoId({ message: 'Lesson ID must be a valid MongoDB ObjectId.' })
     @IsNotEmpty({ message: 'Lesson ID is required.' })
     lessonId: string;
+
+    @ApiProperty({ description: 'Display order of the day inside its lesson (starts at 1).', example: 1, minimum: 1 })
+    @IsInt({ message: 'Order must be an integer.' })
+    @Min(1, { message: 'Order must be at least 1.' })
+    order: number;
 }

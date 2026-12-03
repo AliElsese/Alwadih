@@ -38,6 +38,7 @@ export class JourneyController {
                         id: '674123abc456def789012345',
                         partNameAr: 'الجزء الأول',
                         partNameEn: 'Part 1',
+                        order: 1,
                         isAvailable: true,
                         isCompleted: false,
                         units: [
@@ -47,6 +48,7 @@ export class JourneyController {
                                 nameEn: 'Articulation Points',
                                 labelAr: 'الوحدة الأولى',
                                 labelEn: 'Unit 1',
+                                order: 1,
                                 isCompleted: false,
                                 lessons: [
                                     {
@@ -54,6 +56,7 @@ export class JourneyController {
                                         nameAr: 'الدرس الأول',
                                         nameEn: 'Lesson 1',
                                         days: 3,
+                                        order: 1,
                                         status: 'CURRENT',
                                     },
                                 ],
@@ -90,6 +93,7 @@ export class JourneyController {
                     nameAr: 'الدرس الأول',
                     nameEn: 'Lesson 1',
                     days: 2,
+                    order: 1,
                     status: 'CURRENT',
                 },
                 days: [
@@ -101,6 +105,7 @@ export class JourneyController {
                         headerTextEn: 'Header 1',
                         purpose: 'Learn throat letters',
                         expectedTime: 15,
+                        order: 1,
                         status: 'CURRENT',
                     },
                 ],
@@ -157,6 +162,7 @@ export class JourneyController {
                     headerTextEn: 'Welcome',
                     purpose: 'Learn throat letters',
                     expectedTime: 15,
+                    order: 1,
                     lessonId: '674123abc456def789012347',
                     status: 'CURRENT',
                     phases: [
@@ -166,6 +172,7 @@ export class JourneyController {
                             descriptionAr: 'شرح نظري',
                             descriptionEn: 'Theoretical explanation',
                             description: 'Theoretical explanation',
+                            order: 1,
                         },
                     ],
                 },
@@ -203,6 +210,7 @@ export class JourneyController {
                         id: '674123abc456def789012350',
                         phaseId: '674123abc456def789012349',
                         phaseType: 'LEARNING',
+                        order: 1,
                         banner: {
                             descriptionAr: 'استمع للحروف',
                             descriptionEn: 'Listen to the letters',

@@ -44,9 +44,9 @@ export class JourneyService {
 
         // Fetch all educational structures in chronological order
         const [parts, units, lessons] = await Promise.all([
-            this.partModel.find().sort({ createdAt: 1 }).lean().exec(),
-            this.unitModel.find({ isPublished: { $ne: false } }).sort({ createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ createdAt: 1 }).lean().exec(),
+            this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         if (parts.length === 0) {
@@ -145,6 +145,7 @@ export class JourneyService {
                                 nameAr: lesson.nameAr,
                                 nameEn: lesson.nameEn,
                                 days: lesson.days,
+                                order: lesson.order ?? 1,
                                 status,
                             };
                         });
@@ -155,6 +156,7 @@ export class JourneyService {
                             nameEn: unit.nameEn,
                             labelAr: unit.labelAr,
                             labelEn: unit.labelEn,
+                            order: unit.order ?? 1,
                             isCompleted: isUnitCompleted,
                             lessons: formattedLessons,
                         });
@@ -166,6 +168,7 @@ export class JourneyService {
                 id: partIdStr,
                 partNameAr: part.partNameAr,
                 partNameEn: part.partNameEn,
+                order: part.order ?? 1,
                 isAvailable: isPartAvailable,
                 isCompleted: isPartCompleted,
                 units: formattedUnits,
@@ -198,10 +201,10 @@ export class JourneyService {
 
         // Fetch all days linked to this lesson ordered chronologically
         const [days, parts, units, lessons] = await Promise.all([
-            this.dayModel.find({ lessonId: lesson._id }).sort({ createdAt: 1 }).lean().exec(),
-            this.partModel.find().sort({ createdAt: 1 }).lean().exec(),
-            this.unitModel.find({ isPublished: { $ne: false } }).sort({ createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ createdAt: 1 }).lean().exec(),
+            this.dayModel.find({ lessonId: lesson._id }).sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
@@ -261,6 +264,7 @@ export class JourneyService {
                 headerTextEn: day.headerTextEn,
                 purpose: day.purpose,
                 expectedTime: day.expectedTime,
+                order: day.order ?? 1,
                 status,
             };
         });
@@ -272,6 +276,7 @@ export class JourneyService {
                 nameAr: lesson.nameAr,
                 nameEn: lesson.nameEn,
                 days: lesson.days,
+                order: lesson.order ?? 1,
                 status: lessonStatus,
             },
             days: formattedDays,
@@ -306,15 +311,15 @@ export class JourneyService {
         // Fetch all phases for this day ordered chronologically
         const phases = await this.phaseModel
             .find({ dayId: day._id })
-            .sort({ createdAt: 1 })
+            .sort({ order: 1, createdAt: 1 })
             .lean()
             .exec();
 
         // Fetch user progress
         const [parts, units, lessons] = await Promise.all([
-            this.partModel.find().sort({ createdAt: 1 }).lean().exec(),
-            this.unitModel.find().sort({ createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ createdAt: 1 }).lean().exec(),
+            this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.unitModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
@@ -339,7 +344,7 @@ export class JourneyService {
                 // Find first incomplete day in this lesson
                 const daysInLesson = await this.dayModel
                     .find({ lessonId: day.lessonId })
-                    .sort({ createdAt: 1 })
+                    .sort({ order: 1, createdAt: 1 })
                     .lean()
                     .exec();
                 const firstIncompleteDay = daysInLesson.find((d) => !completedDaySet.has(d._id.toString()));
@@ -359,6 +364,7 @@ export class JourneyService {
             descriptionAr: phase.descriptionAr,
             descriptionEn: phase.descriptionEn,
             description: lang === 'ar' ? phase.descriptionAr : phase.descriptionEn,
+            order: phase.order ?? 1,
         }));
 
         return {
@@ -373,6 +379,7 @@ export class JourneyService {
                 headerTextEn: day.headerTextEn,
                 purpose: day.purpose,
                 expectedTime: day.expectedTime,
+                order: day.order ?? 1,
                 lessonId: lessonIdStr,
                 unitNameAr: unit?.nameAr ?? '',
                 unitNameEn: unit?.nameEn ?? '',
@@ -403,10 +410,10 @@ export class JourneyService {
         }
 
         const [parts, units, lessons, daysInLesson] = await Promise.all([
-            this.partModel.find().sort({ createdAt: 1 }).lean().exec(),
-            this.unitModel.find({ isPublished: { $ne: false } }).sort({ createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ createdAt: 1 }).lean().exec(),
-            this.dayModel.find({ lessonId: day.lessonId }).sort({ createdAt: 1 }).lean().exec(),
+            this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.dayModel.find({ lessonId: day.lessonId }).sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
@@ -463,9 +470,9 @@ export class JourneyService {
 
         // Fetch all educational structures in chronological order
         const [parts, units, lessons] = await Promise.all([
-            this.partModel.find().sort({ createdAt: 1 }).lean().exec(),
-            this.unitModel.find({ isPublished: { $ne: false } }).sort({ createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ createdAt: 1 }).lean().exec(),
+            this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
@@ -537,7 +544,7 @@ export class JourneyService {
             // Set currentDayId to the first day of the next lesson
             const nextLessonDays = await this.dayModel
                 .find({ lessonId: nextLesson._id })
-                .sort({ createdAt: 1 })
+                .sort({ order: 1, createdAt: 1 })
                 .lean()
                 .exec();
             progress.currentDayId = nextLessonDays[0]?._id ?? undefined;
@@ -568,9 +575,9 @@ export class JourneyService {
         this.validateUserId(userId, msg);
 
         const [parts, units, lessons] = await Promise.all([
-            this.partModel.find().sort({ createdAt: 1 }).lean().exec(),
-            this.unitModel.find().sort({ createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ createdAt: 1 }).lean().exec(),
+            this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.unitModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         await this.userProgressModel.deleteOne({ userId: new Types.ObjectId(userId) }).exec();
@@ -608,7 +615,7 @@ export class JourneyService {
             if (firstLesson) {
                 const firstDay = await this.dayModel
                     .findOne({ lessonId: firstLesson._id })
-                    .sort({ createdAt: 1 })
+                    .sort({ order: 1, createdAt: 1 })
                     .lean()
                     .exec();
                 firstDayId = firstDay?._id;
@@ -665,7 +672,7 @@ export class JourneyService {
         // Fetch phases for this day ordered chronologically
         const phases = await this.phaseModel
             .find({ dayId: new Types.ObjectId(dayId) })
-            .sort({ createdAt: 1 })
+            .sort({ order: 1, createdAt: 1 })
             .lean()
             .exec();
 
@@ -674,7 +681,7 @@ export class JourneyService {
         // Fetch all steps belonging to these phases ordered chronologically
         const steps = await this.stepModel
             .find({ phaseId: { $in: phaseIds } })
-            .sort({ createdAt: 1 })
+            .sort({ order: 1, createdAt: 1 })
             .lean()
             .exec();
 
@@ -686,6 +693,7 @@ export class JourneyService {
                 id: step._id.toString(),
                 phaseId: step.phaseId.toString(),
                 phaseType: parentPhase?.type,
+                order: step.order ?? 1,
                 banner: {
                     descriptionAr: step.descriptionAr,
                     descriptionEn: step.descriptionEn,
@@ -737,7 +745,7 @@ export class JourneyService {
         // Fetch steps for this phase ordered chronologically
         const steps = await this.stepModel
             .find({ phaseId: phase._id })
-            .sort({ createdAt: 1 })
+            .sort({ order: 1, createdAt: 1 })
             .lean()
             .exec();
 
@@ -748,6 +756,7 @@ export class JourneyService {
                 type: phase.type,
                 descriptionAr: phase.descriptionAr,
                 descriptionEn: phase.descriptionEn,
+                order: phase.order ?? 1,
             },
             steps: steps.map((step) => ({
                 id: step._id.toString(),
@@ -755,6 +764,7 @@ export class JourneyService {
                 descriptionEn: step.descriptionEn,
                 type: step.type,
                 layoutType: step.layoutType,
+                order: step.order ?? 1,
                 data: step.data,
             })),
         };

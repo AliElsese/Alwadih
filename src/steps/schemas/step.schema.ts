@@ -34,9 +34,12 @@ export class Step extends Document {
         index: true,
     })
     phaseId: Types.ObjectId;
+
+    @Prop({ type: Number, required: true, min: 1, index: true })
+    order: number;
 }
 
 export const StepSchema = SchemaFactory.createForClass(Step);
 
-// Optimize querying steps belonging to a specific phase in chronological order
-StepSchema.index({ phaseId: 1, createdAt: 1 });
+// Optimize querying steps belonging to a specific phase in display order
+StepSchema.index({ phaseId: 1, order: 1, createdAt: 1 });

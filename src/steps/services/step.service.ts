@@ -35,7 +35,7 @@ export class StepService {
         const descriptionAr = createStepDto.descriptionAr.trim();
         const descriptionEn = createStepDto.descriptionEn.trim();
         const type = createStepDto.type.trim();
-        const { layoutType, data, phaseId } = createStepDto;
+        const { layoutType, data, phaseId, order } = createStepDto;
 
         await this.ensurePhaseExists(phaseId, msg);
 
@@ -51,6 +51,7 @@ export class StepService {
             layoutType,
             data,
             phaseId,
+            order,
         });
 
         await createdStep.populate('phaseId', PHASE_POPULATE_FIELDS);
@@ -77,7 +78,7 @@ export class StepService {
         }
 
         const steps = await this.StepModel.find(filter)
-            .sort({ createdAt: 1 })
+            .sort({ order: 1, createdAt: 1 })
             .populate('phaseId', PHASE_POPULATE_FIELDS)
             .exec();
 
@@ -135,6 +136,7 @@ export class StepService {
             layoutType: StepLayoutType;
             data: Record<string, unknown>;
             phaseId: string;
+            order: number;
         }> = {};
 
         if (updateStepDto.descriptionAr !== undefined) {
@@ -155,6 +157,9 @@ export class StepService {
         if (updateStepDto.phaseId !== undefined) {
             await this.ensurePhaseExists(updateStepDto.phaseId, msg);
             updateData.phaseId = updateStepDto.phaseId;
+        }
+        if (updateStepDto.order !== undefined) {
+            updateData.order = updateStepDto.order;
         }
 
         // If layoutType or data is changing, validate the final combination
@@ -254,6 +259,7 @@ export class StepService {
             layoutType: step.layoutType,
             data: step.data,
             phaseId: isPopulated ? phaseDoc._id!.toString() : step.phaseId.toString(),
+            order: step.order ?? 1,
             ...(isPopulated && {
                 phase: {
                     id: phaseDoc._id!.toString(),

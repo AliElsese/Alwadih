@@ -8,6 +8,12 @@ export class Part extends Document {
 
     @Prop({ required: true })
     partNameEn: string;
+
+    @Prop({ type: Number, required: true, min: 1, index: true })
+    order: number;
 }
 
 export const PartSchema = SchemaFactory.createForClass(Part);
+
+// Optimize querying parts in display order
+PartSchema.index({ order: 1, createdAt: 1 });

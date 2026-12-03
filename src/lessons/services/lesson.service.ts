@@ -33,7 +33,7 @@ export class LessonService {
         const msg = getMessages(lang);
         const nameAr = createLessonDto.nameAr.trim();
         const nameEn = createLessonDto.nameEn.trim();
-        const { days, unitId } = createLessonDto;
+        const { days, unitId, order } = createLessonDto;
 
         await this.ensureUnitExists(unitId, msg);
         await this.ensureUniqueNamesInUnit(msg, unitId, nameAr, nameEn);
@@ -43,6 +43,7 @@ export class LessonService {
             nameEn,
             days,
             unitId,
+            order,
         });
 
         await createdLesson.populate('unitId', UNIT_POPULATE_FIELDS);
@@ -69,7 +70,7 @@ export class LessonService {
         }
 
         const lessons = await this.LessonModel.find(filter)
-            .sort({ createdAt: 1 })
+            .sort({ order: 1, createdAt: 1 })
             .populate('unitId', UNIT_POPULATE_FIELDS)
             .exec();
 
@@ -130,6 +131,7 @@ export class LessonService {
             nameEn: string;
             days: number;
             unitId: string;
+            order: number;
         }> = {};
 
         if (updateLessonDto.nameAr !== undefined) {
@@ -143,6 +145,9 @@ export class LessonService {
         }
         if (updateLessonDto.unitId !== undefined) {
             updateData.unitId = updateLessonDto.unitId;
+        }
+        if (updateLessonDto.order !== undefined) {
+            updateData.order = updateLessonDto.order;
         }
 
         if (
@@ -283,6 +288,7 @@ export class LessonService {
             nameEn: lesson.nameEn,
             days: lesson.days,
             unitId: isPopulated ? unitDoc._id!.toString() : lesson.unitId.toString(),
+            order: lesson.order ?? 1,
             ...(isPopulated && {
                 unit: {
                     id: unitDoc._id!.toString(),

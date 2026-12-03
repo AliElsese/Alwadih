@@ -21,9 +21,12 @@ export class Lesson extends Document {
         index: true,
     })
     unitId: Types.ObjectId;
+
+    @Prop({ type: Number, required: true, min: 1, index: true })
+    order: number;
 }
 
 export const LessonSchema = SchemaFactory.createForClass(Lesson);
 
-// Optimize querying lessons belonging to a specific unit in chronological order
-LessonSchema.index({ unitId: 1, createdAt: 1 });
+// Optimize querying lessons belonging to a specific unit in display order
+LessonSchema.index({ unitId: 1, order: 1, createdAt: 1 });

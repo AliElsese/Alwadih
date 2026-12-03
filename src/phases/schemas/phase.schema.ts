@@ -26,9 +26,12 @@ export class Phase extends Document {
         index: true,
     })
     dayId: Types.ObjectId;
+
+    @Prop({ type: Number, required: true, min: 1, index: true })
+    order: number;
 }
 
 export const PhaseSchema = SchemaFactory.createForClass(Phase);
 
-// Optimize querying phases belonging to a specific day in chronological order
-PhaseSchema.index({ dayId: 1, createdAt: 1 });
+// Optimize querying phases belonging to a specific day in display order
+PhaseSchema.index({ dayId: 1, order: 1, createdAt: 1 });

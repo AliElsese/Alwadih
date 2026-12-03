@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsMongoId, IsNotEmpty, IsString } from 'class-validator';
+import { IsEnum, IsInt, IsMongoId, IsNotEmpty, IsString, Min } from 'class-validator';
 import { PhaseType } from '../enums/phase.enum.js';
 
 export class CreatePhaseDto {
@@ -24,4 +24,9 @@ export class CreatePhaseDto {
     @IsMongoId({ message: 'Day ID must be a valid MongoDB ObjectId.' })
     @IsNotEmpty({ message: 'Day ID is required.' })
     dayId: string;
+
+    @ApiProperty({ description: 'Display order of the phase inside its day (starts at 1).', example: 1, minimum: 1 })
+    @IsInt({ message: 'Order must be an integer.' })
+    @Min(1, { message: 'Order must be at least 1.' })
+    order: number;
 }

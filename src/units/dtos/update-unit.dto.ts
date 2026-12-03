@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsMongoId, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
 
 export class UpdateUnitDto {
     @ApiPropertyOptional({ description: 'Updated Arabic name.', example: 'مخارج الحروف - معدل' })
@@ -35,4 +35,10 @@ export class UpdateUnitDto {
     @IsOptional()
     @IsBoolean({ message: 'isPublished must be a boolean value.' })
     isPublished?: boolean;
+
+    @ApiPropertyOptional({ description: 'Updated display order of the unit (starts at 1).', example: 2, minimum: 1 })
+    @IsOptional()
+    @IsInt({ message: 'Order must be an integer.' })
+    @Min(1, { message: 'Order must be at least 1.' })
+    order?: number;
 }

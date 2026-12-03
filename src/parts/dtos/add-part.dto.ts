@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsNotEmpty, IsString } from "class-validator";
+import { IsInt, IsNotEmpty, IsString, Min } from "class-validator";
 
 export class AddPartDto {
     @ApiProperty({
@@ -17,4 +17,13 @@ export class AddPartDto {
     @IsString({ message: 'Part name must be a valid string.' })
     @IsNotEmpty({ message: 'Part name is required.' })
     partNameEn: string;
+
+    @ApiProperty({
+        description: 'Display order of the part (starts at 1).',
+        example: 1,
+        minimum: 1,
+    })
+    @IsInt({ message: 'Order must be an integer.' })
+    @Min(1, { message: 'Order must be at least 1.' })
+    order: number;
 }

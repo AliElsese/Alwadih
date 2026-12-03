@@ -23,12 +23,14 @@ export class PartService {
         const msg = getMessages(lang);
         const partNameAr = addPartDto.partNameAr.trim();
         const partNameEn = addPartDto.partNameEn.trim();
+        const { order } = addPartDto;
 
         await this.ensureUniquePartNames(msg, partNameAr, partNameEn);
 
         const createdPart = await this.PartModel.create({
             partNameAr,
             partNameEn,
+            order,
         });
 
         return {
@@ -38,12 +40,12 @@ export class PartService {
     }
 
     /**
-        * Retrieves all parts ordered chronologically by creation date.
+        * Retrieves all parts ordered by display order, then creation date.
     */
     async getAllParts(lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
 
-        const parts = await this.PartModel.find().sort({ createdAt: 1 }).exec();
+        const parts = await this.PartModel.find().sort({ order: 1, createdAt: 1 }).exec();
 
         return {
             message: msg.partsRetrievedSuccess,
@@ -84,13 +86,16 @@ export class PartService {
         const msg = getMessages(lang);
         this.validatePartId(id, msg);
 
-        const updateData: Partial<{ partNameAr: string; partNameEn: string }> = {};
+        const updateData: Partial<{ partNameAr: string; partNameEn: string; order: number }> = {};
 
         if (updatePartDto.partNameAr !== undefined) {
             updateData.partNameAr = updatePartDto.partNameAr.trim();
         }
         if (updatePartDto.partNameEn !== undefined) {
             updateData.partNameEn = updatePartDto.partNameEn.trim();
+        }
+        if (updatePartDto.order !== undefined) {
+            updateData.order = updatePartDto.order;
         }
 
         await this.ensureUniquePartNames(
@@ -188,7 +193,8 @@ export class PartService {
         return {
             id: part._id.toString(),
             partNameAr: part.partNameAr,
-            partNameEn: part.partNameEn
+            partNameEn: part.partNameEn,
+            order: part.order ?? 1,
         };
     }
 }

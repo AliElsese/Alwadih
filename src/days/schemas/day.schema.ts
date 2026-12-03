@@ -36,9 +36,12 @@ export class Day extends Document {
         index: true,
     })
     lessonId: Types.ObjectId;
+
+    @Prop({ type: Number, required: true, min: 1, index: true })
+    order: number;
 }
 
 export const DaySchema = SchemaFactory.createForClass(Day);
 
-// Optimize querying days belonging to a specific lesson in chronological order
-DaySchema.index({ lessonId: 1, createdAt: 1 });
+// Optimize querying days belonging to a specific lesson in display order
+DaySchema.index({ lessonId: 1, order: 1, createdAt: 1 });

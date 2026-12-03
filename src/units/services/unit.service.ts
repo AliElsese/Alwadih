@@ -33,7 +33,7 @@ export class UnitService {
         const nameEn = createUnitDto.nameEn.trim();
         const labelAr = createUnitDto.labelAr.trim();
         const labelEn = createUnitDto.labelEn.trim();
-        const { partId } = createUnitDto;
+        const { partId, order } = createUnitDto;
 
         await this.ensurePartExists(partId, msg);
         await this.ensureUniqueLabelsInPart(msg, partId, labelAr, labelEn);
@@ -47,6 +47,7 @@ export class UnitService {
             labelEn,
             partId,
             isPublished,
+            order,
         });
 
         await createdUnit.populate('partId', 'partNameAr partNameEn');
@@ -73,7 +74,7 @@ export class UnitService {
         }
 
         const units = await this.UnitModel.find(filter)
-            .sort({ createdAt: 1 })
+            .sort({ order: 1, createdAt: 1 })
             .populate('partId', 'partNameAr partNameEn')
             .exec();
 
@@ -136,6 +137,7 @@ export class UnitService {
             labelEn: string;
             partId: string;
             isPublished: boolean;
+            order: number;
         }> = {};
 
         if (updateUnitDto.nameAr !== undefined) {
@@ -155,6 +157,9 @@ export class UnitService {
         }
         if (updateUnitDto.isPublished !== undefined) {
             updateData.isPublished = updateUnitDto.isPublished;
+        }
+        if (updateUnitDto.order !== undefined) {
+            updateData.order = updateUnitDto.order;
         }
 
         if (
@@ -294,6 +299,7 @@ export class UnitService {
             labelEn: unit.labelEn,
             partId: isPopulated ? partDoc._id!.toString() : unit.partId.toString(),
             isPublished: unit.isPublished ?? true,
+            order: unit.order ?? 1,
             ...(isPopulated && {
                 part: {
                     id: partDoc._id!.toString(),

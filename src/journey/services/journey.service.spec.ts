@@ -34,13 +34,14 @@ describe('JourneyService', () => {
             type: 'letter-recognition',
             layoutType: 'GRID-4',
             data: { items: [{ text: 'ء', audioUrl: 'https://cdn.example.com/audio.mp3' }] },
+            order: 1,
             createdAt: new Date(1000),
         },
     ];
 
     const mockParts = [
-        { _id: mockPart1Id, partNameAr: 'الجزء الأول', partNameEn: 'Part 1', createdAt: new Date(1000) },
-        { _id: mockPart2Id, partNameAr: 'الجزء الثاني', partNameEn: 'Part 2', createdAt: new Date(2000) },
+        { _id: mockPart1Id, partNameAr: 'الجزء الأول', partNameEn: 'Part 1', order: 1, createdAt: new Date(1000) },
+        { _id: mockPart2Id, partNameAr: 'الجزء الثاني', partNameEn: 'Part 2', order: 2, createdAt: new Date(2000) },
     ];
 
     const mockUnits = [
@@ -52,6 +53,7 @@ describe('JourneyService', () => {
             labelAr: 'الوحدة الأولى',
             labelEn: 'Unit 1',
             isPublished: true,
+            order: 1,
             createdAt: new Date(1000),
         },
     ];
@@ -63,6 +65,7 @@ describe('JourneyService', () => {
             nameAr: 'الدرس الأول',
             nameEn: 'Lesson 1',
             days: 2,
+            order: 1,
             createdAt: new Date(1000),
         },
         {
@@ -71,6 +74,7 @@ describe('JourneyService', () => {
             nameAr: 'الدرس الثاني',
             nameEn: 'Lesson 2',
             days: 2,
+            order: 2,
             createdAt: new Date(2000),
         },
     ];
@@ -87,6 +91,7 @@ describe('JourneyService', () => {
             purpose: 'هدف 1',
             expectedTime: 20,
             lessonId: mockLesson1Id,
+            order: 1,
             createdAt: new Date(1000),
         },
         {
@@ -98,6 +103,7 @@ describe('JourneyService', () => {
             purpose: 'هدف 2',
             expectedTime: 25,
             lessonId: mockLesson1Id,
+            order: 2,
             createdAt: new Date(2000),
         },
     ];
@@ -109,6 +115,7 @@ describe('JourneyService', () => {
             descriptionAr: 'شرح نظري',
             descriptionEn: 'Theoretical explanation',
             dayId: mockDay1Id,
+            order: 1,
             createdAt: new Date(1000),
         },
     ];
@@ -497,6 +504,9 @@ describe('JourneyService', () => {
 
         const res = await service.getLearningJourney(mockUserId, {}, AppLanguage.AR);
         expect(mockUnitModel.find).toHaveBeenCalledWith({ isPublished: { $ne: false } });
+        expect(res.parts[0].order).toBe(1);
+        expect(res.parts[0].units[0].order).toBe(1);
+        expect(res.parts[0].units[0].lessons[0].order).toBe(1);
 
         const part1Units = res.parts.find((p) => p.id === mockPart1Id.toString())?.units ?? [];
         expect(part1Units.some((u) => u.id === unpublishedUnitId.toString())).toBe(false);

@@ -40,6 +40,7 @@ export class StatisticsController {
                         partNameAr: 'الجزء الأول',
                         partNameEn: 'Part 1',
                         partName: 'Part 1',
+                        order: 1,
                         unitsCount: 3,
                         lessonsCount: 12,
                         stepsCount: 60,

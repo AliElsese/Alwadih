@@ -33,7 +33,7 @@ export class StatisticsService {
 
         // Fetch all educational entities in parallel
         const [parts, units, lessons, days, phases, steps] = await Promise.all([
-            this.partModel.find().sort({ createdAt: 1 }).lean().exec(),
+            this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.unitModel.find().lean().exec(),
             this.lessonModel.find().lean().exec(),
             this.dayModel.find().lean().exec(),
@@ -116,6 +116,7 @@ export class StatisticsService {
                 partNameAr: part.partNameAr,
                 partNameEn: part.partNameEn,
                 partName: lang === 'ar' ? part.partNameAr : part.partNameEn,
+                order: part.order ?? 1,
                 unitsCount: partUnits.length,
                 lessonsCount: partLessonsCount,
                 stepsCount: partSteps.length,

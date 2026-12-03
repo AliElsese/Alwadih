@@ -24,4 +24,10 @@ export class UpdateLessonDto {
     @IsOptional()
     @IsMongoId({ message: 'Unit ID must be a valid MongoDB ObjectId.' })
     unitId?: string;
+
+    @ApiPropertyOptional({ description: 'Updated display order of the lesson (starts at 1).', example: 2, minimum: 1 })
+    @IsOptional()
+    @IsInt({ message: 'Order must be an integer.' })
+    @Min(1, { message: 'Order must be at least 1.' })
+    order?: number;
 }

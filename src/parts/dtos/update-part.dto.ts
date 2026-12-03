@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 export class UpdatePartDto {
     @ApiPropertyOptional({
@@ -19,5 +19,15 @@ export class UpdatePartDto {
     @IsString({ message: 'English part name must be a valid string.' })
     @IsNotEmpty({ message: 'English part name cannot be empty.' })
     partNameEn?: string;
+
+    @ApiPropertyOptional({
+        description: 'Updated display order of the part (starts at 1).',
+        example: 2,
+        minimum: 1,
+    })
+    @IsOptional()
+    @IsInt({ message: 'Order must be an integer.' })
+    @Min(1, { message: 'Order must be at least 1.' })
+    order?: number;
 }
 
