@@ -55,7 +55,7 @@ export class UnitController {
     })
     @ApiValidationErrorResponse(['Arabic name is required.'])
     @ApiErrorResponse(404, 'Parent part not found.', 'Part not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Unit label already exists in this part.', 'Unit already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Unit label or order already exists in this part.', 'Unit already exists.', 'Conflict')
     async createUnit(
         @Body() createUnitDto: CreateUnitDto,
         @Language() lang: AppLanguage,
@@ -157,7 +157,7 @@ export class UnitController {
     })
     @ApiErrorResponse(400, 'Invalid ID or validation error.', 'Invalid unit ID.', 'Bad Request')
     @ApiErrorResponse(404, 'Unit or target part not found.', 'Unit not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Duplicate unit label in target part.', 'Unit already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Duplicate unit label or order in target part.', 'Unit already exists.', 'Conflict')
     async updateUnit(
         @Param('id') id: string,
         @Body() updateUnitDto: UpdateUnitDto,

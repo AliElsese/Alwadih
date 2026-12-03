@@ -13,6 +13,7 @@ import { UpdateLessonDto } from '../dtos/update-lesson.dto.js';
 import { GetLessonsQueryDto } from '../dtos/get-lessons-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
+import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 
 const UNIT_POPULATE_FIELDS = 'nameAr nameEn labelAr labelEn partId';
 
@@ -37,6 +38,7 @@ export class LessonService {
 
         await this.ensureUnitExists(unitId, msg);
         await this.ensureUniqueNamesInUnit(msg, unitId, nameAr, nameEn);
+        await ensureUniqueOrder(this.LessonModel, order, msg.lessonOrderAlreadyExists, { unitId });
 
         const createdLesson = await this.LessonModel.create({
             nameAr,
@@ -160,6 +162,20 @@ export class LessonService {
                 targetUnitId,
                 updateData.nameAr ?? existingLesson.nameAr,
                 updateData.nameEn ?? existingLesson.nameEn,
+                id,
+            );
+        }
+
+        const targetOrder = updateData.order ?? existingLesson.order;
+        if (
+            (updateData.order !== undefined || updateData.unitId !== undefined) &&
+            targetOrder !== undefined
+        ) {
+            await ensureUniqueOrder(
+                this.LessonModel,
+                targetOrder,
+                msg.lessonOrderAlreadyExists,
+                { unitId: targetUnitId },
                 id,
             );
         }

@@ -28,5 +28,9 @@ export class Lesson extends Document {
 
 export const LessonSchema = SchemaFactory.createForClass(Lesson);
 
-// Optimize querying lessons belonging to a specific unit in display order
+// Optimize querying lessons belonging to a specific unit in display order and enforce unique order per unit
 LessonSchema.index({ unitId: 1, order: 1, createdAt: 1 });
+LessonSchema.index(
+    { unitId: 1, order: 1 },
+    { unique: true, partialFilterExpression: { order: { $type: 'number' } } },
+);

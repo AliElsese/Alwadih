@@ -43,5 +43,9 @@ export class Day extends Document {
 
 export const DaySchema = SchemaFactory.createForClass(Day);
 
-// Optimize querying days belonging to a specific lesson in display order
+// Optimize querying days belonging to a specific lesson in display order and enforce unique order per lesson
 DaySchema.index({ lessonId: 1, order: 1, createdAt: 1 });
+DaySchema.index(
+    { lessonId: 1, order: 1 },
+    { unique: true, partialFilterExpression: { order: { $type: 'number' } } },
+);

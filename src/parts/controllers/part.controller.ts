@@ -44,7 +44,7 @@ export class PartController {
         },
     })
     @ApiValidationErrorResponse(['Part name is required.'])
-    @ApiErrorResponse(409, 'Part with the same Arabic or English name already exists.', 'Part already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Part name or order already exists.', 'Part already exists.', 'Conflict')
     async addPart(
         @Body() addPartDto: AddPartDto,
         @Language() lang: AppLanguage,
@@ -132,7 +132,7 @@ export class PartController {
     })
     @ApiErrorResponse(400, 'Invalid part ID or validation error.', 'Invalid part ID.', 'Bad Request')
     @ApiErrorResponse(404, 'Part not found.', 'Part not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Duplicate part name.', 'Part already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Duplicate part name or order.', 'Part already exists.', 'Conflict')
     async updatePart(
         @Param('id') id: string,
         @Body() updatePartDto: UpdatePartDto,

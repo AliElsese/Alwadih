@@ -14,6 +14,7 @@ import { UpdatePhaseDto } from '../dtos/update-phase.dto.js';
 import { GetPhasesQueryDto } from '../dtos/get-phases-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
+import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 
 const DAY_POPULATE_FIELDS = 'nameAr nameEn headerTextAr headerTextEn purpose expectedTime lessonId';
 
@@ -38,6 +39,7 @@ export class PhaseService {
 
         await this.ensureDayExists(dayId, msg);
         await this.ensureUniqueTypeInDay(msg, dayId, type);
+        await ensureUniqueOrder(this.PhaseModel, order, msg.phaseOrderAlreadyExists, { dayId });
 
         const createdPhase = await this.PhaseModel.create({
             type,
@@ -153,6 +155,20 @@ export class PhaseService {
 
         if (updatePhaseDto.type !== undefined || updatePhaseDto.dayId !== undefined) {
             await this.ensureUniqueTypeInDay(msg, targetDayId, targetType, id);
+        }
+
+        const targetOrder = updateData.order ?? existingPhase.order;
+        if (
+            (updateData.order !== undefined || updateData.dayId !== undefined) &&
+            targetOrder !== undefined
+        ) {
+            await ensureUniqueOrder(
+                this.PhaseModel,
+                targetOrder,
+                msg.phaseOrderAlreadyExists,
+                { dayId: targetDayId },
+                id,
+            );
         }
 
         const updatedPhase = Object.keys(updateData).length > 0

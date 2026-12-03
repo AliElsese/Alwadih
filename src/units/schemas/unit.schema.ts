@@ -38,5 +38,9 @@ export class Unit extends Document {
 
 export const UnitSchema = SchemaFactory.createForClass(Unit);
 
-// Optimize querying units belonging to a specific part in display order
+// Optimize querying units belonging to a specific part in display order and enforce unique order per part
 UnitSchema.index({ partId: 1, order: 1, createdAt: 1 });
+UnitSchema.index(
+    { partId: 1, order: 1 },
+    { unique: true, partialFilterExpression: { order: { $type: 'number' } } },
+);

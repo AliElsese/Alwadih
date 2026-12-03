@@ -6,6 +6,7 @@ import { AddPartDto } from '../dtos/add-part.dto.js';
 import { UpdatePartDto } from '../dtos/update-part.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
+import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 
 @Injectable()
 export class PartService {
@@ -26,6 +27,7 @@ export class PartService {
         const { order } = addPartDto;
 
         await this.ensureUniquePartNames(msg, partNameAr, partNameEn);
+        await ensureUniqueOrder(this.PartModel, order, msg.partOrderAlreadyExists);
 
         const createdPart = await this.PartModel.create({
             partNameAr,
@@ -104,6 +106,10 @@ export class PartService {
             updateData.partNameEn,
             id,
         );
+
+        if (updateData.order !== undefined) {
+            await ensureUniqueOrder(this.PartModel, updateData.order, msg.partOrderAlreadyExists, {}, id);
+        }
 
         const updatedPart = Object.keys(updateData).length > 0
             ? await this.PartModel.findByIdAndUpdate(

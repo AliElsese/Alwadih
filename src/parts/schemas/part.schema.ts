@@ -15,5 +15,9 @@ export class Part extends Document {
 
 export const PartSchema = SchemaFactory.createForClass(Part);
 
-// Optimize querying parts in display order
+// Optimize querying parts in display order and enforce unique order
 PartSchema.index({ order: 1, createdAt: 1 });
+PartSchema.index(
+    { order: 1 },
+    { unique: true, partialFilterExpression: { order: { $type: 'number' } } },
+);

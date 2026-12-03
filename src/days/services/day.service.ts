@@ -13,6 +13,7 @@ import { UpdateDayDto } from '../dtos/update-day.dto.js';
 import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
+import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 
 const LESSON_POPULATE_FIELDS = 'nameAr nameEn days unitId';
 
@@ -42,6 +43,7 @@ export class DayService {
 
         await this.ensureLessonExists(lessonId, msg);
         await this.ensureUniqueNamesInLesson(msg, lessonId, nameAr, nameEn);
+        await ensureUniqueOrder(this.DayModel, order, msg.dayOrderAlreadyExists, { lessonId });
 
         const createdDay = await this.DayModel.create({
             nameAr,
@@ -189,6 +191,20 @@ export class DayService {
                 targetLessonId,
                 updateData.nameAr ?? existingDay.nameAr,
                 updateData.nameEn ?? existingDay.nameEn,
+                id,
+            );
+        }
+
+        const targetOrder = updateData.order ?? existingDay.order;
+        if (
+            (updateData.order !== undefined || updateData.lessonId !== undefined) &&
+            targetOrder !== undefined
+        ) {
+            await ensureUniqueOrder(
+                this.DayModel,
+                targetOrder,
+                msg.dayOrderAlreadyExists,
+                { lessonId: targetLessonId },
                 id,
             );
         }

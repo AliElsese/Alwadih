@@ -33,5 +33,9 @@ export class Phase extends Document {
 
 export const PhaseSchema = SchemaFactory.createForClass(Phase);
 
-// Optimize querying phases belonging to a specific day in display order
+// Optimize querying phases belonging to a specific day in display order and enforce unique order per day
 PhaseSchema.index({ dayId: 1, order: 1, createdAt: 1 });
+PhaseSchema.index(
+    { dayId: 1, order: 1 },
+    { unique: true, partialFilterExpression: { order: { $type: 'number' } } },
+);

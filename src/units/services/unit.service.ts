@@ -13,6 +13,7 @@ import { UpdateUnitDto } from '../dtos/update-unit.dto.js';
 import { GetUnitsQueryDto } from '../dtos/get-units-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
+import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 
 @Injectable()
 export class UnitService {
@@ -37,6 +38,7 @@ export class UnitService {
 
         await this.ensurePartExists(partId, msg);
         await this.ensureUniqueLabelsInPart(msg, partId, labelAr, labelEn);
+        await ensureUniqueOrder(this.UnitModel, order, msg.unitOrderAlreadyExists, { partId });
 
         const isPublished = createUnitDto.isPublished !== undefined ? createUnitDto.isPublished : true;
 
@@ -172,6 +174,20 @@ export class UnitService {
                 targetPartId,
                 updateData.labelAr ?? existingUnit.labelAr,
                 updateData.labelEn ?? existingUnit.labelEn,
+                id,
+            );
+        }
+
+        const targetOrder = updateData.order ?? existingUnit.order;
+        if (
+            (updateData.order !== undefined || updateData.partId !== undefined) &&
+            targetOrder !== undefined
+        ) {
+            await ensureUniqueOrder(
+                this.UnitModel,
+                targetOrder,
+                msg.unitOrderAlreadyExists,
+                { partId: targetPartId },
                 id,
             );
         }

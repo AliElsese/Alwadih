@@ -53,6 +53,7 @@ export class StepController {
     })
     @ApiValidationErrorResponse(['Step data does not match the required layoutType schema.'])
     @ApiErrorResponse(404, 'Parent phase not found.', 'Phase not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Step order already exists in this phase.', 'A step with this order already exists in this phase.', 'Conflict')
     async createStep(
         @Body() createStepDto: CreateStepDto,
         @Language() lang: AppLanguage,
@@ -170,6 +171,7 @@ export class StepController {
     })
     @ApiErrorResponse(400, 'Invalid step ID or invalid layout data.', 'Invalid step ID.', 'Bad Request')
     @ApiErrorResponse(404, 'Step or target phase not found.', 'Step not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Step order already exists in target phase.', 'A step with this order already exists in this phase.', 'Conflict')
     async updateStep(
         @Param('id') id: string,
         @Body() updateStepDto: UpdateStepDto,

@@ -48,7 +48,7 @@ export class LessonController {
     })
     @ApiValidationErrorResponse(['Days must be at least 1.'])
     @ApiErrorResponse(404, 'Parent unit not found.', 'Unit not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Lesson name already exists in this unit.', 'Lesson already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Lesson name or order already exists in this unit.', 'Lesson already exists.', 'Conflict')
     async createLesson(
         @Body() createLessonDto: CreateLessonDto,
         @Language() lang: AppLanguage,
@@ -141,7 +141,7 @@ export class LessonController {
     })
     @ApiErrorResponse(400, 'Invalid lesson ID or validation error.', 'Invalid lesson ID.', 'Bad Request')
     @ApiErrorResponse(404, 'Lesson or unit not found.', 'Lesson not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Duplicate lesson name in target unit.', 'Lesson already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Duplicate lesson name or order in target unit.', 'Lesson already exists.', 'Conflict')
     async updateLesson(
         @Param('id') id: string,
         @Body() updateLessonDto: UpdateLessonDto,

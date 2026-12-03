@@ -50,7 +50,7 @@ export class DayController {
     })
     @ApiValidationErrorResponse(['Expected time in minutes must be at least 1.'])
     @ApiErrorResponse(404, 'Parent lesson not found.', 'Lesson not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Day name already exists in this lesson.', 'Day already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Day name or order already exists in this lesson.', 'Day already exists.', 'Conflict')
     async createDay(
         @Body() createDayDto: CreateDayDto,
         @Language() lang: AppLanguage,
@@ -150,7 +150,7 @@ export class DayController {
     })
     @ApiErrorResponse(400, 'Invalid day ID or validation error.', 'Invalid day ID.', 'Bad Request')
     @ApiErrorResponse(404, 'Day or target lesson not found.', 'Day not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Duplicate day name in target lesson.', 'Day already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Duplicate day name or order in target lesson.', 'Day already exists.', 'Conflict')
     async updateDay(
         @Param('id') id: string,
         @Body() updateDayDto: UpdateDayDto,

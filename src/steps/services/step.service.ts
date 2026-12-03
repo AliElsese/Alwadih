@@ -14,6 +14,7 @@ import { UpdateStepDto } from '../dtos/update-step.dto.js';
 import { GetStepsQueryDto } from '../dtos/get-steps-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
+import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 
 const PHASE_POPULATE_FIELDS = 'type descriptionAr descriptionEn dayId';
 
@@ -38,6 +39,7 @@ export class StepService {
         const { layoutType, data, phaseId, order } = createStepDto;
 
         await this.ensurePhaseExists(phaseId, msg);
+        await ensureUniqueOrder(this.StepModel, order, msg.stepOrderAlreadyExists, { phaseId });
 
         const layoutValidation = validateStepLayoutData(layoutType, data);
         if (!layoutValidation.valid) {
@@ -154,12 +156,27 @@ export class StepService {
         if (updateStepDto.data !== undefined) {
             updateData.data = updateStepDto.data;
         }
+        const targetPhaseId = updateStepDto.phaseId ?? existingStep.phaseId.toString();
         if (updateStepDto.phaseId !== undefined) {
             await this.ensurePhaseExists(updateStepDto.phaseId, msg);
             updateData.phaseId = updateStepDto.phaseId;
         }
         if (updateStepDto.order !== undefined) {
             updateData.order = updateStepDto.order;
+        }
+
+        const targetOrder = updateData.order ?? existingStep.order;
+        if (
+            (updateData.order !== undefined || updateData.phaseId !== undefined) &&
+            targetOrder !== undefined
+        ) {
+            await ensureUniqueOrder(
+                this.StepModel,
+                targetOrder,
+                msg.stepOrderAlreadyExists,
+                { phaseId: targetPhaseId },
+                id,
+            );
         }
 
         // If layoutType or data is changing, validate the final combination

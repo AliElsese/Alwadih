@@ -70,6 +70,7 @@ export const messages = {
     partDeletedSuccess: 'Part deleted successfully.',
     partNotFound: 'Part not found.',
     partAlreadyExists: 'A part with this Arabic or English name already exists.',
+    partOrderAlreadyExists: 'A part with this order already exists.',
     invalidPartId: 'Invalid part identifier.',
 
     // Units
@@ -80,6 +81,7 @@ export const messages = {
     unitDeletedSuccess: 'Unit deleted successfully.',
     unitNotFound: 'Unit not found.',
     unitAlreadyExists: 'A unit with this Arabic or English label already exists in this part.',
+    unitOrderAlreadyExists: 'A unit with this order already exists in this part.',
     invalidUnitId: 'Invalid unit identifier.',
 
     // Lessons
@@ -90,6 +92,7 @@ export const messages = {
     lessonDeletedSuccess: 'Lesson deleted successfully.',
     lessonNotFound: 'Lesson not found.',
     lessonAlreadyExists: 'A lesson with this Arabic or English name already exists in this unit.',
+    lessonOrderAlreadyExists: 'A lesson with this order already exists in this unit.',
     invalidLessonId: 'Invalid lesson identifier.',
 
     // Days
@@ -100,6 +103,7 @@ export const messages = {
     dayDeletedSuccess: 'Day deleted successfully.',
     dayNotFound: 'Day not found.',
     dayAlreadyExists: 'A day with this Arabic or English name already exists in this lesson.',
+    dayOrderAlreadyExists: 'A day with this order already exists in this lesson.',
     invalidDayId: 'Invalid day identifier.',
 
     // Phases
@@ -110,6 +114,7 @@ export const messages = {
     phaseDeletedSuccess: 'Phase deleted successfully.',
     phaseNotFound: 'Phase not found.',
     phaseAlreadyExists: 'A phase with this type already exists in this day.',
+    phaseOrderAlreadyExists: 'A phase with this order already exists in this day.',
     invalidPhaseId: 'Invalid phase identifier.',
 
     // Steps
@@ -119,6 +124,7 @@ export const messages = {
     stepUpdatedSuccess: 'Step updated successfully.',
     stepDeletedSuccess: 'Step deleted successfully.',
     stepNotFound: 'Step not found.',
+    stepOrderAlreadyExists: 'A step with this order already exists in this phase.',
     invalidStepId: 'Invalid step identifier.',
     invalidStepData: 'Invalid step data for the given layout type.',
 
@@ -214,6 +220,7 @@ export const messages = {
     partDeletedSuccess: 'تم حذف الجزء بنجاح.',
     partNotFound: 'لم يتم العثور على الجزء المطلوب.',
     partAlreadyExists: 'يوجد جزء مسجل بالفعل بهذا الاسم العربي أو الإنجليزي.',
+    partOrderAlreadyExists: 'يوجد جزء مسجل بالفعل بهذا الترتيب.',
     invalidPartId: 'معرف الجزء غير صالح.',
 
     // Units
@@ -224,6 +231,7 @@ export const messages = {
     unitDeletedSuccess: 'تم حذف الوحدة بنجاح.',
     unitNotFound: 'لم يتم العثور على الوحدة المطلوبة.',
     unitAlreadyExists: 'توجد وحدة مسجلة بالفعل بهذا الاسم العربي أو الإنجليزي في هذا الجزء.',
+    unitOrderAlreadyExists: 'توجد وحدة مسجلة بالفعل بهذا الترتيب في هذا الجزء.',
     invalidUnitId: 'معرف الوحدة غير صالح.',
 
     // Lessons
@@ -234,6 +242,7 @@ export const messages = {
     lessonDeletedSuccess: 'تم حذف الدرس بنجاح.',
     lessonNotFound: 'لم يتم العثور على الدرس المطلوب.',
     lessonAlreadyExists: 'يوجد درس مسجل بالفعل بهذا الاسم العربي أو الإنجليزي في هذه الوحدة.',
+    lessonOrderAlreadyExists: 'يوجد درس مسجل بالفعل بهذا الترتيب في هذه الوحدة.',
     invalidLessonId: 'معرف الدرس غير صالح.',
 
     // Days
@@ -244,6 +253,7 @@ export const messages = {
     dayDeletedSuccess: 'تم حذف اليوم بنجاح.',
     dayNotFound: 'لم يتم العثور على اليوم المطلوب.',
     dayAlreadyExists: 'يوجد يوم مسجل بالفعل بهذا الاسم العربي أو الإنجليزي في هذا الدرس.',
+    dayOrderAlreadyExists: 'يوجد يوم مسجل بالفعل بهذا الترتيب في هذا الدرس.',
     invalidDayId: 'معرف اليوم غير صالح.',
 
     // Phases
@@ -254,6 +264,7 @@ export const messages = {
     phaseDeletedSuccess: 'تم حذف المرحلة بنجاح.',
     phaseNotFound: 'لم يتم العثور على المرحلة المطلوبة.',
     phaseAlreadyExists: 'توجد مرحلة مسجلة بالفعل بهذا النوع في هذا اليوم.',
+    phaseOrderAlreadyExists: 'توجد مرحلة مسجلة بالفعل بهذا الترتيب في هذا اليوم.',
     invalidPhaseId: 'معرف المرحلة غير صالح.',
 
     // Steps
@@ -263,6 +274,7 @@ export const messages = {
     stepUpdatedSuccess: 'تم تحديث الخطوة بنجاح.',
     stepDeletedSuccess: 'تم حذف الخطوة بنجاح.',
     stepNotFound: 'لم يتم العثور على الخطوة المطلوبة.',
+    stepOrderAlreadyExists: 'توجد خطوة مسجلة بالفعل بهذا الترتيب في هذه المرحلة.',
     invalidStepId: 'معرف الخطوة غير صالح.',
     invalidStepData: 'بيانات الخطوة غير صالحة للنوع المحدد.',
 

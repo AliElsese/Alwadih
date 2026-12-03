@@ -48,7 +48,7 @@ export class PhaseController {
     })
     @ApiValidationErrorResponse(['Phase type must be one of: LEARNING, EXAMPLES, TRAINING.'])
     @ApiErrorResponse(404, 'Parent day not found.', 'Day not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Phase type already exists in this day.', 'Phase already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Phase type or order already exists in this day.', 'Phase already exists.', 'Conflict')
     async createPhase(
         @Body() createPhaseDto: CreatePhaseDto,
         @Language() lang: AppLanguage,
@@ -138,7 +138,7 @@ export class PhaseController {
     })
     @ApiErrorResponse(400, 'Invalid phase ID or validation error.', 'Invalid phase ID.', 'Bad Request')
     @ApiErrorResponse(404, 'Phase or target day not found.', 'Phase not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Duplicate phase type in target day.', 'Phase already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Duplicate phase type or order in target day.', 'Phase already exists.', 'Conflict')
     async updatePhase(
         @Param('id') id: string,
         @Body() updatePhaseDto: UpdatePhaseDto,
