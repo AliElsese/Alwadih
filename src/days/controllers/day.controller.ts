@@ -160,11 +160,14 @@ export class DayController {
     }
 
     @Delete(':id')
-    @ApiOperation({ summary: 'Delete day by ID' })
+    @ApiOperation({
+        summary: 'Delete day by ID (cascading)',
+        description: 'Deletes a day and cascades deletion to all linked phases, steps, and user progress references.',
+    })
     @ApiParam({ name: 'id', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiResponse({
         status: 200,
-        description: 'Day deleted successfully.',
+        description: 'Day and all linked descendants deleted successfully.',
         schema: {
             example: {
                 message: 'Day deleted successfully.',
@@ -173,6 +176,11 @@ export class DayController {
                     nameAr: 'اليوم الأول',
                     nameEn: 'Day 1',
                     lessonId: '674123abc456def789012347',
+                    order: 1,
+                },
+                deletedCounts: {
+                    phases: 3,
+                    steps: 6,
                 },
             },
         },

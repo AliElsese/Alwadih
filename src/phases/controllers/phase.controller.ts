@@ -148,11 +148,14 @@ export class PhaseController {
     }
 
     @Delete(':id')
-    @ApiOperation({ summary: 'Delete phase by ID' })
+    @ApiOperation({
+        summary: 'Delete phase by ID (cascading)',
+        description: 'Deletes a phase and cascades deletion to all linked steps and user progress references.',
+    })
     @ApiParam({ name: 'id', description: 'Phase MongoDB ObjectId', example: '674123abc456def789012349' })
     @ApiResponse({
         status: 200,
-        description: 'Phase deleted successfully.',
+        description: 'Phase and all linked steps deleted successfully.',
         schema: {
             example: {
                 message: 'Phase deleted successfully.',
@@ -163,6 +166,9 @@ export class PhaseController {
                     descriptionEn: 'Theoretical explanation of letters',
                     dayId: '674123abc456def789012348',
                     order: 1,
+                },
+                deletedCounts: {
+                    steps: 4,
                 },
             },
         },

@@ -143,13 +143,13 @@ export class PartController {
 
     @Delete(':id')
     @ApiOperation({
-        summary: 'Delete part by ID',
-        description: 'Deletes a curriculum part by its MongoDB ObjectId.',
+        summary: 'Delete part by ID (cascading)',
+        description: 'Deletes a curriculum part and cascades deletion to all linked units, lessons, days, phases, steps, and user progress references.',
     })
     @ApiParam({ name: 'id', description: 'Part MongoDB ObjectId', example: '674123abc456def789012345' })
     @ApiResponse({
         status: 200,
-        description: 'Part deleted successfully.',
+        description: 'Part and all linked descendants deleted successfully.',
         schema: {
             example: {
                 message: 'Part deleted successfully.',
@@ -158,6 +158,13 @@ export class PartController {
                     partNameAr: 'الجزء الأول',
                     partNameEn: 'Part 1',
                     order: 1,
+                },
+                deletedCounts: {
+                    units: 2,
+                    lessons: 6,
+                    days: 12,
+                    phases: 36,
+                    steps: 72,
                 },
             },
         },

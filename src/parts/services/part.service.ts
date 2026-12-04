@@ -10,6 +10,7 @@ import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 import { syncUnitLabels } from '../../common/utils/unit-label.util.js';
+import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
 @Injectable()
 export class PartService {
@@ -17,6 +18,7 @@ export class PartService {
         @InjectModel(Part.name) private PartModel: Model<Part>,
         @InjectModel(Unit.name) private UnitModel: Model<Unit>,
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
+        private readonly curriculumCleanupService: CurriculumCleanupService,
     ) { }
 
     /**
@@ -142,7 +144,7 @@ export class PartService {
     }
 
     /**
-        * Deletes a part by its identifier.
+        * Deletes a part and all linked units, lessons, days, phases, and steps.
     */
     async deletePart(
         id: string,
@@ -151,14 +153,17 @@ export class PartService {
         const msg = getMessages(lang);
         this.validatePartId(id, msg);
 
-        const deletedPart = await this.PartModel.findByIdAndDelete(id).exec();
-        if (!deletedPart) {
+        const part = await this.PartModel.findById(id).exec();
+        if (!part) {
             throw new NotFoundException(msg.partNotFound);
         }
 
+        const deletedCounts = await this.curriculumCleanupService.deleteFromPart(part._id);
+
         return {
             message: msg.partDeletedSuccess,
-            part: this.formatPart(deletedPart),
+            part: this.formatPart(part),
+            deletedCounts,
         };
     }
 

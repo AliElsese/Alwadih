@@ -151,11 +151,14 @@ export class LessonController {
     }
 
     @Delete(':id')
-    @ApiOperation({ summary: 'Delete lesson by ID' })
+    @ApiOperation({
+        summary: 'Delete lesson by ID (cascading)',
+        description: 'Deletes a lesson, cascades deletion to all linked days, phases, steps, and user progress references, and updates parent unit labels.',
+    })
     @ApiParam({ name: 'id', description: 'Lesson MongoDB ObjectId', example: '674123abc456def789012347' })
     @ApiResponse({
         status: 200,
-        description: 'Lesson deleted successfully.',
+        description: 'Lesson and all linked descendants deleted successfully.',
         schema: {
             example: {
                 message: 'Lesson deleted successfully.',
@@ -166,6 +169,11 @@ export class LessonController {
                     days: 3,
                     unitId: '674123abc456def789012346',
                     order: 1,
+                },
+                deletedCounts: {
+                    days: 3,
+                    phases: 9,
+                    steps: 18,
                 },
             },
         },

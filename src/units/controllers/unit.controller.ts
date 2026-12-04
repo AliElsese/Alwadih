@@ -167,11 +167,14 @@ export class UnitController {
     }
 
     @Delete(':id')
-    @ApiOperation({ summary: 'Delete unit by ID' })
+    @ApiOperation({
+        summary: 'Delete unit by ID (cascading)',
+        description: 'Deletes a unit and cascades deletion to all linked lessons, days, phases, steps, and user progress references.',
+    })
     @ApiParam({ name: 'id', description: 'Unit MongoDB ObjectId', example: '674123abc456def789012346' })
     @ApiResponse({
         status: 200,
-        description: 'Unit deleted successfully.',
+        description: 'Unit and all linked descendants deleted successfully.',
         schema: {
             example: {
                 message: 'Unit deleted successfully.',
@@ -184,6 +187,12 @@ export class UnitController {
                     partId: '674123abc456def789012345',
                     isPublished: true,
                     order: 1,
+                },
+                deletedCounts: {
+                    lessons: 3,
+                    days: 6,
+                    phases: 18,
+                    steps: 36,
                 },
             },
         },

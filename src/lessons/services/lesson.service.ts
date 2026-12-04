@@ -16,6 +16,7 @@ import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 import { syncUnitLabels } from '../../common/utils/unit-label.util.js';
+import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
 const UNIT_POPULATE_FIELDS = 'nameAr nameEn labelAr labelEn partId';
 
@@ -25,6 +26,7 @@ export class LessonService {
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
         @InjectModel(Unit.name) private UnitModel: Model<Unit>,
         @InjectModel(Part.name) private PartModel: Model<Part>,
+        private readonly curriculumCleanupService: CurriculumCleanupService,
     ) { }
 
     /**
@@ -208,7 +210,7 @@ export class LessonService {
     }
 
     /**
-     * Deletes a lesson by its identifier.
+     * Deletes a lesson and all linked days, phases, and steps, then updates parent unit labels.
      */
     async deleteLesson(
         id: string,
@@ -217,19 +219,20 @@ export class LessonService {
         const msg = getMessages(lang);
         this.validateLessonId(id, msg);
 
-        const deletedLesson = await this.LessonModel.findByIdAndDelete(id)
-            .populate('unitId', UNIT_POPULATE_FIELDS)
-            .exec();
-
-        if (!deletedLesson) {
+        const lesson = await this.LessonModel.findById(id).exec();
+        if (!lesson) {
             throw new NotFoundException(msg.lessonNotFound);
         }
 
-        await syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, deletedLesson.unitId);
+        const unitId = lesson.unitId;
+        const deletedCounts = await this.curriculumCleanupService.deleteFromLesson(lesson._id);
+        await syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, unitId);
+        await lesson.populate('unitId', UNIT_POPULATE_FIELDS);
 
         return {
             message: msg.lessonDeletedSuccess,
-            lesson: this.formatLesson(deletedLesson),
+            lesson: this.formatLesson(lesson),
+            deletedCounts,
         };
     }
 

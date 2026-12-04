@@ -4,9 +4,11 @@ import { Day, DaySchema } from './schemas/day.schema.js';
 import { Lesson, LessonSchema } from '../lessons/schemas/lesson.schema.js';
 import { DayService } from './services/day.service.js';
 import { DayController } from './controllers/day.controller.js';
+import { CurriculumCleanupModule } from '../common/curriculum/curriculum-cleanup.module.js';
 
 @Module({
     imports: [
+        CurriculumCleanupModule,
         MongooseModule.forFeature([
             { name: Day.name, schema: DaySchema },
             { name: Lesson.name, schema: LessonSchema },

@@ -15,6 +15,7 @@ import { GetPhasesQueryDto } from '../dtos/get-phases-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
+import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
 const DAY_POPULATE_FIELDS = 'nameAr nameEn headerTextAr headerTextEn purpose expectedTime lessonId';
 
@@ -23,6 +24,7 @@ export class PhaseService {
     constructor(
         @InjectModel(Phase.name) private PhaseModel: Model<Phase>,
         @InjectModel(Day.name) private DayModel: Model<Day>,
+        private readonly curriculumCleanupService: CurriculumCleanupService,
     ) { }
 
     /**
@@ -188,7 +190,7 @@ export class PhaseService {
     }
 
     /**
-     * Deletes a phase by its identifier.
+     * Deletes a phase and all linked steps.
      */
     async deletePhase(
         id: string,
@@ -197,17 +199,20 @@ export class PhaseService {
         const msg = getMessages(lang);
         this.validatePhaseId(id, msg);
 
-        const deletedPhase = await this.PhaseModel.findByIdAndDelete(id)
+        const phase = await this.PhaseModel.findById(id)
             .populate('dayId', DAY_POPULATE_FIELDS)
             .exec();
 
-        if (!deletedPhase) {
+        if (!phase) {
             throw new NotFoundException(msg.phaseNotFound);
         }
 
+        const deletedCounts = await this.curriculumCleanupService.deleteFromPhase(phase._id);
+
         return {
             message: msg.phaseDeletedSuccess,
-            phase: this.formatPhase(deletedPhase),
+            phase: this.formatPhase(phase),
+            deletedCounts,
         };
     }
 

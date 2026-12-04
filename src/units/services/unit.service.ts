@@ -16,6 +16,7 @@ import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 import { buildUnitLabels } from '../../common/utils/unit-label.util.js';
+import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
 @Injectable()
 export class UnitService {
@@ -23,6 +24,7 @@ export class UnitService {
         @InjectModel(Unit.name) private UnitModel: Model<Unit>,
         @InjectModel(Part.name) private PartModel: Model<Part>,
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
+        private readonly curriculumCleanupService: CurriculumCleanupService,
     ) { }
 
     /**
@@ -207,7 +209,7 @@ export class UnitService {
     }
 
     /**
-     * Deletes a unit by its identifier.
+     * Deletes a unit and all linked lessons, days, phases, and steps.
      */
     async deleteUnit(
         id: string,
@@ -216,17 +218,20 @@ export class UnitService {
         const msg = getMessages(lang);
         this.validateUnitId(id, msg);
 
-        const deletedUnit = await this.UnitModel.findByIdAndDelete(id)
+        const unit = await this.UnitModel.findById(id)
             .populate('partId', 'partNameAr partNameEn')
             .exec();
 
-        if (!deletedUnit) {
+        if (!unit) {
             throw new NotFoundException(msg.unitNotFound);
         }
 
+        const deletedCounts = await this.curriculumCleanupService.deleteFromUnit(unit._id);
+
         return {
             message: msg.unitDeletedSuccess,
-            unit: this.formatUnit(deletedUnit),
+            unit: this.formatUnit(unit),
+            deletedCounts,
         };
     }
 

@@ -181,7 +181,10 @@ export class StepController {
     }
 
     @Delete(':id')
-    @ApiOperation({ summary: 'Delete step by ID' })
+    @ApiOperation({
+        summary: 'Delete step by ID',
+        description: 'Deletes a step and cleans up its references from user progress.',
+    })
     @ApiParam({ name: 'id', description: 'Step MongoDB ObjectId', example: '674123abc456def789012350' })
     @ApiResponse({
         status: 200,

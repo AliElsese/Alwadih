@@ -14,6 +14,7 @@ import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
+import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
 const LESSON_POPULATE_FIELDS = 'nameAr nameEn days unitId';
 
@@ -22,6 +23,7 @@ export class DayService {
     constructor(
         @InjectModel(Day.name) private DayModel: Model<Day>,
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
+        private readonly curriculumCleanupService: CurriculumCleanupService,
     ) { }
 
     /**
@@ -226,7 +228,7 @@ export class DayService {
     }
 
     /**
-     * Deletes a day by its identifier.
+     * Deletes a day and all linked phases and steps.
      */
     async deleteDay(
         id: string,
@@ -235,17 +237,20 @@ export class DayService {
         const msg = getMessages(lang);
         this.validateDayId(id, msg);
 
-        const deletedDay = await this.DayModel.findByIdAndDelete(id)
+        const day = await this.DayModel.findById(id)
             .populate('lessonId', LESSON_POPULATE_FIELDS)
             .exec();
 
-        if (!deletedDay) {
+        if (!day) {
             throw new NotFoundException(msg.dayNotFound);
         }
 
+        const deletedCounts = await this.curriculumCleanupService.deleteFromDay(day._id);
+
         return {
             message: msg.dayDeletedSuccess,
-            day: this.formatDay(deletedDay),
+            day: this.formatDay(day),
+            deletedCounts,
         };
     }
 

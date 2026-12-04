@@ -5,9 +5,11 @@ import { LessonService } from './services/lesson.service.js';
 import { Lesson, LessonSchema } from './schemas/lesson.schema.js';
 import { Unit, UnitSchema } from '../units/schemas/unit.schema.js';
 import { Part, PartSchema } from '../parts/schemas/part.schema.js';
+import { CurriculumCleanupModule } from '../common/curriculum/curriculum-cleanup.module.js';
 
 @Module({
     imports: [
+        CurriculumCleanupModule,
         MongooseModule.forFeature([
             {
                 name: Lesson.name,

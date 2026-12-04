@@ -15,6 +15,7 @@ import { GetStepsQueryDto } from '../dtos/get-steps-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
+import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
 const PHASE_POPULATE_FIELDS = 'type descriptionAr descriptionEn dayId';
 
@@ -23,6 +24,7 @@ export class StepService {
     constructor(
         @InjectModel(Step.name) private StepModel: Model<Step>,
         @InjectModel(Phase.name) private PhaseModel: Model<Phase>,
+        private readonly curriculumCleanupService: CurriculumCleanupService,
     ) { }
 
     /**
@@ -206,7 +208,7 @@ export class StepService {
     }
 
     /**
-     * Deletes a step by its identifier.
+     * Deletes a step by its identifier and removes its references from user progress.
      */
     async deleteStep(
         id: string,
@@ -215,17 +217,19 @@ export class StepService {
         const msg = getMessages(lang);
         this.validateStepId(id, msg);
 
-        const deletedStep = await this.StepModel.findByIdAndDelete(id)
+        const step = await this.StepModel.findById(id)
             .populate('phaseId', PHASE_POPULATE_FIELDS)
             .exec();
 
-        if (!deletedStep) {
+        if (!step) {
             throw new NotFoundException(msg.stepNotFound);
         }
 
+        await this.curriculumCleanupService.deleteFromStep(step._id);
+
         return {
             message: msg.stepDeletedSuccess,
-            step: this.formatStep(deletedStep),
+            step: this.formatStep(step),
         };
     }
 
