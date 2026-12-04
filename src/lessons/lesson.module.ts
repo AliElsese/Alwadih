@@ -4,6 +4,7 @@ import { LessonController } from './controllers/lesson.controller.js';
 import { LessonService } from './services/lesson.service.js';
 import { Lesson, LessonSchema } from './schemas/lesson.schema.js';
 import { Unit, UnitSchema } from '../units/schemas/unit.schema.js';
+import { Part, PartSchema } from '../parts/schemas/part.schema.js';
 
 @Module({
     imports: [
@@ -15,6 +16,10 @@ import { Unit, UnitSchema } from '../units/schemas/unit.schema.js';
             {
                 name: Unit.name,
                 schema: UnitSchema,
+            },
+            {
+                name: Part.name,
+                schema: PartSchema,
             },
         ]),
     ],

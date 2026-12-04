@@ -80,7 +80,7 @@ export const messages = {
     unitUpdatedSuccess: 'Unit updated successfully.',
     unitDeletedSuccess: 'Unit deleted successfully.',
     unitNotFound: 'Unit not found.',
-    unitAlreadyExists: 'A unit with this Arabic or English label already exists in this part.',
+    unitAlreadyExists: 'A unit with this Arabic or English name already exists in this part.',
     unitOrderAlreadyExists: 'A unit with this order already exists in this part.',
     invalidUnitId: 'Invalid unit identifier.',
 

@@ -8,22 +8,25 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
 import { Unit } from '../schemas/unit.schema.js';
 import { Part } from '../../parts/schemas/part.schema.js';
+import { Lesson } from '../../lessons/schemas/lesson.schema.js';
 import { CreateUnitDto } from '../dtos/create-unit.dto.js';
 import { UpdateUnitDto } from '../dtos/update-unit.dto.js';
 import { GetUnitsQueryDto } from '../dtos/get-units-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
+import { buildUnitLabels } from '../../common/utils/unit-label.util.js';
 
 @Injectable()
 export class UnitService {
     constructor(
         @InjectModel(Unit.name) private UnitModel: Model<Unit>,
         @InjectModel(Part.name) private PartModel: Model<Part>,
+        @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
     ) { }
 
     /**
-     * Creates a new unit linked to an existing part.
+     * Creates a new unit linked to an existing part with auto-generated labels (starting at 0 lessons).
      */
     async createUnit(
         createUnitDto: CreateUnitDto,
@@ -32,14 +35,13 @@ export class UnitService {
         const msg = getMessages(lang);
         const nameAr = createUnitDto.nameAr.trim();
         const nameEn = createUnitDto.nameEn.trim();
-        const labelAr = createUnitDto.labelAr.trim();
-        const labelEn = createUnitDto.labelEn.trim();
         const { partId, order } = createUnitDto;
 
-        await this.ensurePartExists(partId, msg);
-        await this.ensureUniqueLabelsInPart(msg, partId, labelAr, labelEn);
+        const part = await this.ensurePartExists(partId, msg);
+        await this.ensureUniqueNamesInPart(msg, partId, nameAr, nameEn);
         await ensureUniqueOrder(this.UnitModel, order, msg.unitOrderAlreadyExists, { partId });
 
+        const { labelAr, labelEn } = buildUnitLabels(part.partNameAr, part.partNameEn, 0);
         const isPublished = createUnitDto.isPublished !== undefined ? createUnitDto.isPublished : true;
 
         const createdUnit = await this.UnitModel.create({
@@ -128,9 +130,6 @@ export class UnitService {
         }
 
         const targetPartId = updateUnitDto.partId ?? existingUnit.partId.toString();
-        if (updateUnitDto.partId !== undefined) {
-            await this.ensurePartExists(targetPartId, msg);
-        }
 
         const updateData: Partial<{
             nameAr: string;
@@ -148,14 +147,13 @@ export class UnitService {
         if (updateUnitDto.nameEn !== undefined) {
             updateData.nameEn = updateUnitDto.nameEn.trim();
         }
-        if (updateUnitDto.labelAr !== undefined) {
-            updateData.labelAr = updateUnitDto.labelAr.trim();
-        }
-        if (updateUnitDto.labelEn !== undefined) {
-            updateData.labelEn = updateUnitDto.labelEn.trim();
-        }
         if (updateUnitDto.partId !== undefined) {
+            const targetPart = await this.ensurePartExists(targetPartId, msg);
             updateData.partId = updateUnitDto.partId;
+            const lessonsCount = await this.LessonModel.countDocuments({ unitId: id }).exec();
+            const labels = buildUnitLabels(targetPart.partNameAr, targetPart.partNameEn, lessonsCount);
+            updateData.labelAr = labels.labelAr;
+            updateData.labelEn = labels.labelEn;
         }
         if (updateUnitDto.isPublished !== undefined) {
             updateData.isPublished = updateUnitDto.isPublished;
@@ -165,15 +163,15 @@ export class UnitService {
         }
 
         if (
-            updateData.labelAr !== undefined ||
-            updateData.labelEn !== undefined ||
+            updateData.nameAr !== undefined ||
+            updateData.nameEn !== undefined ||
             updateData.partId !== undefined
         ) {
-            await this.ensureUniqueLabelsInPart(
+            await this.ensureUniqueNamesInPart(
                 msg,
                 targetPartId,
-                updateData.labelAr ?? existingUnit.labelAr,
-                updateData.labelEn ?? existingUnit.labelEn,
+                updateData.nameAr ?? existingUnit.nameAr,
+                updateData.nameEn ?? existingUnit.nameEn,
                 id,
             );
         }
@@ -242,7 +240,7 @@ export class UnitService {
     }
 
     /**
-     * Ensures the referenced Part exists before creating or linking a unit to it.
+     * Ensures the referenced Part exists and returns its names for label generation.
      */
     private async ensurePartExists(
         partId: string,
@@ -252,29 +250,34 @@ export class UnitService {
             throw new BadRequestException(msg.invalidPartId);
         }
 
-        const exists = await this.PartModel.exists({ _id: partId });
-        if (!exists) {
+        const part = await this.PartModel.findById(partId)
+            .select('partNameAr partNameEn')
+            .lean()
+            .exec();
+        if (!part) {
             throw new NotFoundException(msg.partNotFound);
         }
+
+        return part;
     }
 
     /**
-     * Ensures no duplicate Arabic or English unit label exists within the same part.
+     * Ensures no duplicate Arabic or English unit name exists within the same part.
      */
-    private async ensureUniqueLabelsInPart(
+    private async ensureUniqueNamesInPart(
         msg: ReturnType<typeof getMessages>,
         partId: string,
-        labelAr?: string,
-        labelEn?: string,
+        nameAr?: string,
+        nameEn?: string,
         excludeId?: string,
     ) {
         const orConditions: Array<Record<string, string>> = [];
 
-        if (labelAr) {
-            orConditions.push({ labelAr });
+        if (nameAr) {
+            orConditions.push({ nameAr });
         }
-        if (labelEn) {
-            orConditions.push({ labelEn });
+        if (nameEn) {
+            orConditions.push({ nameEn });
         }
 
         if (orConditions.length === 0) {

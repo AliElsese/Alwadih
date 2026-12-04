@@ -1,17 +1,22 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Part } from '../schemas/part.schema.js';
+import { Unit } from '../../units/schemas/unit.schema.js';
+import { Lesson } from '../../lessons/schemas/lesson.schema.js';
 import { Model, isValidObjectId } from 'mongoose';
 import { AddPartDto } from '../dtos/add-part.dto.js';
 import { UpdatePartDto } from '../dtos/update-part.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
+import { syncUnitLabels } from '../../common/utils/unit-label.util.js';
 
 @Injectable()
 export class PartService {
     constructor(
         @InjectModel(Part.name) private PartModel: Model<Part>,
+        @InjectModel(Unit.name) private UnitModel: Model<Unit>,
+        @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
     ) { }
 
     /**
@@ -121,6 +126,13 @@ export class PartService {
 
         if (!updatedPart) {
             throw new NotFoundException(msg.partNotFound);
+        }
+
+        if (updateData.partNameAr !== undefined || updateData.partNameEn !== undefined) {
+            const units = await this.UnitModel.find({ partId: updatedPart._id }).select('_id').lean().exec();
+            await Promise.all(
+                units.map((u) => syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, u._id)),
+            );
         }
 
         return {

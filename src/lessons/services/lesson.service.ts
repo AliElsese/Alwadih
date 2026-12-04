@@ -8,12 +8,14 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
 import { Lesson } from '../schemas/lesson.schema.js';
 import { Unit } from '../../units/schemas/unit.schema.js';
+import { Part } from '../../parts/schemas/part.schema.js';
 import { CreateLessonDto } from '../dtos/create-lesson.dto.js';
 import { UpdateLessonDto } from '../dtos/update-lesson.dto.js';
 import { GetLessonsQueryDto } from '../dtos/get-lessons-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
+import { syncUnitLabels } from '../../common/utils/unit-label.util.js';
 
 const UNIT_POPULATE_FIELDS = 'nameAr nameEn labelAr labelEn partId';
 
@@ -22,6 +24,7 @@ export class LessonService {
     constructor(
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
         @InjectModel(Unit.name) private UnitModel: Model<Unit>,
+        @InjectModel(Part.name) private PartModel: Model<Part>,
     ) { }
 
     /**
@@ -48,6 +51,7 @@ export class LessonService {
             order,
         });
 
+        await syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, unitId);
         await createdLesson.populate('unitId', UNIT_POPULATE_FIELDS);
 
         return {
@@ -185,10 +189,17 @@ export class LessonService {
                 id,
                 { $set: updateData },
                 { new: true },
-            )
-                .populate('unitId', UNIT_POPULATE_FIELDS)
-                .exec()
-            : await existingLesson.populate('unitId', UNIT_POPULATE_FIELDS);
+            ).exec()
+            : existingLesson;
+
+        if (updateData.unitId && updateData.unitId !== existingLesson.unitId.toString()) {
+            await Promise.all([
+                syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, existingLesson.unitId),
+                syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, updateData.unitId),
+            ]);
+        }
+
+        await updatedLesson!.populate('unitId', UNIT_POPULATE_FIELDS);
 
         return {
             message: msg.lessonUpdatedSuccess,
@@ -213,6 +224,8 @@ export class LessonService {
         if (!deletedLesson) {
             throw new NotFoundException(msg.lessonNotFound);
         }
+
+        await syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, deletedLesson.unitId);
 
         return {
             message: msg.lessonDeletedSuccess,

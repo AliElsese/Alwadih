@@ -27,7 +27,7 @@ export class UnitController {
     @Post()
     @ApiOperation({
         summary: 'Create a new unit',
-        description: 'Creates a unit linked to an existing Part. Supports `isPublished` (`true`/`false`, defaults to `true`).',
+        description: 'Creates a unit linked to an existing Part. `labelAr` and `labelEn` are generated automatically from the parent part name and lesson count (starting at 0 lessons). Supports `isPublished` (`true`/`false`, defaults to `true`).',
     })
     @ApiResponse({
         status: 201,
@@ -39,8 +39,8 @@ export class UnitController {
                     id: '674123abc456def789012346',
                     nameAr: 'مخارج الحروف',
                     nameEn: 'Articulation Points',
-                    labelAr: 'الوحدة الأولى',
-                    labelEn: 'Unit 1',
+                    labelAr: 'الجزء الأول - 0 درس',
+                    labelEn: 'Part 1 - 0 lessons',
                     partId: '674123abc456def789012345',
                     isPublished: true,
                     order: 1,
@@ -55,7 +55,7 @@ export class UnitController {
     })
     @ApiValidationErrorResponse(['Arabic name is required.'])
     @ApiErrorResponse(404, 'Parent part not found.', 'Part not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Unit label or order already exists in this part.', 'Unit already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Unit name or order already exists in this part.', 'Unit already exists.', 'Conflict')
     async createUnit(
         @Body() createUnitDto: CreateUnitDto,
         @Language() lang: AppLanguage,
@@ -80,8 +80,8 @@ export class UnitController {
                         id: '674123abc456def789012346',
                         nameAr: 'مخارج الحروف',
                         nameEn: 'Articulation Points',
-                        labelAr: 'الوحدة الأولى',
-                        labelEn: 'Unit 1',
+                        labelAr: 'الجزء الأول - 3 دروس',
+                        labelEn: 'Part 1 - 3 lessons',
                         partId: '674123abc456def789012345',
                         isPublished: true,
                         order: 1,
@@ -112,8 +112,8 @@ export class UnitController {
                     id: '674123abc456def789012346',
                     nameAr: 'مخارج الحروف',
                     nameEn: 'Articulation Points',
-                    labelAr: 'الوحدة الأولى',
-                    labelEn: 'Unit 1',
+                    labelAr: 'الجزء الأول - 3 دروس',
+                    labelEn: 'Part 1 - 3 lessons',
                     partId: '674123abc456def789012345',
                     isPublished: true,
                     order: 1,
@@ -133,7 +133,7 @@ export class UnitController {
     @Patch(':id')
     @ApiOperation({
         summary: 'Update unit by ID',
-        description: 'Partially updates unit fields including `isPublished`, labels, names, or `partId`.',
+        description: 'Partially updates unit fields including `isPublished`, `nameAr`, `nameEn`, `order`, or `partId`. If `partId` changes, `labelAr` and `labelEn` are recalculated automatically.',
     })
     @ApiParam({ name: 'id', description: 'Unit MongoDB ObjectId', example: '674123abc456def789012346' })
     @ApiResponse({
@@ -146,8 +146,8 @@ export class UnitController {
                     id: '674123abc456def789012346',
                     nameAr: 'مخارج الحروف',
                     nameEn: 'Articulation Points',
-                    labelAr: 'الوحدة الأولى',
-                    labelEn: 'Unit 1',
+                    labelAr: 'الجزء الأول - 3 دروس',
+                    labelEn: 'Part 1 - 3 lessons',
                     partId: '674123abc456def789012345',
                     isPublished: false,
                     order: 2,
@@ -157,7 +157,7 @@ export class UnitController {
     })
     @ApiErrorResponse(400, 'Invalid ID or validation error.', 'Invalid unit ID.', 'Bad Request')
     @ApiErrorResponse(404, 'Unit or target part not found.', 'Unit not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Duplicate unit label or order in target part.', 'Unit already exists.', 'Conflict')
+    @ApiErrorResponse(409, 'Duplicate unit name or order in target part.', 'Unit already exists.', 'Conflict')
     async updateUnit(
         @Param('id') id: string,
         @Body() updateUnitDto: UpdateUnitDto,
@@ -179,8 +179,8 @@ export class UnitController {
                     id: '674123abc456def789012346',
                     nameAr: 'مخارج الحروف',
                     nameEn: 'Articulation Points',
-                    labelAr: 'الوحدة الأولى',
-                    labelEn: 'Unit 1',
+                    labelAr: 'الجزء الأول - 3 دروس',
+                    labelEn: 'Part 1 - 3 lessons',
                     partId: '674123abc456def789012345',
                     isPublished: true,
                     order: 1,

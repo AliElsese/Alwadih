@@ -3,6 +3,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { PartController } from './controllers/part.controller.js';
 import { PartService } from './services/part.service.js';
 import { Part, PartSchema } from './schemas/part.schema.js';
+import { Unit, UnitSchema } from '../units/schemas/unit.schema.js';
+import { Lesson, LessonSchema } from '../lessons/schemas/lesson.schema.js';
 
 @Module({
     imports: [
@@ -10,6 +12,14 @@ import { Part, PartSchema } from './schemas/part.schema.js';
             {
                 name: Part.name,
                 schema: PartSchema,
+            },
+            {
+                name: Unit.name,
+                schema: UnitSchema,
+            },
+            {
+                name: Lesson.name,
+                schema: LessonSchema,
             },
         ]),
     ],

@@ -46,8 +46,8 @@ export class JourneyController {
                                 id: '674123abc456def789012346',
                                 nameAr: 'مخارج الحروف',
                                 nameEn: 'Articulation Points',
-                                labelAr: 'الوحدة الأولى',
-                                labelEn: 'Unit 1',
+                                labelAr: 'الجزء الأول - 3 دروس',
+                                labelEn: 'Part 1 - 3 lessons',
                                 order: 1,
                                 isCompleted: false,
                                 lessons: [

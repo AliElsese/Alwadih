@@ -12,16 +12,6 @@ export class CreateUnitDto {
     @IsNotEmpty({ message: 'English name is required.' })
     nameEn: string;
 
-    @ApiProperty({ description: 'Arabic display label of the unit (unique within the part).', example: 'الوحدة الأولى' })
-    @IsString({ message: 'Arabic label must be a valid string.' })
-    @IsNotEmpty({ message: 'Arabic label is required.' })
-    labelAr: string;
-
-    @ApiProperty({ description: 'English display label of the unit (unique within the part).', example: 'Unit 1' })
-    @IsString({ message: 'English label must be a valid string.' })
-    @IsNotEmpty({ message: 'English label is required.' })
-    labelEn: string;
-
     @ApiProperty({ description: 'Parent Part MongoDB ObjectId.', example: '674123abc456def789012345' })
     @IsMongoId({ message: 'Part ID must be a valid MongoDB ObjectId.' })
     @IsNotEmpty({ message: 'Part ID is required.' })
