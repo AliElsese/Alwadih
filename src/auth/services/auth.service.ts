@@ -43,7 +43,7 @@ export class AuthService {
 
         // Generate 4-digit OTP code & 10 minutes expiry
         const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
-        const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        const otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
         if (existingUser) {
             // User exists but is not verified: update details and issue new OTP
@@ -124,7 +124,7 @@ export class AuthService {
         // Generate 4-digit OTP code & 10 minutes expiry
         const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.otp = otp;
-        user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        user.otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
         await user.save();
 
         // await this.mailService.sendOtpEmail(email, otp, lang);
@@ -275,7 +275,7 @@ export class AuthService {
         // Generate 4-digit OTP code & 10 minutes expiry
         const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.resetOtp = resetOtp;
-        user.resetOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        user.resetOtpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
         // Clear any previous reset session
         user.resetToken = undefined;
@@ -303,7 +303,7 @@ export class AuthService {
         // Generate a new 4-digit OTP code & 10 minutes expiry
         const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.resetOtp = resetOtp;
-        user.resetOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        user.resetOtpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
         // Clear any previous reset session
         user.resetToken = undefined;
@@ -339,7 +339,7 @@ export class AuthService {
         // Generate a 15-minute reset session token
         const resetToken = randomBytes(32).toString('hex');
         user.resetToken = resetToken;
-        user.resetTokenExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
+        user.resetTokenExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
         // Clear OTP once verified
         user.resetOtp = undefined;

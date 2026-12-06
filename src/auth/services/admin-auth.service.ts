@@ -56,7 +56,7 @@ export class AdminAuthService {
         // Generate 4-digit OTP & 10 minutes expiry
         const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.otp = otp;
-        user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        user.otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
         await user.save();
 
         // Send OTP via email to admin (Disabled temporarily)
@@ -122,7 +122,7 @@ export class AdminAuthService {
         // Generate fresh 4-digit OTP & 10 minutes expiry
         const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.otp = otp;
-        user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        user.otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
         await user.save();
 
         // Send OTP via email to admin (Disabled temporarily)
@@ -146,7 +146,7 @@ export class AdminAuthService {
 
         const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.resetOtp = resetOtp;
-        user.resetOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        user.resetOtpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
         user.resetToken = undefined;
         user.resetTokenExpiresAt = undefined;
         await user.save();
@@ -170,7 +170,7 @@ export class AdminAuthService {
 
         const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.resetOtp = resetOtp;
-        user.resetOtpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        user.resetOtpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
         await user.save();
 
         // Send Password Reset OTP Email (Disabled temporarily)
@@ -250,7 +250,7 @@ export class AdminAuthService {
     async generateUserToken(userId: any, role: UserRole = UserRole.ADMIN) {
         const accessToken = role === UserRole.USER
             ? this.jwtService.sign({ userId, role }, { expiresIn: '1d' })
-            : this.jwtService.sign({ userId, role }, { expiresIn: '30m' });
+            : this.jwtService.sign({ userId, role }, { expiresIn: '1d' });
 
         return {
             accessToken,

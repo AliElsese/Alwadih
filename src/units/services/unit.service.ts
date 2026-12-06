@@ -80,8 +80,9 @@ export class UnitService {
         }
 
         const units = await this.UnitModel.find(filter)
+            .select({ partId: -1 })
             .sort({ order: 1, createdAt: 1 })
-            .populate('partId', 'partNameAr partNameEn')
+            .populate('partId', 'partNameAr partNameEn order')
             .exec();
 
         return {
