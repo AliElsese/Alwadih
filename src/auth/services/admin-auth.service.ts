@@ -15,6 +15,13 @@ import { ResetPasswordDto } from '../dtos/reset-password.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { UserRole } from '../enums/auth.enum.js';
+import {
+    OTP_EXPIRY_MS,
+    assertNotOtpBlocked,
+    assertOtpResendAllowed,
+    recordFailedOtpAttempt,
+    resetOtpAttempts,
+} from '../utils/otp-security.util.js';
 
 @Injectable()
 export class AdminAuthService {
@@ -53,10 +60,13 @@ export class AdminAuthService {
             throw new UnauthorizedException(msg.accountNotVerified);
         }
 
-        // Generate 4-digit OTP & 10 minutes expiry
+        assertNotOtpBlocked(user, lang);
+
+        // Generate 4-digit OTP & 5 minutes expiry
         const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.otp = otp;
-        user.otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+        user.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+        user.otpLastSentAt = new Date();
         await user.save();
 
         // Send OTP via email to admin (Disabled temporarily)
@@ -80,17 +90,20 @@ export class AdminAuthService {
             throw new NotFoundException(msg.accountNotFound);
         }
 
+        assertNotOtpBlocked(user, lang);
+
         if (!user.otp || user.otp !== otp) {
-            throw new BadRequestException(msg.invalidOtp);
+            await recordFailedOtpAttempt(user, lang);
         }
 
         if (user.otpExpiresAt && user.otpExpiresAt < new Date()) {
             throw new BadRequestException(msg.otpExpired);
         }
 
-        // Clear 2FA OTP after successful login
+        // Clear 2FA OTP & reset failed attempts after successful login
         user.otp = undefined;
         user.otpExpiresAt = undefined;
+        resetOtpAttempts(user);
         await user.save();
 
         const token = await this.generateUserToken(user._id, user.role);
@@ -119,10 +132,13 @@ export class AdminAuthService {
             throw new NotFoundException(msg.accountNotFound);
         }
 
-        // Generate fresh 4-digit OTP & 10 minutes expiry
+        assertOtpResendAllowed(user, lang);
+
+        // Generate fresh 4-digit OTP & 5 minutes expiry
         const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.otp = otp;
-        user.otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+        user.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+        user.otpLastSentAt = new Date();
         await user.save();
 
         // Send OTP via email to admin (Disabled temporarily)
@@ -144,9 +160,12 @@ export class AdminAuthService {
             throw new NotFoundException(msg.emailNotFound);
         }
 
+        assertNotOtpBlocked(user, lang);
+
         const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.resetOtp = resetOtp;
-        user.resetOtpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+        user.resetOtpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+        user.otpLastSentAt = new Date();
         user.resetToken = undefined;
         user.resetTokenExpiresAt = undefined;
         await user.save();
@@ -168,9 +187,12 @@ export class AdminAuthService {
             throw new NotFoundException(msg.emailNotFound);
         }
 
+        assertOtpResendAllowed(user, lang);
+
         const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.resetOtp = resetOtp;
-        user.resetOtpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+        user.resetOtpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+        user.otpLastSentAt = new Date();
         await user.save();
 
         // Send Password Reset OTP Email (Disabled temporarily)
@@ -190,8 +212,10 @@ export class AdminAuthService {
             throw new NotFoundException(msg.emailNotFound);
         }
 
+        assertNotOtpBlocked(user, lang);
+
         if (!user.resetOtp || user.resetOtp !== otp) {
-            throw new BadRequestException(msg.invalidOtp);
+            await recordFailedOtpAttempt(user, lang);
         }
 
         if (user.resetOtpExpiresAt && user.resetOtpExpiresAt < new Date()) {
@@ -205,6 +229,7 @@ export class AdminAuthService {
         user.resetTokenExpiresAt = resetTokenExpiresAt;
         user.resetOtp = undefined;
         user.resetOtpExpiresAt = undefined;
+        resetOtpAttempts(user);
         await user.save();
 
         return {

@@ -19,6 +19,13 @@ import { ConfigService } from '@nestjs/config';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { UserRole } from '../enums/auth.enum.js';
+import {
+    OTP_EXPIRY_MS,
+    assertNotOtpBlocked,
+    assertOtpResendAllowed,
+    recordFailedOtpAttempt,
+    resetOtpAttempts,
+} from '../utils/otp-security.util.js';
 
 @Injectable()
 export class AuthService {
@@ -41,16 +48,19 @@ export class AuthService {
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Generate 4-digit OTP code & 10 minutes expiry
+        // Generate 4-digit OTP code & 5 minutes expiry
         const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
-        const otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+        const otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+        const now = new Date();
 
         if (existingUser) {
+            assertNotOtpBlocked(existingUser, lang);
             // User exists but is not verified: update details and issue new OTP
             existingUser.name = name;
             existingUser.password = hashedPassword;
             existingUser.otp = otp;
             existingUser.otpExpiresAt = otpExpiresAt;
+            existingUser.otpLastSentAt = now;
             await existingUser.save();
         } else {
             // New user registration
@@ -61,6 +71,7 @@ export class AuthService {
                 role: UserRole.USER,
                 otp,
                 otpExpiresAt,
+                otpLastSentAt: now,
                 isVerified: false,
             });
         }
@@ -88,8 +99,10 @@ export class AuthService {
             };
         }
 
+        assertNotOtpBlocked(user, lang);
+
         if (!user.otp || user.otp !== otp) {
-            throw new BadRequestException(msg.invalidOtp);
+            await recordFailedOtpAttempt(user, lang);
         }
 
         if (user.otpExpiresAt && user.otpExpiresAt < new Date()) {
@@ -99,6 +112,7 @@ export class AuthService {
         user.isVerified = true;
         user.otp = undefined;
         user.otpExpiresAt = undefined;
+        resetOtpAttempts(user);
         await user.save();
 
         return {
@@ -121,10 +135,13 @@ export class AuthService {
             };
         }
 
-        // Generate 4-digit OTP code & 10 minutes expiry
+        assertOtpResendAllowed(user, lang);
+
+        // Generate 4-digit OTP code & 5 minutes expiry
         const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.otp = otp;
-        user.otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+        user.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+        user.otpLastSentAt = new Date();
         await user.save();
 
         // await this.mailService.sendOtpEmail(email, otp, lang);
@@ -272,10 +289,13 @@ export class AuthService {
             throw new NotFoundException(msg.emailNotFound);
         }
 
-        // Generate 4-digit OTP code & 10 minutes expiry
+        assertNotOtpBlocked(user, lang);
+
+        // Generate 4-digit OTP code & 5 minutes expiry
         const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.resetOtp = resetOtp;
-        user.resetOtpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+        user.resetOtpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+        user.otpLastSentAt = new Date();
 
         // Clear any previous reset session
         user.resetToken = undefined;
@@ -300,10 +320,13 @@ export class AuthService {
             throw new NotFoundException(msg.emailNotFound);
         }
 
-        // Generate a new 4-digit OTP code & 10 minutes expiry
+        assertOtpResendAllowed(user, lang);
+
+        // Generate a new 4-digit OTP code & 5 minutes expiry
         const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
         user.resetOtp = resetOtp;
-        user.resetOtpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+        user.resetOtpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+        user.otpLastSentAt = new Date();
 
         // Clear any previous reset session
         user.resetToken = undefined;
@@ -328,22 +351,25 @@ export class AuthService {
             throw new NotFoundException(msg.emailNotFound);
         }
 
+        assertNotOtpBlocked(user, lang);
+
         if (!user.resetOtp || user.resetOtp !== otp) {
-            throw new BadRequestException(msg.invalidOtp);
+            await recordFailedOtpAttempt(user, lang);
         }
 
         if (user.resetOtpExpiresAt && user.resetOtpExpiresAt < new Date()) {
             throw new BadRequestException(msg.otpExpired);
         }
 
-        // Generate a 15-minute reset session token
+        // Generate a 5-minute reset session token
         const resetToken = randomBytes(32).toString('hex');
         user.resetToken = resetToken;
-        user.resetTokenExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+        user.resetTokenExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
 
         // Clear OTP once verified
         user.resetOtp = undefined;
         user.resetOtpExpiresAt = undefined;
+        resetOtpAttempts(user);
         await user.save();
 
         return {
@@ -387,7 +413,7 @@ export class AuthService {
         };
     }
 
-    // --- AUTHENTICATION ---
+    // --- AUTHENTICATION (STEP 1: CREDENTIALS & 2FA OTP) ---
 
     async login(loginData: LoginDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
@@ -411,6 +437,56 @@ export class AuthService {
             throw new UnauthorizedException(msg.accountNotVerified);
         }
 
+        assertNotOtpBlocked(user, lang);
+
+        // Generate 4-digit 2FA OTP & 5 minutes expiry
+        const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        user.otp = otp;
+        user.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+        user.otpLastSentAt = new Date();
+        await user.save();
+
+        // Send OTP via email (Disabled temporarily)
+        // await this.mailService.sendOtpEmail(email, otp, lang);
+
+        return {
+            message: msg.adminLoginOtpSent,
+            requiresOtp: true,
+            email: user.email,
+        };
+    }
+
+    // --- USER 2FA LOGIN VERIFICATION (STEP 2: VERIFY OTP & ISSUE TOKEN) ---
+
+    async verifyLoginOtp(verifyOtpData: VerifyOtpDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
+        const msg = getMessages(lang);
+        const { email, otp } = verifyOtpData;
+
+        const user = await this.UserModel.findOne({ email });
+        if (!user) {
+            throw new NotFoundException(msg.accountNotFound);
+        }
+
+        if (!user.isVerified) {
+            throw new UnauthorizedException(msg.accountNotVerified);
+        }
+
+        assertNotOtpBlocked(user, lang);
+
+        if (!user.otp || user.otp !== otp) {
+            await recordFailedOtpAttempt(user, lang);
+        }
+
+        if (user.otpExpiresAt && user.otpExpiresAt < new Date()) {
+            throw new BadRequestException(msg.otpExpired);
+        }
+
+        // Clear 2FA OTP & reset failed attempts after successful login
+        user.otp = undefined;
+        user.otpExpiresAt = undefined;
+        resetOtpAttempts(user);
+        await user.save();
+
         const token = await this.generateUserToken(user._id, user.role, (user as any).tokenVersion ?? 0);
 
         return {
@@ -422,6 +498,37 @@ export class AuthService {
                 avatar: user.avatar,
                 isVerified: user.isVerified,
             },
+        };
+    }
+
+    // --- RESEND USER 2FA LOGIN OTP ---
+
+    async resendLoginOtp(resendOtpData: ResendOtpDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
+        const msg = getMessages(lang);
+        const { email } = resendOtpData;
+
+        const user = await this.UserModel.findOne({ email });
+        if (!user) {
+            throw new NotFoundException(msg.accountNotFound);
+        }
+
+        if (!user.isVerified) {
+            throw new UnauthorizedException(msg.accountNotVerified);
+        }
+
+        assertOtpResendAllowed(user, lang);
+
+        const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        user.otp = otp;
+        user.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+        user.otpLastSentAt = new Date();
+        await user.save();
+
+        // Send OTP via email (Disabled temporarily)
+        // await this.mailService.sendOtpEmail(email, otp, lang);
+
+        return {
+            message: msg.otpResentSuccess,
         };
     }
 
@@ -439,7 +546,7 @@ export class AuthService {
     async generateUserToken(userId: any, role: UserRole = UserRole.USER, tokenVersion = 0) {
         const accessToken = role === UserRole.USER
             ? this.jwtService.sign({ userId, role, tokenVersion }, { expiresIn: '180d' })
-            : this.jwtService.sign({ userId, role }, { expiresIn: '30m' });
+            : this.jwtService.sign({ userId, role }, { expiresIn: '1d' });
 
         return {
             accessToken,

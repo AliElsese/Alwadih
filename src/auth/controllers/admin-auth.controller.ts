@@ -25,14 +25,14 @@ export class AdminAuthController {
     @Post('login')
     @ApiOperation({
         summary: 'Admin login (Step 1: Credentials & 2FA OTP)',
-        description: 'Validates admin email/password and stores a 4-digit 2FA OTP. Proceed to `POST /auth/admin/verify-otp` to obtain the 30-minute admin JWT.',
+        description: 'Validates admin email/password and stores a 4-digit 2FA OTP valid for 5 minutes. Proceed to `POST /auth/admin/verify-otp` to obtain the 1-day admin JWT.',
     })
     @ApiResponse({
         status: 201,
         description: 'Admin credentials verified; 2FA OTP required.',
         schema: {
             example: {
-                message: 'Admin login OTP has been sent to your email.',
+                message: 'A verification code has been sent to your email to complete login.',
                 requiresOtp: true,
                 email: 'info.alwadih@gmail.com',
             },
@@ -40,6 +40,7 @@ export class AdminAuthController {
     })
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
     @ApiErrorResponse(401, 'Invalid credentials, non-admin account, or unverified account.', 'Invalid email or password.', 'Unauthorized')
+    @ApiErrorResponse(429, 'Admin account temporarily blocked from OTP verification (1 hour).', 'Too many failed OTP attempts. Please try again in 60 minute(s).', 'Too Many Requests')
     async login(
         @Body() loginData: LoginDto,
         @Language() lang: AppLanguage,
@@ -50,7 +51,7 @@ export class AdminAuthController {
     @Post('verify-otp')
     @ApiOperation({
         summary: 'Verify Admin 2FA OTP (Step 2: Issue Admin JWT)',
-        description: 'Verifies the 4-digit 2FA OTP and returns a 30-minute Admin JWT Bearer token.',
+        description: 'Verifies the 4-digit 2FA OTP (valid 5 minutes, max 5 failed attempts before 1-hour block) and returns a 1-day Admin JWT Bearer token.',
     })
     @ApiResponse({
         status: 201,
@@ -71,6 +72,7 @@ export class AdminAuthController {
     })
     @ApiErrorResponse(400, 'Invalid or expired OTP.', 'Invalid verification code.', 'Bad Request')
     @ApiErrorResponse(404, 'Admin account not found.', 'No account found with this email.', 'Not Found')
+    @ApiErrorResponse(429, 'Too many failed OTP attempts (blocked for 1 hour).', 'Too many failed verification attempts. Your account is temporarily blocked from OTP verification for 1 hour.', 'Too Many Requests')
     async verifyOtp(
         @Body() verifyOtpData: VerifyOtpDto,
         @Language() lang: AppLanguage,
@@ -81,7 +83,7 @@ export class AdminAuthController {
     @Post('resend-otp')
     @ApiOperation({
         summary: 'Resend Admin 2FA login OTP',
-        description: 'Regenerates a fresh 4-digit 2FA login OTP with a 10-minute expiry for the admin account.',
+        description: 'Regenerates a fresh 4-digit 2FA login OTP with a 5-minute expiry for the admin account. Enforces a 2-minute cooldown between resends.',
     })
     @ApiResponse({
         status: 201,
@@ -94,6 +96,7 @@ export class AdminAuthController {
     })
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
     @ApiErrorResponse(404, 'Admin account not found.', 'No account found with this email.', 'Not Found')
+    @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
     async resendOtp(
         @Body() resendOtpData: ResendOtpDto,
         @Language() lang: AppLanguage,
@@ -140,6 +143,7 @@ export class AdminAuthController {
     })
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
     @ApiErrorResponse(404, 'Admin email not found.', 'Email address not found.', 'Not Found')
+    @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
     async resendResetOtp(
         @Body() resendResetOtpData: ResendOtpDto,
         @Language() lang: AppLanguage,
@@ -164,6 +168,7 @@ export class AdminAuthController {
     })
     @ApiErrorResponse(400, 'Invalid or expired OTP.', 'Invalid verification code.', 'Bad Request')
     @ApiErrorResponse(404, 'Admin email not found.', 'Email address not found.', 'Not Found')
+    @ApiErrorResponse(429, 'Too many failed OTP attempts (blocked for 1 hour).', 'Too many failed verification attempts. Your account is temporarily blocked from OTP verification for 1 hour.', 'Too Many Requests')
     async verifyResetOtp(
         @Body() verifyResetOtpData: VerifyResetOtpDto,
         @Language() lang: AppLanguage,

@@ -52,6 +52,16 @@ export class User extends Document {
 
     @Prop({ default: 0 })
     tokenVersion: number;
+
+    // OTP rate limiting & brute-force protection
+    @Prop({ default: 0 })
+    otpFailedAttempts: number;
+
+    @Prop()
+    otpBlockedUntil?: Date;
+
+    @Prop()
+    otpLastSentAt?: Date;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

@@ -64,6 +64,7 @@ export class AuthController {
     })
     @ApiErrorResponse(400, 'Invalid/expired OTP or validation failed.', 'Invalid verification code.', 'Bad Request')
     @ApiErrorResponse(404, 'Account not found.', 'No account found with this email.', 'Not Found')
+    @ApiErrorResponse(429, 'Too many failed OTP attempts (blocked for 1 hour).', 'Too many failed verification attempts. Your account is temporarily blocked from OTP verification for 1 hour.', 'Too Many Requests')
     async verifyOtp(
         @Body() verifyOtpData: VerifyOtpDto,
         @Language() lang: AppLanguage,
@@ -75,7 +76,7 @@ export class AuthController {
     @Post('resend-otp')
     @ApiOperation({
         summary: 'Resend account verification OTP',
-        description: 'Generates a fresh 4-digit verification OTP with a 10-minute expiry for an unverified user account.',
+        description: 'Generates a fresh 4-digit verification OTP with a 5-minute expiry for an unverified user account. Enforces a 2-minute cooldown between resends.',
     })
     @ApiResponse({
         status: 201,
@@ -88,6 +89,7 @@ export class AuthController {
     })
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
     @ApiErrorResponse(404, 'Account not found.', 'No account found with this email.', 'Not Found')
+    @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
     async resendOtp(
         @Body() resendOtpData: ResendOtpDto,
         @Language() lang: AppLanguage,
@@ -155,7 +157,7 @@ export class AuthController {
     @Post('resend-reset-otp')
     @ApiOperation({
         summary: 'Resend password reset OTP',
-        description: 'Regenerates a fresh 4-digit password reset OTP with a 10-minute expiry.',
+        description: 'Regenerates a fresh 4-digit password reset OTP with a 5-minute expiry. Enforces a 2-minute cooldown between resends.',
     })
     @ApiResponse({
         status: 201,
@@ -168,6 +170,7 @@ export class AuthController {
     })
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
     @ApiErrorResponse(404, 'Email not found.', 'Email address not found.', 'Not Found')
+    @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
     async resendResetOtp(
         @Body() resendResetOtpData: ResendOtpDto,
         @Language() lang: AppLanguage,
@@ -193,6 +196,7 @@ export class AuthController {
     })
     @ApiErrorResponse(400, 'Invalid or expired reset OTP.', 'Invalid verification code.', 'Bad Request')
     @ApiErrorResponse(404, 'Email not found.', 'Email address not found.', 'Not Found')
+    @ApiErrorResponse(429, 'Too many failed OTP attempts (blocked for 1 hour).', 'Too many failed verification attempts. Your account is temporarily blocked from OTP verification for 1 hour.', 'Too Many Requests')
     async verifyResetOtp(
         @Body() verifyResetOtpData: VerifyResetOtpDto,
         @Language() lang: AppLanguage,
@@ -227,12 +231,39 @@ export class AuthController {
     @Public()
     @Post('login')
     @ApiOperation({
-        summary: 'Login user account',
-        description: 'Authenticates a verified user using email and password and issues a long-lived JWT token (180 days).',
+        summary: 'User login (Step 1: Credentials & 2FA OTP)',
+        description: 'Authenticates a verified user using email and password and generates a 4-digit 2FA OTP valid for 5 minutes. Proceed to `POST /auth/verify-login-otp` to obtain the 180-day user JWT.',
     })
     @ApiResponse({
         status: 201,
-        description: 'Login successful.',
+        description: 'User credentials verified; 2FA OTP required.',
+        schema: {
+            example: {
+                message: 'A verification code has been sent to your email to complete login.',
+                requiresOtp: true,
+                email: 'user@example.com',
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Please provide a valid email address.'])
+    @ApiErrorResponse(401, 'Invalid credentials, Google-only account, or unverified account.', 'Invalid email or password.', 'Unauthorized')
+    @ApiErrorResponse(429, 'Account temporarily blocked from OTP verification (1 hour).', 'Too many failed OTP attempts. Please try again in 60 minute(s).', 'Too Many Requests')
+    async login(
+        @Body() loginData: LoginDto,
+        @Language() lang: AppLanguage,
+    ) {
+        return this.authService.login(loginData, lang);
+    }
+
+    @Public()
+    @Post('verify-login-otp')
+    @ApiOperation({
+        summary: 'Verify User 2FA login OTP (Step 2: Issue User JWT)',
+        description: 'Verifies the 4-digit login OTP (valid 5 minutes, max 5 failed attempts before 1-hour block) and issues a long-lived JWT token (180 days).',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Login 2FA OTP verified; returns access token and user profile.',
         schema: {
             example: {
                 message: 'Login successful.',
@@ -246,13 +277,41 @@ export class AuthController {
             },
         },
     })
-    @ApiValidationErrorResponse(['Please provide a valid email address.'])
-    @ApiErrorResponse(401, 'Invalid credentials, Google-only account, or unverified account.', 'Invalid email or password.', 'Unauthorized')
-    async login(
-        @Body() loginData: LoginDto,
+    @ApiErrorResponse(400, 'Invalid or expired OTP.', 'Invalid verification code.', 'Bad Request')
+    @ApiErrorResponse(401, 'Account not verified.', 'Account is not verified. Please verify your email before logging in.', 'Unauthorized')
+    @ApiErrorResponse(404, 'Account not found.', 'Account not found with the provided email.', 'Not Found')
+    @ApiErrorResponse(429, 'Too many failed OTP attempts (blocked for 1 hour).', 'Too many failed verification attempts. Your account is temporarily blocked from OTP verification for 1 hour.', 'Too Many Requests')
+    async verifyLoginOtp(
+        @Body() verifyOtpData: VerifyOtpDto,
         @Language() lang: AppLanguage,
     ) {
-        return this.authService.login(loginData, lang);
+        return this.authService.verifyLoginOtp(verifyOtpData, lang);
+    }
+
+    @Public()
+    @Post('resend-login-otp')
+    @ApiOperation({
+        summary: 'Resend User 2FA login OTP',
+        description: 'Regenerates a fresh 4-digit login OTP valid for 5 minutes. Enforces a 2-minute cooldown between resend requests.',
+    })
+    @ApiResponse({
+        status: 201,
+        description: 'Login OTP resent successfully.',
+        schema: {
+            example: {
+                message: 'A new verification code has been sent to your email.',
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['Please provide a valid email address.'])
+    @ApiErrorResponse(401, 'Account not verified.', 'Account is not verified. Please verify your email before logging in.', 'Unauthorized')
+    @ApiErrorResponse(404, 'Account not found.', 'Account not found with the provided email.', 'Not Found')
+    @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
+    async resendLoginOtp(
+        @Body() resendOtpData: ResendOtpDto,
+        @Language() lang: AppLanguage,
+    ) {
+        return this.authService.resendLoginOtp(resendOtpData, lang);
     }
 
     @Post('logout')

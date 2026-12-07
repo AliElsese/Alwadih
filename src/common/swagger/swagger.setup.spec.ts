@@ -121,6 +121,8 @@ describe('Swagger Documentation Setup', () => {
         const paths = Object.keys(res.body.paths || {});
         expect(paths).toContain('/auth/signup');
         expect(paths).toContain('/auth/login');
+        expect(paths).toContain('/auth/verify-login-otp');
+        expect(paths).toContain('/auth/resend-login-otp');
         expect(paths).toContain('/auth/logout');
         expect(paths).toContain('/auth/admin/login');
         expect(paths).toContain('/parts');

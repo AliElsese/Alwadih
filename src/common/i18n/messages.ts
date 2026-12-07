@@ -9,6 +9,8 @@ export const messages = {
     accountAlreadyVerified: 'Account is already verified.',
     invalidOtp: 'Invalid verification code.',
     otpExpired: 'Verification code has expired. Please request a new one.',
+    otpBlocked: 'Too many failed verification attempts. Your account is temporarily blocked from OTP verification for 1 hour.',
+    otpResendCooldown: 'Please wait 2 minutes before requesting a new verification code.',
     accountVerifiedSuccess: 'Account verified successfully.',
     otpResentSuccess: 'A new verification code has been sent to your email.',
 
@@ -159,6 +161,8 @@ export const messages = {
     accountAlreadyVerified: 'هذا الحساب مفعل بالفعل.',
     invalidOtp: 'رمز التحقق غير صحيح.',
     otpExpired: 'انتهت صلاحية رمز التحقق. يرجى طلب رمز جديد.',
+    otpBlocked: 'تم تجاوز الحد الأقصى لمحاولات التحقق الفاشلة. تم حظر التحقق مؤقتاً لمدة ساعة واحدة.',
+    otpResendCooldown: 'يرجى الانتظار دقيقتين قبل طلب إرسال رمز تحقق جديد.',
     accountVerifiedSuccess: 'تم تفعيل الحساب بنجاح.',
     otpResentSuccess: 'تم إرسال رمز تحقق جديد إلى بريدك الإلكتروني.',
 
