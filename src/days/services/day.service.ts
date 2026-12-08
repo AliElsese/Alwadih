@@ -15,6 +15,11 @@ import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
+import {
+    DAY_PATTERN_LAYOUTS,
+    DayPattern,
+    getAllowedLayoutsForPattern,
+} from '../enums/day-pattern.enum.js';
 
 const LESSON_POPULATE_FIELDS = 'nameAr nameEn days unitId';
 
@@ -40,9 +45,11 @@ export class DayService {
         const hintEn = createDayDto.hintEn.trim();
         const headerTextAr = createDayDto.headerTextAr.trim();
         const headerTextEn = createDayDto.headerTextEn.trim();
-        const purpose = createDayDto.purpose.trim();
-        const { expectedTime, lessonId, order } = createDayDto;
+        const purposeAr = createDayDto.purposeAr.trim();
+        const purposeEn = createDayDto.purposeEn.trim();
+        const { fromPage, toPage, pattern, expectedTime, lessonId, order } = createDayDto;
 
+        this.validatePageRange(fromPage, toPage, msg);
         await this.ensureLessonExists(lessonId, msg);
         await this.ensureUniqueNamesInLesson(msg, lessonId, nameAr, nameEn);
         await ensureUniqueOrder(this.DayModel, order, msg.dayOrderAlreadyExists, { lessonId });
@@ -54,7 +61,11 @@ export class DayService {
             hintEn,
             headerTextAr,
             headerTextEn,
-            purpose,
+            purposeAr,
+            purposeEn,
+            fromPage,
+            toPage,
+            pattern,
             expectedTime,
             lessonId,
             order,
@@ -66,6 +77,23 @@ export class DayService {
         return {
             message: msg.dayCreatedSuccess,
             day: this.formatDay(createdDay),
+        };
+    }
+
+    /**
+     * Returns all Part 1 day patterns and the step layouts allowed for each pattern.
+     */
+    getDayPatterns(lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
+        const msg = getMessages(lang);
+        const patterns = Object.values(DayPattern).map((pattern) => ({
+            pattern,
+            allowedLayouts: DAY_PATTERN_LAYOUTS[pattern],
+        }));
+
+        return {
+            message: msg.dayPatternsRetrievedSuccess,
+            count: patterns.length,
+            patterns,
         };
     }
 
@@ -143,7 +171,11 @@ export class DayService {
             hintEn: string;
             headerTextAr: string;
             headerTextEn: string;
-            purpose: string;
+            purposeAr: string;
+            purposeEn: string;
+            fromPage: number;
+            toPage: number;
+            pattern: DayPattern;
             expectedTime: number;
             lessonId: string;
             order: number;
@@ -167,14 +199,34 @@ export class DayService {
         if (updateDayDto.headerTextEn !== undefined) {
             updateData.headerTextEn = updateDayDto.headerTextEn.trim();
         }
-        if (updateDayDto.purpose !== undefined) {
-            updateData.purpose = updateDayDto.purpose.trim();
+        if (updateDayDto.purposeAr !== undefined) {
+            updateData.purposeAr = updateDayDto.purposeAr.trim();
+        }
+        if (updateDayDto.purposeEn !== undefined) {
+            updateData.purposeEn = updateDayDto.purposeEn.trim();
+        }
+        if (updateDayDto.fromPage !== undefined) {
+            updateData.fromPage = updateDayDto.fromPage;
+        }
+        if (updateDayDto.toPage !== undefined) {
+            updateData.toPage = updateDayDto.toPage;
+        }
+        if (updateDayDto.pattern !== undefined) {
+            updateData.pattern = updateDayDto.pattern;
         }
         if (updateDayDto.expectedTime !== undefined) {
             updateData.expectedTime = updateDayDto.expectedTime;
         }
         if (updateDayDto.order !== undefined) {
             updateData.order = updateDayDto.order;
+        }
+
+        if (updateData.fromPage !== undefined || updateData.toPage !== undefined) {
+            const effectiveFromPage = updateData.fromPage ?? existingDay.fromPage;
+            const effectiveToPage = updateData.toPage ?? existingDay.toPage;
+            if (effectiveFromPage !== undefined && effectiveToPage !== undefined) {
+                this.validatePageRange(effectiveFromPage, effectiveToPage, msg);
+            }
         }
 
         const targetLessonId = updateDayDto.lessonId ?? existingDay.lessonId.toString();
@@ -262,6 +314,19 @@ export class DayService {
             day: this.formatDay(day),
             deletedCounts,
         };
+    }
+
+    /**
+     * Ensures toPage is greater than or equal to fromPage.
+     */
+    private validatePageRange(
+        fromPage: number,
+        toPage: number,
+        msg: ReturnType<typeof getMessages>,
+    ) {
+        if (toPage < fromPage) {
+            throw new BadRequestException(msg.invalidDayPageRange);
+        }
     }
 
     /**
@@ -357,7 +422,12 @@ export class DayService {
             hintEn: day.hintEn,
             headerTextAr: day.headerTextAr,
             headerTextEn: day.headerTextEn,
-            purpose: day.purpose,
+            purposeAr: day.purposeAr,
+            purposeEn: day.purposeEn,
+            fromPage: day.fromPage,
+            toPage: day.toPage,
+            pattern: day.pattern,
+            allowedLayouts: getAllowedLayoutsForPattern(day.pattern),
             expectedTime: day.expectedTime,
             lessonId: isPopulated ? lessonDoc._id!.toString() : day.lessonId.toString(),
             order: day.order ?? 1,

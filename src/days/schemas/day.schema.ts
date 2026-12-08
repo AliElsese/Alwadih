@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, SchemaTypes, Types } from 'mongoose';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
+import { DayPattern } from '../enums/day-pattern.enum.js';
 
 @Schema({ timestamps: true })
 export class Day extends Document {
@@ -23,7 +24,24 @@ export class Day extends Document {
     headerTextEn: string;
 
     @Prop({ required: true, trim: true })
-    purpose: string;
+    purposeAr: string;
+
+    @Prop({ required: true, trim: true })
+    purposeEn: string;
+
+    @Prop({ type: Number, required: true, min: 1 })
+    fromPage: number;
+
+    @Prop({ type: Number, required: true, min: 1 })
+    toPage: number;
+
+    @Prop({
+        type: String,
+        enum: Object.values(DayPattern),
+        required: true,
+        index: true,
+    })
+    pattern: DayPattern;
 
     @Prop({ type: Number, required: true, min: 1 })
     expectedTime: number;

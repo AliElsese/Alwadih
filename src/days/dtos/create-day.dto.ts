@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsMongoId, IsNotEmpty, IsString, Min } from 'class-validator';
+import { IsEnum, IsInt, IsMongoId, IsNotEmpty, IsString, Min } from 'class-validator';
+import { DayPattern } from '../enums/day-pattern.enum.js';
 
 export class CreateDayDto {
     @ApiProperty({ description: 'Arabic day name.', example: 'اليوم الأول' })
@@ -32,10 +33,34 @@ export class CreateDayDto {
     @IsNotEmpty({ message: 'English header text is required.' })
     headerTextEn: string;
 
-    @ApiProperty({ description: 'Learning objective/purpose of the day.', example: 'Master pronunciation of throat letters' })
-    @IsString({ message: 'Purpose must be a valid string.' })
-    @IsNotEmpty({ message: 'Purpose is required.' })
-    purpose: string;
+    @ApiProperty({ description: 'Arabic learning objective/purpose of the day.', example: 'إتقان نطق حروف الحلق' })
+    @IsString({ message: 'Arabic purpose must be a valid string.' })
+    @IsNotEmpty({ message: 'Arabic purpose is required.' })
+    purposeAr: string;
+
+    @ApiProperty({ description: 'English learning objective/purpose of the day.', example: 'Master pronunciation of throat letters' })
+    @IsString({ message: 'English purpose must be a valid string.' })
+    @IsNotEmpty({ message: 'English purpose is required.' })
+    purposeEn: string;
+
+    @ApiProperty({ description: 'Starting page number of the day (minimum 1).', example: 1, minimum: 1 })
+    @IsInt({ message: 'fromPage must be an integer.' })
+    @Min(1, { message: 'fromPage must be at least 1.' })
+    fromPage: number;
+
+    @ApiProperty({ description: 'Ending page number of the day (must be >= fromPage).', example: 3, minimum: 1 })
+    @IsInt({ message: 'toPage must be an integer.' })
+    @Min(1, { message: 'toPage must be at least 1.' })
+    toPage: number;
+
+    @ApiProperty({
+        description: 'Day pattern determining which step layouts are allowed for this day.',
+        enum: DayPattern,
+        example: DayPattern.PATTERN_1,
+    })
+    @IsEnum(DayPattern, { message: 'Pattern must be a valid DayPattern (PATTERN_1 through PATTERN_8).' })
+    @IsNotEmpty({ message: 'Day pattern is required.' })
+    pattern: DayPattern;
 
     @ApiProperty({ description: 'Expected completion duration in minutes.', example: 15, minimum: 1 })
     @IsInt({ message: 'Expected time in minutes must be an integer.' })

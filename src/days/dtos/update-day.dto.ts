@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import { IsEnum, IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import { DayPattern } from '../enums/day-pattern.enum.js';
 
 export class UpdateDayDto {
     @ApiPropertyOptional({ description: 'Updated Arabic day name.', example: 'اليوم الأول - معدل' })
@@ -38,11 +39,38 @@ export class UpdateDayDto {
     @IsNotEmpty({ message: 'English header text cannot be empty.' })
     headerTextEn?: string;
 
-    @ApiPropertyOptional({ description: 'Updated day learning purpose.', example: 'Updated purpose' })
+    @ApiPropertyOptional({ description: 'Updated Arabic day learning purpose.', example: 'هدف محدث' })
     @IsOptional()
-    @IsString({ message: 'Purpose must be a valid string.' })
-    @IsNotEmpty({ message: 'Purpose cannot be empty.' })
-    purpose?: string;
+    @IsString({ message: 'Arabic purpose must be a valid string.' })
+    @IsNotEmpty({ message: 'Arabic purpose cannot be empty.' })
+    purposeAr?: string;
+
+    @ApiPropertyOptional({ description: 'Updated English day learning purpose.', example: 'Updated purpose' })
+    @IsOptional()
+    @IsString({ message: 'English purpose must be a valid string.' })
+    @IsNotEmpty({ message: 'English purpose cannot be empty.' })
+    purposeEn?: string;
+
+    @ApiPropertyOptional({ description: 'Updated starting page number (minimum 1).', example: 2, minimum: 1 })
+    @IsOptional()
+    @IsInt({ message: 'fromPage must be an integer.' })
+    @Min(1, { message: 'fromPage must be at least 1.' })
+    fromPage?: number;
+
+    @ApiPropertyOptional({ description: 'Updated ending page number (must be >= fromPage).', example: 4, minimum: 1 })
+    @IsOptional()
+    @IsInt({ message: 'toPage must be an integer.' })
+    @Min(1, { message: 'toPage must be at least 1.' })
+    toPage?: number;
+
+    @ApiPropertyOptional({
+        description: 'Updated day pattern determining which step layouts are allowed.',
+        enum: DayPattern,
+        example: DayPattern.PATTERN_1,
+    })
+    @IsOptional()
+    @IsEnum(DayPattern, { message: 'Pattern must be a valid DayPattern (PATTERN_1 through PATTERN_8).' })
+    pattern?: DayPattern;
 
     @ApiPropertyOptional({ description: 'Updated expected duration in minutes.', example: 20, minimum: 1 })
     @IsOptional()

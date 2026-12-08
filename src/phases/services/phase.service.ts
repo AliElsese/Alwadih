@@ -17,7 +17,7 @@ import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
-const DAY_POPULATE_FIELDS = 'nameAr nameEn headerTextAr headerTextEn purpose expectedTime lessonId';
+const DAY_POPULATE_FIELDS = 'nameAr nameEn headerTextAr headerTextEn purposeAr purposeEn fromPage toPage pattern expectedTime lessonId';
 
 @Injectable()
 export class PhaseService {
@@ -276,7 +276,11 @@ export class PhaseService {
             nameEn?: string;
             headerTextAr?: string;
             headerTextEn?: string;
-            purpose?: string;
+            purposeAr?: string;
+            purposeEn?: string;
+            fromPage?: number;
+            toPage?: number;
+            pattern?: string;
             expectedTime?: number;
             lessonId?: { toString(): string };
         };
@@ -296,7 +300,11 @@ export class PhaseService {
                     nameEn: dayDoc.nameEn,
                     headerTextAr: dayDoc.headerTextAr,
                     headerTextEn: dayDoc.headerTextEn,
-                    purpose: dayDoc.purpose,
+                    purposeAr: dayDoc.purposeAr,
+                    purposeEn: dayDoc.purposeEn,
+                    fromPage: dayDoc.fromPage,
+                    toPage: dayDoc.toPage,
+                    pattern: dayDoc.pattern,
                     expectedTime: dayDoc.expectedTime,
                     lessonId: dayDoc.lessonId?.toString(),
                 },

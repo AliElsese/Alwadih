@@ -109,6 +109,8 @@ export const messages = {
     dayAlreadyExists: 'A day with this Arabic or English name already exists in this lesson.',
     dayOrderAlreadyExists: 'A day with this order already exists in this lesson.',
     invalidDayId: 'Invalid day identifier.',
+    invalidDayPageRange: 'End page (toPage) must be greater than or equal to start page (fromPage).',
+    dayPatternsRetrievedSuccess: 'Day patterns retrieved successfully.',
 
     // Phases
     phaseCreatedSuccess: 'Phase created successfully.',
@@ -131,6 +133,7 @@ export const messages = {
     stepOrderAlreadyExists: 'A step with this order already exists in this phase.',
     invalidStepId: 'Invalid step identifier.',
     invalidStepData: 'Invalid step data for the given layout type.',
+    layoutNotAllowedForDayPattern: 'This step layout is not allowed for the selected day pattern.',
 
     // Journey
     journeyRetrievedSuccess: 'Learning journey retrieved successfully.',
@@ -263,6 +266,8 @@ export const messages = {
     dayAlreadyExists: 'يوجد يوم مسجل بالفعل بهذا الاسم العربي أو الإنجليزي في هذا الدرس.',
     dayOrderAlreadyExists: 'يوجد يوم مسجل بالفعل بهذا الترتيب في هذا الدرس.',
     invalidDayId: 'معرف اليوم غير صالح.',
+    invalidDayPageRange: 'رقم صفحة النهاية (toPage) يجب أن يكون أكبر من أو يساوي رقم صفحة البداية (fromPage).',
+    dayPatternsRetrievedSuccess: 'تم استرجاع أنماط الأيام بنجاح.',
 
     // Phases
     phaseCreatedSuccess: 'تم إضافة المرحلة بنجاح.',
@@ -285,6 +290,7 @@ export const messages = {
     stepOrderAlreadyExists: 'توجد خطوة مسجلة بالفعل بهذا الترتيب في هذه المرحلة.',
     invalidStepId: 'معرف الخطوة غير صالح.',
     invalidStepData: 'بيانات الخطوة غير صالحة للنوع المحدد.',
+    layoutNotAllowedForDayPattern: 'هذا الـ layout غير مسموح به لـ pattern هذا اليوم.',
 
     // Journey
     journeyRetrievedSuccess: 'تم استرجاع الرحلة التعليمية بنجاح.',

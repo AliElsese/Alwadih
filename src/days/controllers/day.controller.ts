@@ -25,7 +25,10 @@ export class DayController {
     constructor(private readonly dayService: DayService) { }
 
     @Post()
-    @ApiOperation({ summary: 'Create a new day', description: 'Creates a study day linked to an existing Lesson.' })
+    @ApiOperation({
+        summary: 'Create a new day',
+        description: 'Creates a study day linked to an existing Lesson with bilingual purpose (`purposeAr`/`purposeEn`), page range (`fromPage`/`toPage`), and a `pattern` (`PATTERN_1`–`PATTERN_8`) that determines allowed step layouts.',
+    })
     @ApiResponse({
         status: 201,
         description: 'Day created successfully.',
@@ -40,7 +43,12 @@ export class DayController {
                     hintEn: 'Learn throat letters',
                     headerTextAr: 'أهلاً بك في اليوم الأول',
                     headerTextEn: 'Welcome to Day 1',
-                    purpose: 'Master pronunciation of throat letters',
+                    purposeAr: 'إتقان نطق حروف الحلق',
+                    purposeEn: 'Master pronunciation of throat letters',
+                    fromPage: 1,
+                    toPage: 3,
+                    pattern: 'PATTERN_1',
+                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
                     expectedTime: 15,
                     lessonId: '674123abc456def789012347',
                     order: 1,
@@ -48,7 +56,7 @@ export class DayController {
             },
         },
     })
-    @ApiValidationErrorResponse(['Expected time in minutes must be at least 1.'])
+    @ApiValidationErrorResponse(['End page (toPage) must be greater than or equal to start page (fromPage).'])
     @ApiErrorResponse(404, 'Parent lesson not found.', 'Lesson not found.', 'Not Found')
     @ApiErrorResponse(409, 'Day name or order already exists in this lesson.', 'Day already exists.', 'Conflict')
     async createDay(
@@ -58,8 +66,34 @@ export class DayController {
         return this.dayService.createDay(createDayDto, lang);
     }
 
+    @Get('patterns')
+    @ApiOperation({
+        summary: 'Get all day patterns and their allowed layouts',
+        description: 'Returns all 8 Part 1 day patterns (`PATTERN_1` through `PATTERN_8`) along with the `allowedLayouts` mapped to each pattern.',
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Day patterns retrieved successfully.',
+        schema: {
+            example: {
+                message: 'Day patterns retrieved successfully.',
+                count: 8,
+                patterns: [
+                    {
+                        pattern: 'PATTERN_1',
+                        allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
+                    },
+                    { pattern: 'PATTERN_2', allowedLayouts: [] },
+                ],
+            },
+        },
+    })
+    getDayPatterns(@Language() lang: AppLanguage) {
+        return this.dayService.getDayPatterns(lang);
+    }
+
     @Get()
-    @ApiOperation({ summary: 'Get all days', description: 'Retrieves all days ordered chronologically, optionally filtered by `lessonId`.' })
+    @ApiOperation({ summary: 'Get all days', description: 'Retrieves all days sorted by `order`, optionally filtered by `lessonId`.' })
     @ApiResponse({
         status: 200,
         description: 'Days retrieved successfully.',
@@ -76,7 +110,12 @@ export class DayController {
                         hintEn: 'Learn throat letters',
                         headerTextAr: 'أهلاً بك في اليوم الأول',
                         headerTextEn: 'Welcome to Day 1',
-                        purpose: 'Master pronunciation of throat letters',
+                        purposeAr: 'إتقان نطق حروف الحلق',
+                        purposeEn: 'Master pronunciation of throat letters',
+                        fromPage: 1,
+                        toPage: 3,
+                        pattern: 'PATTERN_1',
+                        allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
                         expectedTime: 15,
                         lessonId: '674123abc456def789012347',
                         order: 1,
@@ -111,7 +150,12 @@ export class DayController {
                     hintEn: 'Learn throat letters',
                     headerTextAr: 'أهلاً بك في اليوم الأول',
                     headerTextEn: 'Welcome to Day 1',
-                    purpose: 'Master pronunciation of throat letters',
+                    purposeAr: 'إتقان نطق حروف الحلق',
+                    purposeEn: 'Master pronunciation of throat letters',
+                    fromPage: 1,
+                    toPage: 3,
+                    pattern: 'PATTERN_1',
+                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
                     expectedTime: 15,
                     lessonId: '674123abc456def789012347',
                     order: 1,
@@ -141,6 +185,12 @@ export class DayController {
                     id: '674123abc456def789012348',
                     nameAr: 'اليوم الأول - معدل',
                     nameEn: 'Day 1 - Updated',
+                    purposeAr: 'هدف محدث',
+                    purposeEn: 'Updated purpose',
+                    fromPage: 2,
+                    toPage: 4,
+                    pattern: 'PATTERN_1',
+                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
                     expectedTime: 20,
                     lessonId: '674123abc456def789012347',
                     order: 2,
@@ -175,6 +225,12 @@ export class DayController {
                     id: '674123abc456def789012348',
                     nameAr: 'اليوم الأول',
                     nameEn: 'Day 1',
+                    purposeAr: 'إتقان نطق حروف الحلق',
+                    purposeEn: 'Master pronunciation of throat letters',
+                    fromPage: 1,
+                    toPage: 3,
+                    pattern: 'PATTERN_1',
+                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
                     lessonId: '674123abc456def789012347',
                     order: 1,
                 },

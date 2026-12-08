@@ -7,6 +7,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
 import { Step } from '../schemas/step.schema.js';
 import { Phase } from '../../phases/schemas/phase.schema.js';
+import { Day } from '../../days/schemas/day.schema.js';
+import { getAllowedLayoutsForPattern } from '../../days/enums/day-pattern.enum.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 import { validateStepLayoutData } from '../layouts/step-layout.validator.js';
 import { CreateStepDto } from '../dtos/create-step.dto.js';
@@ -24,6 +26,7 @@ export class StepService {
     constructor(
         @InjectModel(Step.name) private StepModel: Model<Step>,
         @InjectModel(Phase.name) private PhaseModel: Model<Phase>,
+        @InjectModel(Day.name) private DayModel: Model<Day>,
         private readonly curriculumCleanupService: CurriculumCleanupService,
     ) { }
 
@@ -40,7 +43,8 @@ export class StepService {
         const type = createStepDto.type.trim();
         const { layoutType, data, phaseId, order } = createStepDto;
 
-        await this.ensurePhaseExists(phaseId, msg);
+        const phase = await this.ensurePhaseExists(phaseId, msg);
+        await this.ensureLayoutAllowedForDay(phase.dayId.toString(), layoutType, msg);
         await ensureUniqueOrder(this.StepModel, order, msg.stepOrderAlreadyExists, { phaseId });
 
         const layoutValidation = validateStepLayoutData(layoutType, data);
@@ -181,6 +185,13 @@ export class StepService {
             );
         }
 
+        // If layoutType or phaseId is changing, verify the final layoutType is allowed by the target day's pattern
+        if (updateData.layoutType !== undefined || updateData.phaseId !== undefined) {
+            const targetPhase = await this.ensurePhaseExists(targetPhaseId, msg);
+            const finalLayoutType = updateData.layoutType ?? existingStep.layoutType;
+            await this.ensureLayoutAllowedForDay(targetPhase.dayId.toString(), finalLayoutType, msg);
+        }
+
         // If layoutType or data is changing, validate the final combination
         if (updateData.layoutType !== undefined || updateData.data !== undefined) {
             const finalLayoutType = updateData.layoutType ?? existingStep.layoutType;
@@ -253,9 +264,36 @@ export class StepService {
             throw new BadRequestException(msg.invalidPhaseId);
         }
 
-        const exists = await this.PhaseModel.exists({ _id: phaseId });
-        if (!exists) {
+        const phase = await this.PhaseModel.findById(phaseId)
+            .select('_id dayId')
+            .lean()
+            .exec();
+        if (!phase) {
             throw new NotFoundException(msg.phaseNotFound);
+        }
+
+        return phase;
+    }
+
+    /**
+     * Validates that the step's layoutType is allowed by its parent Day's pattern.
+     */
+    private async ensureLayoutAllowedForDay(
+        dayId: string,
+        layoutType: StepLayoutType,
+        msg: ReturnType<typeof getMessages>,
+    ) {
+        const day = await this.DayModel.findById(dayId)
+            .select('pattern')
+            .lean()
+            .exec();
+        if (!day?.pattern) {
+            return;
+        }
+
+        const allowedLayouts = getAllowedLayoutsForPattern(day.pattern);
+        if (allowedLayouts.length > 0 && !allowedLayouts.includes(layoutType)) {
+            throw new BadRequestException(msg.layoutNotAllowedForDayPattern);
         }
     }
 
