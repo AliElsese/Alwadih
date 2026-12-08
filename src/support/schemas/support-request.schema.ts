@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document, SchemaTypes, Types } from 'mongoose';
 import { User } from '../../auth/schemas/user.schema.js';
 import { SupportCategory, SupportStatus } from '../enums/support.enum.js';
 
@@ -10,7 +10,7 @@ export const SUPPORT_MESSAGE_MAX_LENGTH = 3000;
 export class SupportRequest extends Document {
     // Reference to User
     @Prop({
-        type: Types.ObjectId,
+        type: SchemaTypes.ObjectId,
         ref: User.name,
         required: true,
         index: true,

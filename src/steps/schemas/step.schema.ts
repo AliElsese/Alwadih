@@ -28,7 +28,7 @@ export class Step extends Document {
 
     // Many-to-One reference to Phase (a single Phase can have many Steps)
     @Prop({
-        type: Types.ObjectId,
+        type: SchemaTypes.ObjectId,
         ref: Phase.name,
         required: true,
         index: true,

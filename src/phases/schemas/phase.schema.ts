@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document, SchemaTypes, Types } from 'mongoose';
 import { Day } from '../../days/schemas/day.schema.js';
 import { PhaseType } from '../enums/phase.enum.js';
 
@@ -20,7 +20,7 @@ export class Phase extends Document {
 
     // Many-to-One reference to Day (a single Day can have many Phases)
     @Prop({
-        type: Types.ObjectId,
+        type: SchemaTypes.ObjectId,
         ref: Day.name,
         required: true,
         index: true,

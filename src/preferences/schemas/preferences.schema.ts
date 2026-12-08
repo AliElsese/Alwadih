@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document, SchemaTypes, Types } from 'mongoose';
 import { User } from '../../auth/schemas/user.schema.js';
 import { Appearance, AppPreferenceLanguage, FontSize } from '../enums/preferences.enum.js';
 
@@ -7,7 +7,7 @@ import { Appearance, AppPreferenceLanguage, FontSize } from '../enums/preference
 export class Preference extends Document {
     // Reference to User (One-to-one: unique per user)
     @Prop({
-        type: Types.ObjectId,
+        type: SchemaTypes.ObjectId,
         ref: User.name,
         required: true,
         unique: true,

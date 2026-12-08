@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document, SchemaTypes, Types } from 'mongoose';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
 
 @Schema({ timestamps: true })
@@ -30,7 +30,7 @@ export class Day extends Document {
 
     // Many-to-One reference to Lesson (a single Lesson can have many Days)
     @Prop({
-        type: Types.ObjectId,
+        type: SchemaTypes.ObjectId,
         ref: Lesson.name,
         required: true,
         index: true,

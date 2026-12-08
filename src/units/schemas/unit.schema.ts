@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { Document, Types } from "mongoose";
+import { Document, SchemaTypes, Types } from "mongoose";
 import { Part } from "../../parts/schemas/part.schema.js";
 
 @Schema({ timestamps: true })
@@ -18,7 +18,7 @@ export class Unit extends Document {
 
     // Many-to-One reference to Part (a single Part can have many Units)
     @Prop({
-        type: Types.ObjectId,
+        type: SchemaTypes.ObjectId,
         ref: Part.name,
         required: true,
         index: true,

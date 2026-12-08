@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document, SchemaTypes, Types } from 'mongoose';
 import { Unit } from '../../units/schemas/unit.schema.js';
 
 @Schema({ timestamps: true })
@@ -24,7 +24,7 @@ export class Lesson extends Document {
 
     // Many-to-One reference to Unit (a single Unit can have many Lessons)
     @Prop({
-        type: Types.ObjectId,
+        type: SchemaTypes.ObjectId,
         ref: Unit.name,
         required: true,
         index: true,
