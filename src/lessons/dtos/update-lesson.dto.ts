@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
 
 export class UpdateLessonDto {
     @ApiPropertyOptional({ description: 'Updated Arabic lesson name.', example: 'الدرس الأول - معدل' })
@@ -14,16 +14,32 @@ export class UpdateLessonDto {
     @IsNotEmpty({ message: 'English lesson name cannot be empty.' })
     nameEn?: string;
 
-    @ApiPropertyOptional({ description: 'Updated number of days (minimum 1).', example: 4, minimum: 1 })
+    @ApiPropertyOptional({ description: 'Optional Part MongoDB ObjectId to validate that the target unit belongs to this part.', example: '674123abc456def789012345' })
     @IsOptional()
-    @IsInt({ message: 'Days must be an integer.' })
-    @Min(1, { message: 'Days must be at least 1.' })
-    days?: number;
+    @IsMongoId({ message: 'Part ID must be a valid MongoDB ObjectId.' })
+    partId?: string;
 
-    @ApiPropertyOptional({ description: 'Move lesson to another Unit ObjectId.', example: '674123abc456def789012345' })
+    @ApiPropertyOptional({ description: 'Move lesson to another Unit ObjectId.', example: '674123abc456def789012346' })
     @IsOptional()
     @IsMongoId({ message: 'Unit ID must be a valid MongoDB ObjectId.' })
     unitId?: string;
+
+    @ApiPropertyOptional({ description: 'Updated starting page number (minimum 1).', example: 2, minimum: 1 })
+    @IsOptional()
+    @IsInt({ message: 'fromPage must be an integer.' })
+    @Min(1, { message: 'fromPage must be at least 1.' })
+    fromPage?: number;
+
+    @ApiPropertyOptional({ description: 'Updated ending page number (must be >= fromPage).', example: 8, minimum: 1 })
+    @IsOptional()
+    @IsInt({ message: 'toPage must be an integer.' })
+    @Min(1, { message: 'toPage must be at least 1.' })
+    toPage?: number;
+
+    @ApiPropertyOptional({ description: 'Publish or unpublish the lesson.', example: false })
+    @IsOptional()
+    @IsBoolean({ message: 'isPublished must be a boolean value.' })
+    isPublished?: boolean;
 
     @ApiPropertyOptional({ description: 'Updated display order of the lesson (starts at 1).', example: 2, minimum: 1 })
     @IsOptional()

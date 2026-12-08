@@ -46,7 +46,7 @@ export class JourneyService {
         const [parts, units, lessons] = await Promise.all([
             this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         if (parts.length === 0) {
@@ -145,6 +145,8 @@ export class JourneyService {
                                 nameAr: lesson.nameAr,
                                 nameEn: lesson.nameEn,
                                 days: lesson.days,
+                                fromPage: lesson.fromPage,
+                                toPage: lesson.toPage,
                                 order: lesson.order ?? 1,
                                 status,
                             };
@@ -195,7 +197,7 @@ export class JourneyService {
         this.validateLessonId(lessonId, msg);
 
         const lesson = await this.lessonModel.findById(lessonId).lean().exec();
-        if (!lesson) {
+        if (!lesson || lesson.isPublished === false) {
             throw new NotFoundException(msg.lessonNotFound);
         }
 
@@ -204,7 +206,7 @@ export class JourneyService {
             this.dayModel.find({ lessonId: lesson._id }).sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
@@ -276,6 +278,8 @@ export class JourneyService {
                 nameAr: lesson.nameAr,
                 nameEn: lesson.nameEn,
                 days: lesson.days,
+                fromPage: lesson.fromPage,
+                toPage: lesson.toPage,
                 order: lesson.order ?? 1,
                 status: lessonStatus,
             },
@@ -306,6 +310,9 @@ export class JourneyService {
 
         // Fetch parent Lesson and Unit to retrieve unitHintAr and unitHintEn
         const lesson = await this.lessonModel.findById(day.lessonId).lean().exec();
+        if (lesson && lesson.isPublished === false) {
+            throw new NotFoundException(msg.lessonNotFound);
+        }
         const unit = lesson ? await this.unitModel.findById(lesson.unitId).lean().exec() : null;
 
         // Fetch all phases for this day ordered chronologically
@@ -318,8 +325,8 @@ export class JourneyService {
         // Fetch user progress
         const [parts, units, lessons] = await Promise.all([
             this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.unitModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
@@ -412,7 +419,7 @@ export class JourneyService {
         const [parts, units, lessons, daysInLesson] = await Promise.all([
             this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.dayModel.find({ lessonId: day.lessonId }).sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
@@ -464,7 +471,7 @@ export class JourneyService {
         this.validateLessonId(lessonId, msg);
 
         const lesson = await this.lessonModel.findById(lessonId).exec();
-        if (!lesson) {
+        if (!lesson || lesson.isPublished === false) {
             throw new NotFoundException(msg.lessonNotFound);
         }
 
@@ -472,7 +479,7 @@ export class JourneyService {
         const [parts, units, lessons] = await Promise.all([
             this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
@@ -487,7 +494,9 @@ export class JourneyService {
 
         // Check if all lessons in the current unit are completed
         const unitIdStr = lesson.unitId.toString();
-        const lessonsInUnit = lessons.filter((l) => l.unitId.toString() === unitIdStr);
+        const lessonsInUnit = lessons.filter(
+            (l) => l.unitId.toString() === unitIdStr && l.isPublished !== false,
+        );
         const allLessonsInUnitCompleted = lessonsInUnit.every((l) => completedLessonSet.has(l._id.toString()));
 
         if (allLessonsInUnitCompleted) {
@@ -522,7 +531,9 @@ export class JourneyService {
         for (const p of parts) {
             const pUnits = units.filter((u) => u.partId.toString() === p._id.toString() && u.isPublished !== false);
             for (const u of pUnits) {
-                const uLessons = lessons.filter((l) => l.unitId.toString() === u._id.toString());
+                const uLessons = lessons.filter(
+                    (l) => l.unitId.toString() === u._id.toString() && l.isPublished !== false,
+                );
                 for (const l of uLessons) {
                     if (!completedLessonSet.has(l._id.toString())) {
                         nextLesson = l;
@@ -576,8 +587,8 @@ export class JourneyService {
 
         const [parts, units, lessons] = await Promise.all([
             this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.unitModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.lessonModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         await this.userProgressModel.deleteOne({ userId: new Types.ObjectId(userId) }).exec();
@@ -608,7 +619,7 @@ export class JourneyService {
                 ? units.find((u) => u.partId.toString() === firstPart._id.toString() && u.isPublished !== false)
                 : undefined;
             const firstLesson = firstUnit
-                ? lessons.find((l) => l.unitId.toString() === firstUnit._id.toString())
+                ? lessons.find((l) => l.unitId.toString() === firstUnit._id.toString() && l.isPublished !== false)
                 : undefined;
 
             let firstDayId: Types.ObjectId | undefined;

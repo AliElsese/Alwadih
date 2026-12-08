@@ -96,6 +96,8 @@ export const messages = {
     lessonAlreadyExists: 'A lesson with this Arabic or English name already exists in this unit.',
     lessonOrderAlreadyExists: 'A lesson with this order already exists in this unit.',
     invalidLessonId: 'Invalid lesson identifier.',
+    unitNotBelongsToPart: 'The selected unit does not belong to the specified part.',
+    invalidLessonPageRange: 'End page (toPage) must be greater than or equal to start page (fromPage).',
 
     // Days
     dayCreatedSuccess: 'Day created successfully.',
@@ -248,6 +250,8 @@ export const messages = {
     lessonAlreadyExists: 'يوجد درس مسجل بالفعل بهذا الاسم العربي أو الإنجليزي في هذه الوحدة.',
     lessonOrderAlreadyExists: 'يوجد درس مسجل بالفعل بهذا الترتيب في هذه الوحدة.',
     invalidLessonId: 'معرف الدرس غير صالح.',
+    unitNotBelongsToPart: 'الوحدة المحددة لا تتبع هذا الجزء.',
+    invalidLessonPageRange: 'رقم صفحة النهاية (toPage) يجب أن يكون أكبر من أو يساوي رقم صفحة البداية (fromPage).',
 
     // Days
     dayCreatedSuccess: 'تم إضافة اليوم بنجاح.',

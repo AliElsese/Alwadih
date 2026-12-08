@@ -10,8 +10,17 @@ export class Lesson extends Document {
     @Prop({ required: true, trim: true })
     nameEn: string;
 
-    @Prop({ type: Number, required: true, min: 1 })
+    @Prop({ type: Number, default: 0, min: 0 })
     days: number;
+
+    @Prop({ type: Number, required: true, min: 1 })
+    fromPage: number;
+
+    @Prop({ type: Number, required: true, min: 1 })
+    toPage: number;
+
+    @Prop({ type: Boolean, default: true, index: true })
+    isPublished: boolean;
 
     // Many-to-One reference to Unit (a single Unit can have many Lessons)
     @Prop({

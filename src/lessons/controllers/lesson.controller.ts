@@ -27,7 +27,7 @@ export class LessonController {
     @Post()
     @ApiOperation({
         summary: 'Create a new lesson',
-        description: 'Creates a lesson linked to an existing Unit.',
+        description: 'Creates a lesson linked to an existing Unit after validating that `unitId` belongs to `partId` (`partId` is validated only and not stored on the Lesson document). `days` starts at `0` and is automatically recalculated as Days are added/moved/deleted.',
     })
     @ApiResponse({
         status: 201,
@@ -39,15 +39,27 @@ export class LessonController {
                     id: '674123abc456def789012347',
                     nameAr: 'الدرس الأول: الحروف الحلقية',
                     nameEn: 'Lesson 1: Throat Letters',
-                    days: 3,
+                    days: 0,
+                    fromPage: 1,
+                    toPage: 5,
+                    isPublished: true,
+                    partId: '674123abc456def789012345',
                     unitId: '674123abc456def789012346',
                     order: 1,
+                    unit: {
+                        id: '674123abc456def789012346',
+                        nameAr: 'مخارج الحروف',
+                        nameEn: 'Articulation Points',
+                        labelAr: 'الجزء الأول - 1 درس',
+                        labelEn: 'Part 1 - 1 lesson',
+                        partId: '674123abc456def789012345',
+                    },
                 },
             },
         },
     })
-    @ApiValidationErrorResponse(['Days must be at least 1.'])
-    @ApiErrorResponse(404, 'Parent unit not found.', 'Unit not found.', 'Not Found')
+    @ApiValidationErrorResponse(['End page (toPage) must be greater than or equal to start page (fromPage).'])
+    @ApiErrorResponse(404, 'Parent part or unit not found.', 'Unit not found.', 'Not Found')
     @ApiErrorResponse(409, 'Lesson name or order already exists in this unit.', 'Lesson already exists.', 'Conflict')
     async createLesson(
         @Body() createLessonDto: CreateLessonDto,
@@ -59,7 +71,7 @@ export class LessonController {
     @Get()
     @ApiOperation({
         summary: 'Get all lessons',
-        description: 'Retrieves all lessons ordered chronologically, optionally filtered by `unitId`.',
+        description: 'Retrieves all lessons sorted by `order`, optionally filtered by `partId` and/or `unitId`. Each lesson includes its parent `partId`, `fromPage`, `toPage`, `isPublished`, and auto-calculated `days`.',
     })
     @ApiResponse({
         status: 200,
@@ -73,16 +85,28 @@ export class LessonController {
                         id: '674123abc456def789012347',
                         nameAr: 'الدرس الأول: الحروف الحلقية',
                         nameEn: 'Lesson 1: Throat Letters',
-                        days: 3,
+                        days: 2,
+                        fromPage: 1,
+                        toPage: 5,
+                        isPublished: true,
+                        partId: '674123abc456def789012345',
                         unitId: '674123abc456def789012346',
                         order: 1,
+                        unit: {
+                            id: '674123abc456def789012346',
+                            nameAr: 'مخارج الحروف',
+                            nameEn: 'Articulation Points',
+                            labelAr: 'الجزء الأول - 1 درس',
+                            labelEn: 'Part 1 - 1 lesson',
+                            partId: '674123abc456def789012345',
+                        },
                     },
                 ],
             },
         },
     })
     @ApiValidationErrorResponse(['Unit ID must be a valid MongoDB ObjectId.'])
-    @ApiErrorResponse(404, 'Filtered Unit ID not found.', 'Unit not found.', 'Not Found')
+    @ApiErrorResponse(404, 'Filtered Part ID or Unit ID not found.', 'Unit not found.', 'Not Found')
     async getAllLessons(
         @Query() query: GetLessonsQueryDto,
         @Language() lang: AppLanguage,
@@ -103,7 +127,11 @@ export class LessonController {
                     id: '674123abc456def789012347',
                     nameAr: 'الدرس الأول: الحروف الحلقية',
                     nameEn: 'Lesson 1: Throat Letters',
-                    days: 3,
+                    days: 2,
+                    fromPage: 1,
+                    toPage: 5,
+                    isPublished: true,
+                    partId: '674123abc456def789012345',
                     unitId: '674123abc456def789012346',
                     order: 1,
                 },
@@ -120,7 +148,10 @@ export class LessonController {
     }
 
     @Patch(':id')
-    @ApiOperation({ summary: 'Update lesson by ID' })
+    @ApiOperation({
+        summary: 'Update lesson by ID',
+        description: 'Partially updates lesson fields including `nameAr`, `nameEn`, `fromPage`, `toPage`, `isPublished`, `order`, or `unitId` (with optional `partId` validation). `days` is auto-calculated from linked Day records.',
+    })
     @ApiParam({ name: 'id', description: 'Lesson MongoDB ObjectId', example: '674123abc456def789012347' })
     @ApiResponse({
         status: 200,
@@ -132,7 +163,11 @@ export class LessonController {
                     id: '674123abc456def789012347',
                     nameAr: 'الدرس الأول - معدل',
                     nameEn: 'Lesson 1 - Updated',
-                    days: 4,
+                    days: 2,
+                    fromPage: 2,
+                    toPage: 8,
+                    isPublished: false,
+                    partId: '674123abc456def789012345',
                     unitId: '674123abc456def789012346',
                     order: 2,
                 },
@@ -166,7 +201,11 @@ export class LessonController {
                     id: '674123abc456def789012347',
                     nameAr: 'الدرس الأول: الحروف الحلقية',
                     nameEn: 'Lesson 1: Throat Letters',
-                    days: 3,
+                    days: 2,
+                    fromPage: 1,
+                    toPage: 5,
+                    isPublished: true,
+                    partId: '674123abc456def789012345',
                     unitId: '674123abc456def789012346',
                     order: 1,
                 },

@@ -30,7 +30,7 @@ export class LessonService {
     ) { }
 
     /**
-     * Creates a new lesson linked to an existing unit.
+     * Creates a new lesson linked to an existing unit after verifying the unit belongs to partId.
      */
     async createLesson(
         createLessonDto: CreateLessonDto,
@@ -39,16 +39,23 @@ export class LessonService {
         const msg = getMessages(lang);
         const nameAr = createLessonDto.nameAr.trim();
         const nameEn = createLessonDto.nameEn.trim();
-        const { days, unitId, order } = createLessonDto;
+        const { partId, unitId, fromPage, toPage, order } = createLessonDto;
 
-        await this.ensureUnitExists(unitId, msg);
+        this.validatePageRange(fromPage, toPage, msg);
+        await this.ensurePartExists(partId, msg);
+        await this.ensureUnitExists(unitId, msg, partId);
         await this.ensureUniqueNamesInUnit(msg, unitId, nameAr, nameEn);
         await ensureUniqueOrder(this.LessonModel, order, msg.lessonOrderAlreadyExists, { unitId });
+
+        const isPublished = createLessonDto.isPublished !== undefined ? createLessonDto.isPublished : true;
 
         const createdLesson = await this.LessonModel.create({
             nameAr,
             nameEn,
-            days,
+            days: 0,
+            fromPage,
+            toPage,
+            isPublished,
             unitId,
             order,
         });
@@ -63,18 +70,29 @@ export class LessonService {
     }
 
     /**
-     * Retrieves all lessons, optionally filtered by unitId.
+     * Retrieves all lessons, optionally filtered by partId and/or unitId.
      */
     async getAllLessons(
         query: GetLessonsQueryDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
         const msg = getMessages(lang);
-        const filter: Record<string, string> = {};
+        const filter: Record<string, unknown> = {};
+
+        if (query.partId) {
+            await this.ensurePartExists(query.partId, msg);
+        }
 
         if (query.unitId) {
-            await this.ensureUnitExists(query.unitId, msg);
+            await this.ensureUnitExists(query.unitId, msg, query.partId);
             filter.unitId = query.unitId;
+        } else if (query.partId) {
+            const unitsInPart = await this.UnitModel.find({ partId: query.partId })
+                .select('_id')
+                .lean()
+                .exec();
+            const unitIds = unitsInPart.map((u) => u._id);
+            filter.unitId = { $in: unitIds };
         }
 
         const lessons = await this.LessonModel.find(filter)
@@ -130,14 +148,19 @@ export class LessonService {
         }
 
         const targetUnitId = updateLessonDto.unitId ?? existingLesson.unitId.toString();
-        if (updateLessonDto.unitId !== undefined) {
-            await this.ensureUnitExists(targetUnitId, msg);
+        if (updateLessonDto.partId !== undefined) {
+            await this.ensurePartExists(updateLessonDto.partId, msg);
+        }
+        if (updateLessonDto.unitId !== undefined || updateLessonDto.partId !== undefined) {
+            await this.ensureUnitExists(targetUnitId, msg, updateLessonDto.partId);
         }
 
         const updateData: Partial<{
             nameAr: string;
             nameEn: string;
-            days: number;
+            fromPage: number;
+            toPage: number;
+            isPublished: boolean;
             unitId: string;
             order: number;
         }> = {};
@@ -148,14 +171,28 @@ export class LessonService {
         if (updateLessonDto.nameEn !== undefined) {
             updateData.nameEn = updateLessonDto.nameEn.trim();
         }
-        if (updateLessonDto.days !== undefined) {
-            updateData.days = updateLessonDto.days;
+        if (updateLessonDto.fromPage !== undefined) {
+            updateData.fromPage = updateLessonDto.fromPage;
+        }
+        if (updateLessonDto.toPage !== undefined) {
+            updateData.toPage = updateLessonDto.toPage;
+        }
+        if (updateLessonDto.isPublished !== undefined) {
+            updateData.isPublished = updateLessonDto.isPublished;
         }
         if (updateLessonDto.unitId !== undefined) {
             updateData.unitId = updateLessonDto.unitId;
         }
         if (updateLessonDto.order !== undefined) {
             updateData.order = updateLessonDto.order;
+        }
+
+        if (updateData.fromPage !== undefined || updateData.toPage !== undefined) {
+            const effectiveFromPage = updateData.fromPage ?? existingLesson.fromPage;
+            const effectiveToPage = updateData.toPage ?? existingLesson.toPage;
+            if (effectiveFromPage !== undefined && effectiveToPage !== undefined) {
+                this.validatePageRange(effectiveFromPage, effectiveToPage, msg);
+            }
         }
 
         if (
@@ -246,19 +283,57 @@ export class LessonService {
     }
 
     /**
-     * Ensures the referenced Unit exists before creating or linking a lesson to it.
+     * Ensures toPage is greater than or equal to fromPage.
+     */
+    private validatePageRange(
+        fromPage: number,
+        toPage: number,
+        msg: ReturnType<typeof getMessages>,
+    ) {
+        if (toPage < fromPage) {
+            throw new BadRequestException(msg.invalidLessonPageRange);
+        }
+    }
+
+    /**
+     * Ensures the referenced Part exists.
+     */
+    private async ensurePartExists(
+        partId: string,
+        msg: ReturnType<typeof getMessages>,
+    ) {
+        if (!isValidObjectId(partId)) {
+            throw new BadRequestException(msg.invalidPartId);
+        }
+
+        const exists = await this.PartModel.exists({ _id: partId });
+        if (!exists) {
+            throw new NotFoundException(msg.partNotFound);
+        }
+    }
+
+    /**
+     * Ensures the referenced Unit exists, and optionally validates it belongs to expectedPartId.
      */
     private async ensureUnitExists(
         unitId: string,
         msg: ReturnType<typeof getMessages>,
+        expectedPartId?: string,
     ) {
         if (!isValidObjectId(unitId)) {
             throw new BadRequestException(msg.invalidUnitId);
         }
 
-        const exists = await this.UnitModel.exists({ _id: unitId });
-        if (!exists) {
+        const unit = await this.UnitModel.findById(unitId)
+            .select('_id partId')
+            .lean()
+            .exec();
+        if (!unit) {
             throw new NotFoundException(msg.unitNotFound);
+        }
+
+        if (expectedPartId && unit.partId.toString() !== expectedPartId) {
+            throw new BadRequestException(msg.unitNotBelongsToPart);
         }
     }
 
@@ -313,12 +388,17 @@ export class LessonService {
             partId?: { toString(): string };
         };
         const isPopulated = Boolean(unitDoc && typeof unitDoc === 'object' && unitDoc.labelAr);
+        const resolvedPartId = isPopulated ? unitDoc.partId?.toString() : undefined;
 
         return {
             id: lesson._id.toString(),
             nameAr: lesson.nameAr,
             nameEn: lesson.nameEn,
-            days: lesson.days,
+            days: lesson.days ?? 0,
+            fromPage: lesson.fromPage,
+            toPage: lesson.toPage,
+            isPublished: lesson.isPublished ?? true,
+            ...(resolvedPartId && { partId: resolvedPartId }),
             unitId: isPopulated ? unitDoc._id!.toString() : lesson.unitId.toString(),
             order: lesson.order ?? 1,
             ...(isPopulated && {
@@ -328,9 +408,9 @@ export class LessonService {
                     nameEn: unitDoc.nameEn,
                     labelAr: unitDoc.labelAr,
                     labelEn: unitDoc.labelEn,
-                    partId: unitDoc.partId?.toString(),
+                    partId: resolvedPartId,
                 },
-            })
+            }),
         };
     }
 }

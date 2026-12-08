@@ -60,6 +60,7 @@ export class DayService {
             order,
         });
 
+        await this.syncLessonDaysCount(lessonId);
         await createdDay.populate('lessonId', LESSON_POPULATE_FIELDS);
 
         return {
@@ -216,10 +217,17 @@ export class DayService {
                 id,
                 { $set: updateData },
                 { new: true },
-            )
-                .populate('lessonId', LESSON_POPULATE_FIELDS)
-                .exec()
-            : await existingDay.populate('lessonId', LESSON_POPULATE_FIELDS);
+            ).exec()
+            : existingDay;
+
+        if (updateData.lessonId && updateData.lessonId !== existingDay.lessonId.toString()) {
+            await Promise.all([
+                this.syncLessonDaysCount(existingDay.lessonId.toString()),
+                this.syncLessonDaysCount(updateData.lessonId),
+            ]);
+        }
+
+        await updatedDay!.populate('lessonId', LESSON_POPULATE_FIELDS);
 
         return {
             message: msg.dayUpdatedSuccess,
@@ -245,13 +253,23 @@ export class DayService {
             throw new NotFoundException(msg.dayNotFound);
         }
 
+        const lessonId = day.lessonId?._id?.toString() ?? day.lessonId.toString();
         const deletedCounts = await this.curriculumCleanupService.deleteFromDay(day._id);
+        await this.syncLessonDaysCount(lessonId);
 
         return {
             message: msg.dayDeletedSuccess,
             day: this.formatDay(day),
             deletedCounts,
         };
+    }
+
+    /**
+     * Recalculates and persists the total number of Day documents for a lesson.
+     */
+    private async syncLessonDaysCount(lessonId: string) {
+        const daysCount = await this.DayModel.countDocuments({ lessonId }).exec();
+        await this.LessonModel.findByIdAndUpdate(lessonId, { $set: { days: daysCount } }).exec();
     }
 
     /**

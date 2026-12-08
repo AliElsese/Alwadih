@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsMongoId, IsNotEmpty, IsString, Min } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
 
 export class CreateLessonDto {
     @ApiProperty({ description: 'Arabic lesson name (unique within unit).', example: 'الدرس الأول: الحروف الحلقية' })
@@ -12,15 +12,30 @@ export class CreateLessonDto {
     @IsNotEmpty({ message: 'English lesson name is required.' })
     nameEn: string;
 
-    @ApiProperty({ description: 'Total number of days in this lesson (minimum 1).', example: 3, minimum: 1 })
-    @IsInt({ message: 'Days must be an integer.' })
-    @Min(1, { message: 'Days must be at least 1.' })
-    days: number;
+    @ApiProperty({ description: 'Parent Part MongoDB ObjectId (used to validate that the unit belongs to this part; not stored on Lesson).', example: '674123abc456def789012345' })
+    @IsMongoId({ message: 'Part ID must be a valid MongoDB ObjectId.' })
+    @IsNotEmpty({ message: 'Part ID is required.' })
+    partId: string;
 
-    @ApiProperty({ description: 'Parent Unit MongoDB ObjectId.', example: '674123abc456def789012345' })
+    @ApiProperty({ description: 'Parent Unit MongoDB ObjectId (must belong to the provided partId).', example: '674123abc456def789012346' })
     @IsMongoId({ message: 'Unit ID must be a valid MongoDB ObjectId.' })
     @IsNotEmpty({ message: 'Unit ID is required.' })
     unitId: string;
+
+    @ApiProperty({ description: 'Starting page number of the lesson (minimum 1).', example: 1, minimum: 1 })
+    @IsInt({ message: 'fromPage must be an integer.' })
+    @Min(1, { message: 'fromPage must be at least 1.' })
+    fromPage: number;
+
+    @ApiProperty({ description: 'Ending page number of the lesson (must be >= fromPage).', example: 5, minimum: 1 })
+    @IsInt({ message: 'toPage must be an integer.' })
+    @Min(1, { message: 'toPage must be at least 1.' })
+    toPage: number;
+
+    @ApiPropertyOptional({ description: 'Whether the lesson is published and visible in the user learning journey.', example: true, default: true })
+    @IsOptional()
+    @IsBoolean({ message: 'isPublished must be a boolean value.' })
+    isPublished?: boolean;
 
     @ApiProperty({ description: 'Display order of the lesson inside its unit (starts at 1).', example: 1, minimum: 1 })
     @IsInt({ message: 'Order must be an integer.' })

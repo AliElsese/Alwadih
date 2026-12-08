@@ -511,4 +511,55 @@ describe('JourneyService', () => {
         const part1Units = res.parts.find((p) => p.id === mockPart1Id.toString())?.units ?? [];
         expect(part1Units.some((u) => u.id === unpublishedUnitId.toString())).toBe(false);
     });
+
+    it('should query lessons with isPublished $ne false and exclude unpublished lessons', async () => {
+        const unpublishedLessonId = new Types.ObjectId();
+        const lessonsWithUnpublished = [
+            ...mockLessons,
+            {
+                _id: unpublishedLessonId,
+                unitId: mockUnit1Id,
+                nameAr: 'درس مخفي',
+                nameEn: 'Hidden Lesson',
+                days: 1,
+                fromPage: 10,
+                toPage: 12,
+                isPublished: false,
+                order: 3,
+                createdAt: new Date(3000),
+            },
+        ];
+
+        mockLessonModel.find = vi.fn().mockImplementation((filter?: any) => ({
+            sort: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue(
+                        filter?.isPublished?.$ne === false
+                            ? lessonsWithUnpublished.filter((l: any) => l.isPublished !== false)
+                            : lessonsWithUnpublished,
+                    ),
+                }),
+            }),
+        }));
+
+        mockUserProgressModel.findOne.mockReturnValue({
+            exec: vi.fn().mockResolvedValue({
+                userId: new Types.ObjectId(mockUserId),
+                currentPartId: mockPart1Id,
+                currentUnitId: mockUnit1Id,
+                currentLessonId: mockLesson1Id,
+                completedPartIds: [],
+                completedUnitIds: [],
+                completedLessonIds: [],
+                completedDayIds: [],
+                completedPhaseIds: [],
+                completedStepIds: [],
+            }),
+        });
+
+        const res = await service.getLearningJourney(mockUserId, {}, AppLanguage.AR);
+        expect(mockLessonModel.find).toHaveBeenCalledWith({ isPublished: { $ne: false } });
+        const unitLessons = res.parts[0].units[0].lessons;
+        expect(unitLessons.some((l) => l.id === unpublishedLessonId.toString())).toBe(false);
+    });
 });
