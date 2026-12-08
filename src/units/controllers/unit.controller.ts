@@ -66,7 +66,7 @@ export class UnitController {
     @Get()
     @ApiOperation({
         summary: 'Get all units',
-        description: 'Retrieves all units (published and unpublished), optionally filtered by `partId`.',
+        description: 'Retrieves all units (published and unpublished), optionally filtered by `partId`. Includes the populated `partId` object (`id`, `partNameAr`, `partNameEn`, `order`) and each unit\'s sorted `lessons` with actual `daysCount`.',
     })
     @ApiResponse({
         status: 200,
@@ -80,11 +80,33 @@ export class UnitController {
                         id: '674123abc456def789012346',
                         nameAr: 'مخارج الحروف',
                         nameEn: 'Articulation Points',
-                        labelAr: 'الجزء الأول - 3 دروس',
-                        labelEn: 'Part 1 - 3 lessons',
-                        partId: '674123abc456def789012345',
+                        labelAr: 'الجزء الأول - 2 دروس',
+                        labelEn: 'Part 1 - 2 lessons',
                         isPublished: true,
                         order: 1,
+                        partId: {
+                            id: '674123abc456def789012345',
+                            partNameAr: 'الجزء الأول',
+                            partNameEn: 'Part 1',
+                            order: 1,
+                        },
+                        lessonsCount: 2,
+                        lessons: [
+                            {
+                                id: '674123abc456def789012347',
+                                nameAr: 'حروف الحلق',
+                                nameEn: 'Throat Letters',
+                                order: 1,
+                                daysCount: 2,
+                            },
+                            {
+                                id: '674123abc456def789012348',
+                                nameAr: 'حروف اللسان',
+                                nameEn: 'Tongue Letters',
+                                order: 2,
+                                daysCount: 1,
+                            },
+                        ],
                     },
                 ],
             },
@@ -100,7 +122,10 @@ export class UnitController {
     }
 
     @Get(':id')
-    @ApiOperation({ summary: 'Get unit by ID' })
+    @ApiOperation({
+        summary: 'Get unit by ID',
+        description: 'Retrieves a single unit by ID including the populated `partId` object (`id`, `partNameAr`, `partNameEn`, `order`) and its sorted `lessons` with actual `daysCount`.',
+    })
     @ApiParam({ name: 'id', description: 'Unit MongoDB ObjectId', example: '674123abc456def789012346' })
     @ApiResponse({
         status: 200,
@@ -112,11 +137,33 @@ export class UnitController {
                     id: '674123abc456def789012346',
                     nameAr: 'مخارج الحروف',
                     nameEn: 'Articulation Points',
-                    labelAr: 'الجزء الأول - 3 دروس',
-                    labelEn: 'Part 1 - 3 lessons',
-                    partId: '674123abc456def789012345',
+                    labelAr: 'الجزء الأول - 2 دروس',
+                    labelEn: 'Part 1 - 2 lessons',
                     isPublished: true,
                     order: 1,
+                    partId: {
+                        id: '674123abc456def789012345',
+                        partNameAr: 'الجزء الأول',
+                        partNameEn: 'Part 1',
+                        order: 1,
+                    },
+                    lessonsCount: 2,
+                    lessons: [
+                        {
+                            id: '674123abc456def789012347',
+                            nameAr: 'حروف الحلق',
+                            nameEn: 'Throat Letters',
+                            order: 1,
+                            daysCount: 2,
+                        },
+                        {
+                            id: '674123abc456def789012348',
+                            nameAr: 'حروف اللسان',
+                            nameEn: 'Tongue Letters',
+                            order: 2,
+                            daysCount: 1,
+                        },
+                    ],
                 },
             },
         },

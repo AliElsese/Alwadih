@@ -60,4 +60,8 @@ Thumbs.db
 tmp/
 .wrangler/
 
+# Local API collections (kept local only)
+postman_collection.json
+
+
 

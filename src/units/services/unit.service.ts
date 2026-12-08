@@ -5,10 +5,11 @@ import {
     NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, isValidObjectId } from 'mongoose';
+import { Model, Types, isValidObjectId } from 'mongoose';
 import { Unit } from '../schemas/unit.schema.js';
 import { Part } from '../../parts/schemas/part.schema.js';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
+import { Day } from '../../days/schemas/day.schema.js';
 import { CreateUnitDto } from '../dtos/create-unit.dto.js';
 import { UpdateUnitDto } from '../dtos/update-unit.dto.js';
 import { GetUnitsQueryDto } from '../dtos/get-units-query.dto.js';
@@ -24,6 +25,7 @@ export class UnitService {
         @InjectModel(Unit.name) private UnitModel: Model<Unit>,
         @InjectModel(Part.name) private PartModel: Model<Part>,
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
+        @InjectModel(Day.name) private DayModel: Model<Day>,
         private readonly curriculumCleanupService: CurriculumCleanupService,
     ) { }
 
@@ -84,15 +86,17 @@ export class UnitService {
             .populate('partId', 'partNameAr partNameEn order')
             .exec();
 
+        const enrichedUnits = await this.attachLessonsToUnits(units);
+
         return {
             message: msg.unitsRetrievedSuccess,
-            count: units.length,
-            units: units.map((unit) => this.formatUnit(unit)),
+            count: enrichedUnits.length,
+            units: enrichedUnits,
         };
     }
 
     /**
-     * Retrieves a single unit by its identifier.
+     * Retrieves a single unit by its identifier, including its populated part and lessons with day counts.
      */
     async getUnitById(
         id: string,
@@ -102,16 +106,18 @@ export class UnitService {
         this.validateUnitId(id, msg);
 
         const unit = await this.UnitModel.findById(id)
-            .populate('partId', 'partNameAr partNameEn')
+            .populate('partId', 'partNameAr partNameEn order')
             .exec();
 
         if (!unit) {
             throw new NotFoundException(msg.unitNotFound);
         }
 
+        const [enrichedUnit] = await this.attachLessonsToUnits([unit]);
+
         return {
             message: msg.unitRetrievedSuccess,
-            unit: this.formatUnit(unit),
+            unit: enrichedUnit,
         };
     }
 
@@ -302,6 +308,105 @@ export class UnitService {
         if (existing) {
             throw new ConflictException(msg.unitAlreadyExists);
         }
+    }
+
+    /**
+     * Loads lessons and their actual day counts for a list of units in two batched queries (no N+1).
+     */
+    private async attachLessonsToUnits(units: Unit[]) {
+        if (units.length === 0) {
+            return [];
+        }
+
+        const unitIds = units.map((unit) => unit._id);
+        const lessons = await this.LessonModel.find({ unitId: { $in: unitIds } })
+            .select('_id nameAr nameEn order unitId')
+            .sort({ order: 1, createdAt: 1 })
+            .lean()
+            .exec();
+
+        const daysCountByLessonId = new Map<string, number>();
+        if (lessons.length > 0) {
+            const lessonIds = lessons.map((lesson) => lesson._id);
+            const dayCounts = await this.DayModel.aggregate<{ _id: Types.ObjectId; count: number }>([
+                { $match: { lessonId: { $in: lessonIds } } },
+                { $group: { _id: '$lessonId', count: { $sum: 1 } } },
+            ]).exec();
+
+            for (const entry of dayCounts) {
+                daysCountByLessonId.set(entry._id.toString(), entry.count);
+            }
+        }
+
+        const lessonsByUnitId = new Map<
+            string,
+            Array<{
+                id: string;
+                nameAr: string;
+                nameEn: string;
+                order: number;
+                daysCount: number;
+            }>
+        >();
+
+        for (const lesson of lessons) {
+            const unitKey = lesson.unitId.toString();
+            const list = lessonsByUnitId.get(unitKey) ?? [];
+            list.push({
+                id: lesson._id.toString(),
+                nameAr: lesson.nameAr,
+                nameEn: lesson.nameEn,
+                order: lesson.order ?? 1,
+                daysCount: daysCountByLessonId.get(lesson._id.toString()) ?? 0,
+            });
+            lessonsByUnitId.set(unitKey, list);
+        }
+
+        return units.map((unit) =>
+            this.formatUnitWithLessons(unit, lessonsByUnitId.get(unit._id.toString()) ?? []),
+        );
+    }
+
+    /**
+     * Formats a unit for GET responses with populated partId object and nested lessons with daysCount.
+     */
+    private formatUnitWithLessons(
+        unit: Unit,
+        lessons: Array<{
+            id: string;
+            nameAr: string;
+            nameEn: string;
+            order: number;
+            daysCount: number;
+        }>,
+    ) {
+        const partDoc = unit.partId as unknown as {
+            _id?: { toString(): string };
+            partNameAr?: string;
+            partNameEn?: string;
+            order?: number;
+        };
+        const isPopulated = Boolean(partDoc && typeof partDoc === 'object' && partDoc.partNameAr);
+
+        return {
+            id: unit._id.toString(),
+            nameAr: unit.nameAr,
+            nameEn: unit.nameEn,
+            labelAr: unit.labelAr,
+            labelEn: unit.labelEn,
+            isPublished: unit.isPublished ?? true,
+            order: unit.order ?? 1,
+            partId: isPopulated
+                ? {
+                    id: partDoc._id!.toString(),
+                    partNameAr: partDoc.partNameAr,
+                    partNameEn: partDoc.partNameEn,
+                    order: partDoc.order ?? 1,
+                }
+                : unit.partId.toString(),
+            lessonsCount: lessons.length,
+            lessons,
+        };
     }
 
     /**
