@@ -90,7 +90,8 @@ export class JourneyService {
 
         const formattedParts: any[] = [];
 
-        for (const part of parts) {
+        for (let partIndex = 0; partIndex < parts.length; partIndex++) {
+            const part = parts[partIndex];
             const partIdStr = part._id.toString();
             const partUnits = unitsByPartId.get(partIdStr) || [];
 
@@ -101,8 +102,9 @@ export class JourneyService {
 
             const isPartCompleted = completedPartSet.has(partIdStr) || allUnitsCompleted;
             const isPartCurrent = currentPartIdStr === partIdStr;
-            // A part is available if the user is currently on it or has completed it
-            const isPartAvailable = isPartCompleted || isPartCurrent;
+            const isFirstPart = partIndex === 0;
+            // The first part is always unlocked, as well as any current or completed part
+            const isPartAvailable = isFirstPart || isPartCompleted || isPartCurrent;
 
             // Optional filter: if query requested only available parts
             if (query.onlyAvailable === 'true' && !isPartAvailable) {
@@ -113,7 +115,8 @@ export class JourneyService {
             const formattedUnits: any[] = [];
 
             if (isPartAvailable) {
-                for (const unit of partUnits) {
+                for (let unitIndex = 0; unitIndex < partUnits.length; unitIndex++) {
+                    const unit = partUnits[unitIndex];
                     const unitIdStr = unit._id.toString();
                     const unitLessons = lessonsByUnitId.get(unitIdStr) || [];
 
@@ -124,17 +127,19 @@ export class JourneyService {
 
                     const isUnitCompleted = completedUnitSet.has(unitIdStr) || allLessonsCompleted;
                     const isUnitCurrent = currentUnitIdStr === unitIdStr;
-                    const isUnitReached = isUnitCompleted || isUnitCurrent;
+                    const isFirstUnitOfFirstPart = isFirstPart && unitIndex === 0;
+                    const isUnitReached = isFirstUnitOfFirstPart || isUnitCompleted || isUnitCurrent;
 
-                    // Only include units the user has reached/passed through inside this part
+                    // Only include units the user has reached/passed through inside this part (always include first unit of first part)
                     if (isUnitReached) {
-                        const formattedLessons = unitLessons.map((lesson) => {
+                        const formattedLessons = unitLessons.map((lesson, lessonIndex) => {
                             const lessonIdStr = lesson._id.toString();
+                            const isFirstLessonOfJourney = isFirstUnitOfFirstPart && lessonIndex === 0;
                             let status: LessonProgressStatus;
 
                             if (completedLessonSet.has(lessonIdStr)) {
                                 status = LessonProgressStatus.COMPLETED;
-                            } else if (currentLessonIdStr === lessonIdStr) {
+                            } else if (currentLessonIdStr === lessonIdStr || isFirstLessonOfJourney) {
                                 status = LessonProgressStatus.CURRENT;
                             } else {
                                 status = LessonProgressStatus.LOCKED;
@@ -653,6 +658,71 @@ export class JourneyService {
                 completedPhaseIds: [],
                 completedStepIds: [],
             });
+
+            return progress;
+        }
+
+        // Self-heal stale or missing pointers on existing UserProgress documents
+        const completedLessonSet = new Set(
+            (progress.completedLessonIds ?? []).map((id) => id.toString()),
+        );
+        const allPublishedLessonsCompleted =
+            lessons.length > 0 &&
+            lessons.every((l) => completedLessonSet.has(l._id.toString()));
+
+        if (!allPublishedLessonsCompleted && parts.length > 0) {
+            const partIdSet = new Set(parts.map((p) => p._id.toString()));
+            const unitIdSet = new Set(units.map((u) => u._id.toString()));
+            const lessonIdSet = new Set(lessons.map((l) => l._id.toString()));
+
+            const hasValidPart = Boolean(progress.currentPartId && partIdSet.has(progress.currentPartId.toString()));
+            const hasValidUnit = Boolean(progress.currentUnitId && unitIdSet.has(progress.currentUnitId.toString()));
+            const hasValidLesson = Boolean(progress.currentLessonId && lessonIdSet.has(progress.currentLessonId.toString()));
+
+            if (!hasValidPart || (!hasValidUnit && units.length > 0) || (!hasValidLesson && lessons.length > 0)) {
+                let targetPart = parts[0];
+                let targetUnit = targetPart
+                    ? units.find((u) => u.partId.toString() === targetPart._id.toString() && u.isPublished !== false)
+                    : undefined;
+                let targetLesson = targetUnit
+                    ? lessons.find((l) => l.unitId.toString() === targetUnit._id.toString() && l.isPublished !== false)
+                    : undefined;
+
+                // Prefer the first incomplete published lesson across the curriculum if available
+                outer: for (const p of parts) {
+                    const pUnits = units.filter((u) => u.partId.toString() === p._id.toString() && u.isPublished !== false);
+                    for (const u of pUnits) {
+                        const uLessons = lessons.filter((l) => l.unitId.toString() === u._id.toString() && l.isPublished !== false);
+                        for (const l of uLessons) {
+                            if (!completedLessonSet.has(l._id.toString())) {
+                                targetPart = p;
+                                targetUnit = u;
+                                targetLesson = l;
+                                break outer;
+                            }
+                        }
+                    }
+                }
+
+                let targetDayId = progress.currentDayId;
+                if (targetLesson && (!hasValidLesson || !targetDayId)) {
+                    const firstDay = await this.dayModel
+                        .findOne({ lessonId: targetLesson._id })
+                        .sort({ order: 1, createdAt: 1 })
+                        .lean()
+                        .exec();
+                    targetDayId = firstDay?._id;
+                }
+
+                progress.currentPartId = targetPart?._id;
+                progress.currentUnitId = targetUnit?._id;
+                progress.currentLessonId = targetLesson?._id;
+                progress.currentDayId = targetDayId;
+
+                if (typeof progress.save === 'function') {
+                    await progress.save();
+                }
+            }
         }
 
         return progress;

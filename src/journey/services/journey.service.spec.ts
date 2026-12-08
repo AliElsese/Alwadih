@@ -570,4 +570,39 @@ describe('JourneyService', () => {
         const unitLessons = res.parts[0].units[0].lessons;
         expect(unitLessons.some((l) => l.id === unpublishedLessonId.toString())).toBe(false);
     });
+
+    it('should self-heal null/stale UserProgress pointers and always unlock first Part, Unit, and Lesson', async () => {
+        const saveMock = vi.fn().mockResolvedValue(undefined);
+        const staleProgressDoc: any = {
+            userId: new Types.ObjectId(mockUserId),
+            currentPartId: null,
+            currentUnitId: null,
+            currentLessonId: null,
+            currentDayId: null,
+            completedPartIds: [],
+            completedUnitIds: [],
+            completedLessonIds: [],
+            completedDayIds: [],
+            completedPhaseIds: [],
+            completedStepIds: [],
+            save: saveMock,
+        };
+
+        mockUserProgressModel.findOne.mockReturnValue({
+            exec: vi.fn().mockResolvedValue(staleProgressDoc),
+        });
+
+        const res = await service.getLearningJourney(mockUserId, {}, AppLanguage.AR);
+
+        expect(saveMock).toHaveBeenCalledTimes(1);
+        expect(staleProgressDoc.currentPartId).toEqual(mockPart1Id);
+        expect(staleProgressDoc.currentUnitId).toEqual(mockUnit1Id);
+        expect(staleProgressDoc.currentLessonId).toEqual(mockLesson1Id);
+        expect(staleProgressDoc.currentDayId).toEqual(mockDay1Id);
+
+        expect(res.parts[0].isAvailable).toBe(true);
+        expect(res.parts[0].units).toHaveLength(1);
+        expect(res.parts[0].units[0].lessons[0].status).toBe(LessonProgressStatus.CURRENT);
+        expect(res.parts[0].units[0].lessons[1].status).toBe(LessonProgressStatus.LOCKED);
+    });
 });
