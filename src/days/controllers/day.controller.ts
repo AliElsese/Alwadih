@@ -109,6 +109,13 @@ export class DayController {
                         layouts: [],
                         blockLayouts: [],
                     },
+                    {
+                        pattern: 'PATTERN_5',
+                        allowedLayouts: ['BLOCKS'],
+                        allowedBlockLayouts: ['NUMBERED-NOTES', 'GRID-3', 'GRID-2', 'BANNER'],
+                        layouts: [],
+                        blockLayouts: [],
+                    },
                 ],
             },
         },

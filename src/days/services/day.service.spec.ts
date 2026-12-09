@@ -88,6 +88,16 @@ describe('DayService & Day/Step integration', () => {
         ]);
         expect(res.patterns[3].blockLayouts).toHaveLength(5);
 
+        expect(res.patterns[4].pattern).toBe(DayPattern.PATTERN_5);
+        expect(res.patterns[4].allowedLayouts).toEqual([StepLayoutType.BLOCKS]);
+        expect(res.patterns[4].allowedBlockLayouts).toEqual([
+            StepLayoutType.NUMBERED_NOTES,
+            StepLayoutType.GRID_3,
+            StepLayoutType.GRID_2,
+            StepLayoutType.BANNER,
+        ]);
+        expect(res.patterns[4].blockLayouts).toHaveLength(4);
+
         expect(res.patterns[7]).toEqual({
             pattern: DayPattern.PATTERN_8,
             allowedLayouts: [],
