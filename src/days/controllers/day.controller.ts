@@ -1,10 +1,11 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { DayService } from '../services/day.service.js';
 import { CreateDayDto } from '../dtos/create-day.dto.js';
 import { UpdateDayDto } from '../dtos/update-day.dto.js';
 import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
 import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
+import { dayContentPatternExamples } from '../examples/day-content.examples.js';
 import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { UserRole } from '../../auth/enums/auth.enum.js';
@@ -73,9 +74,13 @@ export class DayController {
     @Post(':dayId/content')
     @ApiOperation({
         summary: 'Create day content (bulk add steps)',
-        description: 'Adds the ordered list of steps for a Day after validating each step\'s `phaseType` against `dayPhases`, `layoutType` and inner `blocks` against `day.pattern`, layout `data`, and unique required `order`.',
+        description: 'Adds the ordered list of steps for a Day after validating each step\'s `phaseType` against `dayPhases`, `layoutType` and inner `blocks` against `day.pattern`, layout `data`, and unique required `order`. Select any pattern (`PATTERN_1`–`PATTERN_7`) from the request body Examples dropdown.',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
+    @ApiBody({
+        type: CreateDayContentDto,
+        examples: dayContentPatternExamples,
+    })
     @ApiResponse({
         status: 201,
         description: 'Day content created successfully.',

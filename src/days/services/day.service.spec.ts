@@ -4,6 +4,7 @@ import { Types } from 'mongoose';
 import { DayService } from './day.service.js';
 import { DayPattern } from '../enums/day-pattern.enum.js';
 import { PhaseType } from '../enums/phase-type.enum.js';
+import { dayContentPatternExamples } from '../examples/day-content.examples.js';
 import { StepService } from '../../steps/services/step.service.js';
 import { StepLayoutType } from '../../steps/enums/step.enum.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
@@ -448,5 +449,27 @@ describe('DayService & Day/Step integration', () => {
                 AppLanguage.EN,
             ),
         ).rejects.toThrow(BadRequestException);
+    });
+
+    it('dayContentPatternExamples has valid createDayContent payloads for all 7 patterns', async () => {
+        const allPatterns = Object.values(DayPattern);
+        expect(Object.keys(dayContentPatternExamples)).toEqual(allPatterns);
+
+        for (const pattern of allPatterns) {
+            dayModelMock.findById.mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        pattern,
+                        dayPhases: [PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING],
+                    }),
+                }),
+            });
+
+            const payload = dayContentPatternExamples[pattern].value;
+            const res = await dayService.createDayContent(dayId.toString(), payload, AppLanguage.EN);
+            expect(res.count).toBe(payload.steps.length);
+            expect(res.steps).toHaveLength(payload.steps.length);
+        }
     });
 });
