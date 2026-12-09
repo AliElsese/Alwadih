@@ -9,10 +9,12 @@ describe('LessonService', () => {
     const part2Id = new Types.ObjectId();
     const unit1Id = new Types.ObjectId();
     const lesson1Id = new Types.ObjectId();
+    const day1Id = new Types.ObjectId();
 
     let lessonModelMock: any;
     let unitModelMock: any;
     let partModelMock: any;
+    let dayModelMock: any;
     let cleanupServiceMock: any;
     let service: LessonService;
 
@@ -72,12 +74,38 @@ describe('LessonService', () => {
             }),
         };
 
+        dayModelMock = {
+            find: vi.fn().mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                    sort: vi.fn().mockReturnValue({
+                        lean: vi.fn().mockReturnValue({
+                            exec: vi.fn().mockResolvedValue([
+                                {
+                                    _id: day1Id,
+                                    nameAr: 'اليوم الأول',
+                                    nameEn: 'Day 1',
+                                    order: 1,
+                                    pattern: 'PATTERN_1',
+                                    dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
+                                    fromPage: 1,
+                                    toPage: 3,
+                                    expectedTime: 15,
+                                    lessonId: lesson1Id,
+                                },
+                            ]),
+                        }),
+                    }),
+                }),
+            }),
+        };
+
         cleanupServiceMock = {};
 
         service = new LessonService(
             lessonModelMock,
             unitModelMock,
             partModelMock,
+            dayModelMock,
             cleanupServiceMock,
         );
     });
@@ -200,5 +228,19 @@ describe('LessonService', () => {
         expect(lessonModelMock.find).toHaveBeenCalledWith({ unitId: { $in: [unit1Id] } });
         expect(res.count).toBe(1);
         expect(res.lessons[0].partId).toBe(part1Id.toString());
+        expect(res.lessons[0].daysCount).toBe(1);
+        expect(res.lessons[0].days).toEqual([
+            {
+                id: day1Id.toString(),
+                nameAr: 'اليوم الأول',
+                nameEn: 'Day 1',
+                order: 1,
+                pattern: 'PATTERN_1',
+                dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
+                fromPage: 1,
+                toPage: 3,
+                expectedTime: 15,
+            },
+        ]);
     });
 });

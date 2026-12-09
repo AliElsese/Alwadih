@@ -71,7 +71,7 @@ export class LessonController {
     @Get()
     @ApiOperation({
         summary: 'Get all lessons',
-        description: 'Retrieves all lessons sorted by `order`, optionally filtered by `partId` and/or `unitId`. Each lesson includes its parent `partId`, `fromPage`, `toPage`, `isPublished`, and auto-calculated `days`.',
+        description: 'Retrieves all lessons sorted by `order`, optionally filtered by `partId` and/or `unitId`. Each lesson includes its parent `partId`, `fromPage`, `toPage`, `isPublished`, `daysCount`, and sorted `days` (with `pattern` and `dayPhases`).',
     })
     @ApiResponse({
         status: 200,
@@ -85,7 +85,7 @@ export class LessonController {
                         id: '674123abc456def789012347',
                         nameAr: 'الدرس الأول: الحروف الحلقية',
                         nameEn: 'Lesson 1: Throat Letters',
-                        days: 2,
+                        daysCount: 1,
                         fromPage: 1,
                         toPage: 5,
                         isPublished: true,
@@ -100,6 +100,19 @@ export class LessonController {
                             labelEn: 'Part 1 - 1 lesson',
                             partId: '674123abc456def789012345',
                         },
+                        days: [
+                            {
+                                id: '674123abc456def789012348',
+                                nameAr: 'اليوم الأول',
+                                nameEn: 'Day 1',
+                                order: 1,
+                                pattern: 'PATTERN_1',
+                                dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
+                                fromPage: 1,
+                                toPage: 3,
+                                expectedTime: 15,
+                            },
+                        ],
                     },
                 ],
             },
@@ -115,7 +128,10 @@ export class LessonController {
     }
 
     @Get(':id')
-    @ApiOperation({ summary: 'Get lesson by ID' })
+    @ApiOperation({
+        summary: 'Get lesson by ID',
+        description: 'Retrieves a single lesson by ID including `daysCount` and its sorted `days` (with `pattern` and `dayPhases`).',
+    })
     @ApiParam({ name: 'id', description: 'Lesson MongoDB ObjectId', example: '674123abc456def789012347' })
     @ApiResponse({
         status: 200,
@@ -127,13 +143,26 @@ export class LessonController {
                     id: '674123abc456def789012347',
                     nameAr: 'الدرس الأول: الحروف الحلقية',
                     nameEn: 'Lesson 1: Throat Letters',
-                    days: 2,
+                    daysCount: 1,
                     fromPage: 1,
                     toPage: 5,
                     isPublished: true,
                     partId: '674123abc456def789012345',
                     unitId: '674123abc456def789012346',
                     order: 1,
+                    days: [
+                        {
+                            id: '674123abc456def789012348',
+                            nameAr: 'اليوم الأول',
+                            nameEn: 'Day 1',
+                            order: 1,
+                            pattern: 'PATTERN_1',
+                            dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
+                            fromPage: 1,
+                            toPage: 3,
+                            expectedTime: 15,
+                        },
+                    ],
                 },
             },
         },

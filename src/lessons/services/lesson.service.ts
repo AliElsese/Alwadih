@@ -9,6 +9,9 @@ import { Model, isValidObjectId } from 'mongoose';
 import { Lesson } from '../schemas/lesson.schema.js';
 import { Unit } from '../../units/schemas/unit.schema.js';
 import { Part } from '../../parts/schemas/part.schema.js';
+import { Day } from '../../days/schemas/day.schema.js';
+import { DayPattern } from '../../days/enums/day-pattern.enum.js';
+import { PhaseType } from '../../days/enums/phase-type.enum.js';
 import { CreateLessonDto } from '../dtos/create-lesson.dto.js';
 import { UpdateLessonDto } from '../dtos/update-lesson.dto.js';
 import { GetLessonsQueryDto } from '../dtos/get-lessons-query.dto.js';
@@ -26,6 +29,7 @@ export class LessonService {
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
         @InjectModel(Unit.name) private UnitModel: Model<Unit>,
         @InjectModel(Part.name) private PartModel: Model<Part>,
+        @InjectModel(Day.name) private DayModel: Model<Day>,
         private readonly curriculumCleanupService: CurriculumCleanupService,
     ) { }
 
@@ -100,15 +104,17 @@ export class LessonService {
             .populate('unitId', UNIT_POPULATE_FIELDS)
             .exec();
 
+        const enrichedLessons = await this.attachDaysToLessons(lessons);
+
         return {
             message: msg.lessonsRetrievedSuccess,
-            count: lessons.length,
-            lessons: lessons.map((lesson) => this.formatLesson(lesson)),
+            count: enrichedLessons.length,
+            lessons: enrichedLessons,
         };
     }
 
     /**
-     * Retrieves a single lesson by its identifier.
+     * Retrieves a single lesson by its identifier, including its days with pattern and dayPhases.
      */
     async getLessonById(
         id: string,
@@ -125,9 +131,11 @@ export class LessonService {
             throw new NotFoundException(msg.lessonNotFound);
         }
 
+        const [enrichedLesson] = await this.attachDaysToLessons([lesson]);
+
         return {
             message: msg.lessonRetrievedSuccess,
-            lesson: this.formatLesson(lesson),
+            lesson: enrichedLesson,
         };
     }
 
@@ -373,6 +381,64 @@ export class LessonService {
         if (existing) {
             throw new ConflictException(msg.lessonAlreadyExists);
         }
+    }
+
+    /**
+     * Loads sorted Day summaries (including pattern and dayPhases) for a list of lessons in a single query.
+     */
+    private async attachDaysToLessons(lessons: Lesson[]) {
+        if (lessons.length === 0) {
+            return [];
+        }
+
+        const lessonIds = lessons.map((lesson) => lesson._id);
+        const days = await this.DayModel.find({ lessonId: { $in: lessonIds } })
+            .select('_id nameAr nameEn order pattern dayPhases fromPage toPage expectedTime lessonId')
+            .sort({ order: 1, createdAt: 1 })
+            .lean()
+            .exec();
+
+        const daysByLessonId = new Map<
+            string,
+            Array<{
+                id: string;
+                nameAr: string;
+                nameEn: string;
+                order: number;
+                pattern: DayPattern;
+                dayPhases: PhaseType[];
+                fromPage: number;
+                toPage: number;
+                expectedTime: number;
+            }>
+        >();
+
+        for (const day of days) {
+            const lessonKey = day.lessonId.toString();
+            const list = daysByLessonId.get(lessonKey) ?? [];
+            list.push({
+                id: day._id.toString(),
+                nameAr: day.nameAr,
+                nameEn: day.nameEn,
+                order: day.order ?? 1,
+                pattern: day.pattern,
+                dayPhases: day.dayPhases ?? [],
+                fromPage: day.fromPage,
+                toPage: day.toPage,
+                expectedTime: day.expectedTime ?? 15,
+            });
+            daysByLessonId.set(lessonKey, list);
+        }
+
+        return lessons.map((lesson) => {
+            const lessonDays = daysByLessonId.get(lesson._id.toString()) ?? [];
+            const formatted = this.formatLesson(lesson);
+            return {
+                ...formatted,
+                daysCount: lessonDays.length,
+                days: lessonDays,
+            };
+        });
     }
 
     /**
