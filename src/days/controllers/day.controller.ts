@@ -116,6 +116,13 @@ export class DayController {
                         layouts: [],
                         blockLayouts: [],
                     },
+                    {
+                        pattern: 'PATTERN_6',
+                        allowedLayouts: ['BLOCKS'],
+                        allowedBlockLayouts: ['BANNER', 'QURAN-EXAMPLES'],
+                        layouts: [],
+                        blockLayouts: [],
+                    },
                 ],
             },
         },

@@ -126,6 +126,7 @@ export interface QuranExampleItem {
 }
 
 export interface QuranExamplesData {
+    title?: string;
     examples: QuranExampleItem[];
 }
 

@@ -249,6 +249,9 @@ function validatePartsToWordData(data: Record<string, unknown>): ValidationResul
 
 // ─── QURAN-EXAMPLES validator ─────────────────────────────────────────────────
 function validateQuranExamplesData(data: Record<string, unknown>): ValidationResult {
+    if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
+        return { valid: false, message: 'data.title must be a non-empty string when provided.' };
+    }
     if (!Array.isArray(data.examples) || data.examples.length === 0) {
         return { valid: false, message: 'data.examples is required and must be a non-empty array.' };
     }

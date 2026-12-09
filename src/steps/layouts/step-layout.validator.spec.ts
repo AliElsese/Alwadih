@@ -88,6 +88,17 @@ describe('validateStepLayoutData (13 StepLayoutType values)', () => {
         ).toBe(true);
     });
 
+    it('accepts PATTERN_6 variant: QURAN-EXAMPLES with optional title', () => {
+        expect(
+            validateStepLayoutData(StepLayoutType.QURAN_EXAMPLES, {
+                title: 'تدريب على **المد بالياء** في صورة جمل',
+                examples: [
+                    { id: 'yasin-73', text: '**فِي**هَا مَنَٰفِعُ وَمَشَارِبُۚ', surah: 36, ayah: 73, target: 'mushaf' },
+                ],
+            }).valid,
+        ).toBe(true);
+    });
+
     it.each([StepLayoutType.GRID_2, StepLayoutType.GRID_3, StepLayoutType.GRID_4, StepLayoutType.GRID_5])(
         'rejects empty items for %s',
         (layoutType) => {

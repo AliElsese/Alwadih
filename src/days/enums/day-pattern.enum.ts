@@ -20,7 +20,7 @@ export const DAY_PATTERN_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
     [DayPattern.PATTERN_3]: [StepLayoutType.BLOCKS],
     [DayPattern.PATTERN_4]: [StepLayoutType.BLOCKS],
     [DayPattern.PATTERN_5]: [StepLayoutType.BLOCKS],
-    [DayPattern.PATTERN_6]: [],
+    [DayPattern.PATTERN_6]: [StepLayoutType.BLOCKS],
     [DayPattern.PATTERN_7]: [],
     [DayPattern.PATTERN_8]: [],
 };
@@ -66,7 +66,10 @@ export const DAY_PATTERN_BLOCK_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
         StepLayoutType.GRID_2,
         StepLayoutType.BANNER,
     ],
-    [DayPattern.PATTERN_6]: [],
+    [DayPattern.PATTERN_6]: [
+        StepLayoutType.BANNER,
+        StepLayoutType.QURAN_EXAMPLES,
+    ],
     [DayPattern.PATTERN_7]: [],
     [DayPattern.PATTERN_8]: [],
 };
