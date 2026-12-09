@@ -160,15 +160,19 @@ export class DayService {
                 throw new BadRequestException(`steps[${i}]: ${msg.phaseNotEnabledForDay}`);
             }
 
-            if (allowedLayouts.length > 0 && !allowedLayouts.includes(layoutType)) {
-                throw new BadRequestException(`steps[${i}]: ${msg.layoutNotAllowedForDayPattern}`);
+            if (!allowedLayouts.includes(layoutType)) {
+                throw new BadRequestException(
+                    `steps[${i}]: ${msg.layoutNotAllowedForDayPattern} (${day.pattern} allows: ${allowedLayouts.join(', ')})`,
+                );
             }
 
-            if (layoutType === StepLayoutType.BLOCKS && Array.isArray(item.data?.blocks) && allowedBlockLayouts.length > 0) {
-                for (const block of item.data.blocks) {
-                    const blockLayout = (block as { layoutType?: StepLayoutType })?.layoutType;
+            if (layoutType === StepLayoutType.BLOCKS && Array.isArray(item.data?.blocks)) {
+                for (let j = 0; j < item.data.blocks.length; j++) {
+                    const blockLayout = (item.data.blocks[j] as { layoutType?: StepLayoutType })?.layoutType;
                     if (!blockLayout || !allowedBlockLayouts.includes(blockLayout)) {
-                        throw new BadRequestException(`steps[${i}]: ${msg.blockLayoutNotAllowedForDayPattern}`);
+                        throw new BadRequestException(
+                            `steps[${i}].data.blocks[${j}] (${String(blockLayout ?? 'unknown')}): ${msg.blockLayoutNotAllowedForDayPattern} (${day.pattern} allows: ${allowedBlockLayouts.join(', ')})`,
+                        );
                     }
                 }
             }

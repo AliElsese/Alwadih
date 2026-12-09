@@ -400,5 +400,53 @@ describe('DayService & Day/Step integration', () => {
                 AppLanguage.EN,
             ),
         ).rejects.toThrow(ConflictException);
+
+        // Disallowed inner block layout for PATTERN_1 (RULE-CARD) must throw BadRequestException with block index & allowed list
+        await expect(
+            dayService.createDayContent(
+                dayId.toString(),
+                {
+                    steps: [
+                        {
+                            phaseType: PhaseType.LEARNING,
+                            order: 1,
+                            data: {
+                                blocks: [
+                                    {
+                                        layoutType: StepLayoutType.RULE_CARD,
+                                        data: { tag: 'القاعدة', term: 'المد', definition: 'تعريف', letters: [{ text: 'ا' }] },
+                                    },
+                                ],
+                            },
+                        },
+                    ],
+                },
+                AppLanguage.EN,
+            ),
+        ).rejects.toThrow(/steps\[0\]\.data\.blocks\[0\] \(RULE-CARD\)/);
+
+        // Invalid inner block data (empty GRID-5 items) must throw BadRequestException
+        await expect(
+            dayService.createDayContent(
+                dayId.toString(),
+                {
+                    steps: [
+                        {
+                            phaseType: PhaseType.LEARNING,
+                            order: 1,
+                            data: {
+                                blocks: [
+                                    {
+                                        layoutType: StepLayoutType.GRID_5,
+                                        data: { title: 'قاعدة الكسر', items: [] },
+                                    },
+                                ],
+                            },
+                        },
+                    ],
+                },
+                AppLanguage.EN,
+            ),
+        ).rejects.toThrow(BadRequestException);
     });
 });
