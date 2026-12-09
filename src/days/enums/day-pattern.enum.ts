@@ -12,8 +12,7 @@ export enum DayPattern {
 }
 
 /**
- * Maps each Part 1 DayPattern to its allowed StepLayoutType values.
- * Patterns 2-8 remain empty until their layouts are assigned.
+ * Maps each Part 1 DayPattern to its allowed top-level StepLayoutType values.
  */
 export const DAY_PATTERN_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
     [DayPattern.PATTERN_1]: [
@@ -21,8 +20,31 @@ export const DAY_PATTERN_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
         StepLayoutType.LETTER_FORMS_WORD_BUILDER,
         StepLayoutType.GRID_2,
         StepLayoutType.GRID_4,
+        StepLayoutType.BLOCKS,
     ],
-    [DayPattern.PATTERN_2]: [],
+    [DayPattern.PATTERN_2]: [StepLayoutType.BLOCKS],
+    [DayPattern.PATTERN_3]: [],
+    [DayPattern.PATTERN_4]: [],
+    [DayPattern.PATTERN_5]: [],
+    [DayPattern.PATTERN_6]: [],
+    [DayPattern.PATTERN_7]: [],
+    [DayPattern.PATTERN_8]: [],
+};
+
+/**
+ * Maps each Part 1 DayPattern to the inner StepLayoutType values allowed inside a BLOCKS step.
+ */
+export const DAY_PATTERN_BLOCK_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
+    [DayPattern.PATTERN_1]: [StepLayoutType.BANNER],
+    [DayPattern.PATTERN_2]: [
+        StepLayoutType.RULE_CARD,
+        StepLayoutType.NUMBERED_NOTES,
+        StepLayoutType.GRID_3,
+        StepLayoutType.BANNER,
+        StepLayoutType.TRANSFORM_TABLE,
+        StepLayoutType.PARTS_TO_WORD,
+        StepLayoutType.QURAN_EXAMPLES,
+    ],
     [DayPattern.PATTERN_3]: [],
     [DayPattern.PATTERN_4]: [],
     [DayPattern.PATTERN_5]: [],
@@ -36,4 +58,11 @@ export function getAllowedLayoutsForPattern(pattern?: DayPattern): StepLayoutTyp
         return [];
     }
     return DAY_PATTERN_LAYOUTS[pattern] ?? [];
+}
+
+export function getAllowedBlockLayoutsForPattern(pattern?: DayPattern): StepLayoutType[] {
+    if (!pattern) {
+        return [];
+    }
+    return DAY_PATTERN_BLOCK_LAYOUTS[pattern] ?? [];
 }

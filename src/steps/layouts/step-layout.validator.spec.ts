@@ -3,7 +3,7 @@ import { validateStepLayoutData } from './step-layout.validator.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 import { stepLayoutSamples } from './step-layout.samples.js';
 
-describe('validateStepLayoutData (9 StepLayoutType values)', () => {
+describe('validateStepLayoutData (12 StepLayoutType values)', () => {
     it.each(Object.values(StepLayoutType))(
         'accepts sample payload for %s',
         (layoutType) => {
@@ -25,13 +25,27 @@ describe('validateStepLayoutData (9 StepLayoutType values)', () => {
         expect(result.valid).toBe(false);
     });
 
-    it.each([
-        StepLayoutType.RULE_CARD,
-        StepLayoutType.NUMBERED_NOTES,
-        StepLayoutType.TRANSFORM_TABLE,
-        StepLayoutType.PARTS_TO_WORD,
-    ])('rejects empty data object for %s', (layoutType) => {
-        const result = validateStepLayoutData(layoutType, {});
+    it('rejects nested BLOCKS inside BLOCKS', () => {
+        const result = validateStepLayoutData(StepLayoutType.BLOCKS, {
+            blocks: [
+                {
+                    layoutType: StepLayoutType.BLOCKS,
+                    data: { blocks: [] },
+                },
+            ],
+        });
+        expect(result.valid).toBe(false);
+    });
+
+    it('rejects BLOCKS with invalid inner block data', () => {
+        const result = validateStepLayoutData(StepLayoutType.BLOCKS, {
+            blocks: [
+                {
+                    layoutType: StepLayoutType.QURAN_EXAMPLES,
+                    data: { examples: [{ id: 'bad', text: 'نص', surah: 0, ayah: 1, target: 'mushaf' }] },
+                },
+            ],
+        });
         expect(result.valid).toBe(false);
     });
 });

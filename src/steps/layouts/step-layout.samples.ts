@@ -22,9 +22,120 @@ const GRID_SAMPLE_DATA: Record<string, unknown> = {
     ],
 };
 
+const GRID_3_SAMPLE_DATA: Record<string, unknown> = {
+    items: [
+        { text: 'أَ ءَا', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+        { text: 'بَـ بَا', audioUrl: 'asset:assets/ArabicLetters-audio/Ba/Ba1.mp3' },
+        { text: 'تَـ تَا', audioUrl: 'asset:assets/ArabicLetters-audio/Taa/Taa1.mp3' },
+        { text: 'ثَـ ثَا', audioUrl: 'asset:assets/ArabicLetters-audio/Thaa/Thaa1.mp3' },
+        { text: 'جَـ جَا', audioUrl: 'asset:assets/ArabicLetters-audio/Jeem/Jeem1.mp3' },
+        { text: 'حَـ حَا', audioUrl: 'asset:assets/ArabicLetters-audio/Haa/Haa1.mp3' },
+    ],
+};
+
+const RULE_CARD_SAMPLE_DATA: Record<string, unknown> = {
+    tag: 'القاعدة',
+    term: 'المد',
+    definition: 'هو إطالة الصوت بأحد أحرف المد',
+    letters: [
+        { text: 'ا', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+        { text: 'ى', audioUrl: 'asset:assets/ArabicLetters-audio/Yaa/yaa1.mp3' },
+        { text: 'و', audioUrl: 'asset:assets/ArabicLetters-audio/Waa/Waa1.mp3' },
+    ],
+};
+
+const NUMBERED_NOTES_SAMPLE_DATA: Record<string, unknown> = {
+    heading: 'شروط المد بالألف',
+    items: [
+        '**خالي** من **الحركات**',
+        '**يسبقه** حرف مفتوح',
+        '**لا يأتي** ألف المد في **أول** الكلام لأنه حرف ساكن والعرب لا تبدأ بالساكن',
+    ],
+};
+
+const BANNER_SAMPLE_DATA: Record<string, unknown> = {
+    descriptionAr: 'استمع، ولاحظ كيف يطول الصوت مع ألف المد.',
+    descriptionEn: 'Listen, and notice how the sound gets longer with the madd alif.',
+    type: 'SOUND',
+};
+
+const TRANSFORM_TABLE_SAMPLE_DATA: Record<string, unknown> = {
+    columns: ['صوت قصير', 'ألف المد', 'صوت طويل'],
+    rows: [
+        {
+            cells: [
+                { text: 'ءَ أَ ئَـ', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+                { text: 'ا' },
+                { text: 'ءَا', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+            ],
+        },
+        {
+            cells: [
+                { text: 'بَـ', audioUrl: 'asset:assets/ArabicLetters-audio/Ba/Ba1.mp3' },
+                { text: 'ا' },
+                { text: 'بَا', audioUrl: 'asset:assets/ArabicLetters-audio/Ba/Ba1.mp3' },
+            ],
+        },
+        {
+            cells: [
+                { text: 'تَـ', audioUrl: 'asset:assets/ArabicLetters-audio/Taa/Taa1.mp3' },
+                { text: 'ا' },
+                { text: 'تَا', audioUrl: 'asset:assets/ArabicLetters-audio/Taa/Taa1.mp3' },
+            ],
+        },
+    ],
+};
+
+const PARTS_TO_WORD_SAMPLE_DATA: Record<string, unknown> = {
+    words: [
+        {
+            parts: [
+                { text: 'ءَ', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+                { text: 'ا' },
+                { text: 'خَرَ', audioUrl: 'asset:assets/ArabicLetters-audio/Khaa/Khaa1.mp3' },
+            ],
+            word: { text: 'ءَاخَرَ', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+        },
+        {
+            parts: [
+                { text: 'ءَ', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+                { text: 'ا' },
+                { text: 'يَاتُ', audioUrl: 'asset:assets/ArabicLetters-audio/Yaa/yaa1.mp3' },
+            ],
+            word: { text: 'ءَايَاتُ', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+        },
+    ],
+};
+
+const QURAN_EXAMPLES_SAMPLE_DATA: Record<string, unknown> = {
+    examples: [
+        {
+            id: 'furqan-70',
+            text: 'تَابَ وَءَامَنَ وَعَمِلَ',
+            surah: 25,
+            ayah: 70,
+            target: 'mushaf',
+        },
+        {
+            id: 'nisa-3',
+            text: 'وَثُلَٰثَ وَرُبَٰعَ',
+            surah: 4,
+            ayah: 3,
+            target: 'mushaf',
+        },
+        {
+            id: 'al-imran-59',
+            text: 'كَمَثَلِ ءَادَمَ',
+            surah: 3,
+            ayah: 59,
+            target: 'mushaf',
+        },
+    ],
+};
+
 export const stepLayoutSamples: Record<StepLayoutType, Record<string, unknown>> = {
     [StepLayoutType.GRID_2]: GRID_SAMPLE_DATA,
-    [StepLayoutType.GRID_3]: GRID_SAMPLE_DATA,
+    [StepLayoutType.GRID_3]: GRID_3_SAMPLE_DATA,
     [StepLayoutType.GRID_4]: GRID_SAMPLE_DATA,
     [StepLayoutType.GRID_5]: GRID_SAMPLE_DATA,
     [StepLayoutType.LETTER_FORMS_WORD_BUILDER]: {
@@ -89,20 +200,17 @@ export const stepLayoutSamples: Record<StepLayoutType, Record<string, unknown>> 
             },
         ],
     },
-    [StepLayoutType.RULE_CARD]: {
-        title: 'القاعدة',
-        description: 'شرح القاعدة التعليمية',
-    },
-    [StepLayoutType.NUMBERED_NOTES]: {
-        title: 'ملاحظات مهمة',
-        items: ['الملاحظة الأولى', 'الملاحظة الثانية'],
-    },
-    [StepLayoutType.TRANSFORM_TABLE]: {
-        title: 'جدول التحويل',
-        rows: [],
-    },
-    [StepLayoutType.PARTS_TO_WORD]: {
-        title: 'تركيب الكلمة',
-        items: [],
+    [StepLayoutType.RULE_CARD]: RULE_CARD_SAMPLE_DATA,
+    [StepLayoutType.NUMBERED_NOTES]: NUMBERED_NOTES_SAMPLE_DATA,
+    [StepLayoutType.BANNER]: BANNER_SAMPLE_DATA,
+    [StepLayoutType.TRANSFORM_TABLE]: TRANSFORM_TABLE_SAMPLE_DATA,
+    [StepLayoutType.PARTS_TO_WORD]: PARTS_TO_WORD_SAMPLE_DATA,
+    [StepLayoutType.QURAN_EXAMPLES]: QURAN_EXAMPLES_SAMPLE_DATA,
+    [StepLayoutType.BLOCKS]: {
+        blocks: [
+            { layoutType: StepLayoutType.BANNER, data: BANNER_SAMPLE_DATA },
+            { layoutType: StepLayoutType.RULE_CARD, data: RULE_CARD_SAMPLE_DATA },
+            { layoutType: StepLayoutType.NUMBERED_NOTES, data: NUMBERED_NOTES_SAMPLE_DATA },
+        ],
     },
 };

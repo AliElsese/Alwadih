@@ -15,6 +15,12 @@ export class Step extends Document {
     @Prop({ required: true, trim: true })
     type: string;
 
+    @Prop({ required: false, trim: true })
+    tabNameAr?: string;
+
+    @Prop({ required: false, trim: true })
+    tabNameEn?: string;
+
     @Prop({
         type: String,
         enum: Object.values(StepLayoutType),

@@ -7,7 +7,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
 import { Step } from '../schemas/step.schema.js';
 import { Day } from '../../days/schemas/day.schema.js';
-import { getAllowedLayoutsForPattern } from '../../days/enums/day-pattern.enum.js';
+import {
+    getAllowedBlockLayoutsForPattern,
+    getAllowedLayoutsForPattern,
+} from '../../days/enums/day-pattern.enum.js';
 import { PhaseType } from '../../days/enums/phase-type.enum.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 import { validateStepLayoutData } from '../layouts/step-layout.validator.js';
@@ -40,11 +43,13 @@ export class StepService {
         const descriptionAr = createStepDto.descriptionAr.trim();
         const descriptionEn = createStepDto.descriptionEn.trim();
         const type = createStepDto.type.trim();
+        const tabNameAr = createStepDto.tabNameAr?.trim();
+        const tabNameEn = createStepDto.tabNameEn?.trim();
         const { layoutType, data, dayId, phaseType, order } = createStepDto;
 
         const day = await this.ensureDayExists(dayId, msg);
         this.ensurePhaseAllowedForDay(day.dayPhases, phaseType, msg);
-        this.ensureLayoutAllowedForDay(day.pattern, layoutType, msg);
+        this.ensureLayoutAllowedForDay(day.pattern, layoutType, data, msg);
         await ensureUniqueOrder(this.StepModel, order, msg.stepOrderAlreadyExists, { dayId });
 
         const layoutValidation = validateStepLayoutData(layoutType, data);
@@ -56,6 +61,8 @@ export class StepService {
             descriptionAr,
             descriptionEn,
             type,
+            ...(tabNameAr !== undefined && { tabNameAr }),
+            ...(tabNameEn !== undefined && { tabNameEn }),
             layoutType,
             data,
             dayId,
@@ -145,6 +152,8 @@ export class StepService {
             descriptionAr: string;
             descriptionEn: string;
             type: string;
+            tabNameAr: string;
+            tabNameEn: string;
             layoutType: StepLayoutType;
             data: Record<string, unknown>;
             dayId: string;
@@ -160,6 +169,12 @@ export class StepService {
         }
         if (updateStepDto.type !== undefined) {
             updateData.type = updateStepDto.type.trim();
+        }
+        if (updateStepDto.tabNameAr !== undefined) {
+            updateData.tabNameAr = updateStepDto.tabNameAr.trim();
+        }
+        if (updateStepDto.tabNameEn !== undefined) {
+            updateData.tabNameEn = updateStepDto.tabNameEn.trim();
         }
         if (updateStepDto.layoutType !== undefined) {
             updateData.layoutType = updateStepDto.layoutType;
@@ -182,13 +197,15 @@ export class StepService {
         if (
             updateData.dayId !== undefined ||
             updateData.phaseType !== undefined ||
-            updateData.layoutType !== undefined
+            updateData.layoutType !== undefined ||
+            updateData.data !== undefined
         ) {
             const targetDay = await this.ensureDayExists(targetDayId, msg);
             const finalPhaseType = updateData.phaseType ?? existingStep.phaseType;
             const finalLayoutType = updateData.layoutType ?? existingStep.layoutType;
+            const finalData = updateData.data ?? (existingStep.data as Record<string, unknown>);
             this.ensurePhaseAllowedForDay(targetDay.dayPhases, finalPhaseType, msg);
-            this.ensureLayoutAllowedForDay(targetDay.pattern, finalLayoutType, msg);
+            this.ensureLayoutAllowedForDay(targetDay.pattern, finalLayoutType, finalData, msg);
         }
 
         const targetOrder = updateData.order ?? existingStep.order;
@@ -301,16 +318,30 @@ export class StepService {
     }
 
     /**
-     * Validates that the step's layoutType is allowed by its parent Day's pattern.
+     * Validates that the step's layoutType (and inner BLOCKS layouts when applicable)
+     * are allowed by its parent Day's pattern.
      */
     private ensureLayoutAllowedForDay(
         pattern: Day['pattern'] | undefined,
         layoutType: StepLayoutType,
+        data: Record<string, unknown>,
         msg: ReturnType<typeof getMessages>,
     ) {
         const allowedLayouts = getAllowedLayoutsForPattern(pattern);
         if (allowedLayouts.length > 0 && !allowedLayouts.includes(layoutType)) {
             throw new BadRequestException(msg.layoutNotAllowedForDayPattern);
+        }
+
+        if (layoutType === StepLayoutType.BLOCKS && Array.isArray(data?.blocks)) {
+            const allowedBlockLayouts = getAllowedBlockLayoutsForPattern(pattern);
+            if (allowedBlockLayouts.length > 0) {
+                for (const block of data.blocks) {
+                    const blockLayout = (block as { layoutType?: StepLayoutType })?.layoutType;
+                    if (!blockLayout || !allowedBlockLayouts.includes(blockLayout)) {
+                        throw new BadRequestException(msg.blockLayoutNotAllowedForDayPattern);
+                    }
+                }
+            }
         }
     }
 
@@ -333,6 +364,8 @@ export class StepService {
             descriptionAr: step.descriptionAr,
             descriptionEn: step.descriptionEn,
             type: step.type,
+            ...(step.tabNameAr && { tabNameAr: step.tabNameAr }),
+            ...(step.tabNameEn && { tabNameEn: step.tabNameEn }),
             layoutType: step.layoutType,
             data: step.data,
             dayId: isPopulated ? dayDoc._id!.toString() : step.dayId.toString(),

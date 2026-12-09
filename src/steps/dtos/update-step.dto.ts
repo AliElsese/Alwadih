@@ -22,6 +22,18 @@ export class UpdateStepDto {
     @IsNotEmpty({ message: 'Step type cannot be empty.' })
     type?: string;
 
+    @ApiPropertyOptional({ description: 'Optional Arabic tab label (e.g. الكلمات / الجُمل).', example: 'الكلمات' })
+    @IsOptional()
+    @IsString({ message: 'Arabic tab name must be a valid string.' })
+    @IsNotEmpty({ message: 'Arabic tab name cannot be empty.' })
+    tabNameAr?: string;
+
+    @ApiPropertyOptional({ description: 'Optional English tab label (e.g. Words / Sentences).', example: 'Words' })
+    @IsOptional()
+    @IsString({ message: 'English tab name must be a valid string.' })
+    @IsNotEmpty({ message: 'English tab name cannot be empty.' })
+    tabNameEn?: string;
+
     @ApiPropertyOptional({ description: 'Updated UI layout type.', enum: StepLayoutType, example: StepLayoutType.GRID_4 })
     @IsOptional()
     @IsEnum(StepLayoutType, {

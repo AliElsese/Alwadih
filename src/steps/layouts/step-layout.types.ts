@@ -3,16 +3,12 @@ import { StepLayoutType } from '../enums/step.enum.js';
 // ─── Grid Item ────────────────────────────────────────────────────────────────
 // Used by: GRID-2 | GRID-3 | GRID-4 | GRID-5
 export interface GridItem {
-    /** Arabic letter or syllable to display */
     text: string;
-    /** URL of the audio clip for this letter on the external audio server */
     audioUrl: string;
 }
 
 export type GridLayoutData = {
-    /** Optional title to display above grid */
     title?: string;
-    /** Optional subtitle */
     subtitle?: string;
     items: GridItem[];
 };
@@ -26,26 +22,11 @@ export interface LetterFormItem {
 }
 
 export interface WordBuilderExample {
-    firstLetter: {
-        text: string;
-        audioUrl: string;
-    };
-    targetLetter: {
-        text: string;
-        audioUrl?: string;
-    };
-    blendedPart: {
-        text: string;
-        audioUrl: string;
-    };
-    remainingLetter: {
-        text: string;
-        audioUrl?: string;
-    };
-    fullWord: {
-        text: string;
-        audioUrl: string;
-    };
+    firstLetter: { text: string; audioUrl: string };
+    targetLetter: { text: string; audioUrl?: string };
+    blendedPart: { text: string; audioUrl: string };
+    remainingLetter: { text: string; audioUrl?: string };
+    fullWord: { text: string; audioUrl: string };
 }
 
 export interface LetterFormsWordBuilderSection {
@@ -62,14 +43,93 @@ export interface LetterFormsWordBuilderData {
     examples?: WordBuilderExample[];
 }
 
-// ─── Upcoming / Flexible Layout Data Shapes ───────────────────────────────────
-// Detailed strict schemas for these layouts will be refined in the next stage.
-export type RuleCardData = Record<string, unknown>;
-export type NumberedNotesData = Record<string, unknown>;
-export type TransformTableData = Record<string, unknown>;
-export type PartsToWordData = Record<string, unknown>;
+// ─── Rule Card ───────────────────────────────────────────────────────────────
+// Used by: RULE-CARD
+export interface RuleCardLetter {
+    text: string;
+    audioUrl?: string;
+}
 
-// ─── Discriminated union of ALL 9 layout data shapes ─────────────────────────
+export interface RuleCardData {
+    tag: string;
+    term: string;
+    definition: string;
+    letters: RuleCardLetter[];
+}
+
+// ─── Numbered Notes ──────────────────────────────────────────────────────────
+// Used by: NUMBERED-NOTES
+export interface NumberedNotesData {
+    heading: string;
+    items: string[];
+}
+
+// ─── Banner ──────────────────────────────────────────────────────────────────
+// Used by: BANNER
+export interface BannerData {
+    descriptionAr: string;
+    descriptionEn: string;
+    type: string;
+}
+
+// ─── Transform Table ─────────────────────────────────────────────────────────
+// Used by: TRANSFORM-TABLE
+export interface TransformTableCell {
+    text: string;
+    audioUrl?: string;
+}
+
+export interface TransformTableRow {
+    cells: TransformTableCell[];
+}
+
+export interface TransformTableData {
+    columns: string[];
+    rows: TransformTableRow[];
+}
+
+// ─── Parts to Word ───────────────────────────────────────────────────────────
+// Used by: PARTS-TO-WORD
+export interface WordPartItem {
+    text: string;
+    audioUrl?: string;
+}
+
+export interface PartsToWordEntry {
+    parts: WordPartItem[];
+    word: WordPartItem;
+}
+
+export interface PartsToWordData {
+    words: PartsToWordEntry[];
+}
+
+// ─── Quran Examples ──────────────────────────────────────────────────────────
+// Used by: QURAN-EXAMPLES
+export interface QuranExampleItem {
+    id: string;
+    text: string;
+    surah: number;
+    ayah: number;
+    target: string;
+}
+
+export interface QuranExamplesData {
+    examples: QuranExampleItem[];
+}
+
+// ─── Blocks (Composite Layout) ───────────────────────────────────────────────
+// Used by: BLOCKS
+export interface StepBlockItem {
+    layoutType: Exclude<StepLayoutType, StepLayoutType.BLOCKS>;
+    data: Record<string, unknown>;
+}
+
+export interface BlocksLayoutData {
+    blocks: StepBlockItem[];
+}
+
+// ─── Discriminated union of ALL 12 layout data shapes ────────────────────────
 export type StepLayoutData =
     | { layoutType: StepLayoutType.GRID_2; data: GridLayoutData }
     | { layoutType: StepLayoutType.GRID_3; data: GridLayoutData }
@@ -78,5 +138,8 @@ export type StepLayoutData =
     | { layoutType: StepLayoutType.LETTER_FORMS_WORD_BUILDER; data: LetterFormsWordBuilderData }
     | { layoutType: StepLayoutType.RULE_CARD; data: RuleCardData }
     | { layoutType: StepLayoutType.NUMBERED_NOTES; data: NumberedNotesData }
+    | { layoutType: StepLayoutType.BANNER; data: BannerData }
     | { layoutType: StepLayoutType.TRANSFORM_TABLE; data: TransformTableData }
-    | { layoutType: StepLayoutType.PARTS_TO_WORD; data: PartsToWordData };
+    | { layoutType: StepLayoutType.PARTS_TO_WORD; data: PartsToWordData }
+    | { layoutType: StepLayoutType.QURAN_EXAMPLES; data: QuranExamplesData }
+    | { layoutType: StepLayoutType.BLOCKS; data: BlocksLayoutData };

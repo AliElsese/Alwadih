@@ -16,8 +16,10 @@ import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 import {
+    DAY_PATTERN_BLOCK_LAYOUTS,
     DAY_PATTERN_LAYOUTS,
     DayPattern,
+    getAllowedBlockLayoutsForPattern,
     getAllowedLayoutsForPattern,
 } from '../enums/day-pattern.enum.js';
 import { PhaseType } from '../enums/phase-type.enum.js';
@@ -85,16 +87,23 @@ export class DayService {
     }
 
     /**
-     * Returns all Part 1 day patterns, their allowed layouts, and sample data for each layout.
+     * Returns all Part 1 day patterns, their allowed top-level and inner BLOCKS layouts,
+     * and sample data for each layout.
      */
     getDayPatterns(lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
         const patterns = Object.values(DayPattern).map((pattern) => {
             const allowedLayouts = DAY_PATTERN_LAYOUTS[pattern];
+            const allowedBlockLayouts = DAY_PATTERN_BLOCK_LAYOUTS[pattern];
             return {
                 pattern,
                 allowedLayouts,
+                allowedBlockLayouts,
                 layouts: allowedLayouts.map((layoutType) => ({
+                    layoutType,
+                    sampleData: stepLayoutSamples[layoutType],
+                })),
+                blockLayouts: allowedBlockLayouts.map((layoutType) => ({
                     layoutType,
                     sampleData: stepLayoutSamples[layoutType],
                 })),
@@ -443,6 +452,7 @@ export class DayService {
             toPage: day.toPage,
             pattern: day.pattern,
             allowedLayouts: getAllowedLayoutsForPattern(day.pattern),
+            allowedBlockLayouts: getAllowedBlockLayoutsForPattern(day.pattern),
             dayPhases: day.dayPhases ?? [],
             expectedTime: day.expectedTime ?? 15,
             lessonId: isPopulated ? lessonDoc._id!.toString() : day.lessonId.toString(),

@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsDefined, IsEnum, IsInt, IsMongoId, IsNotEmpty, IsObject, IsString, Min } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsDefined, IsEnum, IsInt, IsMongoId, IsNotEmpty, IsObject, IsOptional, IsString, Min } from 'class-validator';
 import { PhaseType } from '../../days/enums/phase-type.enum.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 
@@ -18,6 +18,18 @@ export class CreateStepDto {
     @IsString({ message: 'Step type must be a valid string.' })
     @IsNotEmpty({ message: 'Step type is required.' })
     type: string;
+
+    @ApiPropertyOptional({ description: 'Optional Arabic tab label (e.g. الكلمات / الجُمل).', example: 'الكلمات' })
+    @IsOptional()
+    @IsString({ message: 'Arabic tab name must be a valid string.' })
+    @IsNotEmpty({ message: 'Arabic tab name cannot be empty.' })
+    tabNameAr?: string;
+
+    @ApiPropertyOptional({ description: 'Optional English tab label (e.g. Words / Sentences).', example: 'Words' })
+    @IsOptional()
+    @IsString({ message: 'English tab name must be a valid string.' })
+    @IsNotEmpty({ message: 'English tab name cannot be empty.' })
+    tabNameEn?: string;
 
     @ApiProperty({
         description: 'UI layout template type. Determines the required structure of `data`. See `GET /steps/layout-samples`.',

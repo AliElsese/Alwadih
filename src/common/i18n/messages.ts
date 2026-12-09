@@ -134,6 +134,7 @@ export const messages = {
     invalidStepId: 'Invalid step identifier.',
     invalidStepData: 'Invalid step data for the given layout type.',
     layoutNotAllowedForDayPattern: 'This step layout is not allowed for the selected day pattern.',
+    blockLayoutNotAllowedForDayPattern: 'One or more inner block layouts are not allowed for the selected day pattern.',
     phaseNotEnabledForDay: 'This phase is not enabled for the selected day.',
 
     // Journey
@@ -292,6 +293,7 @@ export const messages = {
     invalidStepId: 'معرف الخطوة غير صالح.',
     invalidStepData: 'بيانات الخطوة غير صالحة للنوع المحدد.',
     layoutNotAllowedForDayPattern: 'هذا الـ layout غير مسموح به لـ pattern هذا اليوم.',
+    blockLayoutNotAllowedForDayPattern: 'يوجد layout داخلي داخل الـ BLOCKS غير مسموح به لـ pattern هذا اليوم.',
     phaseNotEnabledForDay: 'هذه المرحلة غير مفعلة لهذا اليوم.',
 
     // Journey

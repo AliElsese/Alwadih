@@ -8,13 +8,7 @@ const GRID_LAYOUTS: ReadonlySet<string> = new Set([
     StepLayoutType.GRID_5,
 ]);
 
-/** New layouts whose detailed payload schemas will be finalized in the content stage. */
-const STRUCTURED_OBJECT_LAYOUTS: ReadonlySet<string> = new Set([
-    StepLayoutType.RULE_CARD,
-    StepLayoutType.NUMBERED_NOTES,
-    StepLayoutType.TRANSFORM_TABLE,
-    StepLayoutType.PARTS_TO_WORD,
-]);
+const VALID_LAYOUT_TYPES: ReadonlySet<string> = new Set(Object.values(StepLayoutType));
 
 export interface ValidationResult {
     valid: boolean;
@@ -33,25 +27,229 @@ export function validateStepLayoutData(
         return { valid: false, message: 'Step data must be a non-null object.' };
     }
 
-    // ── GRID family (GRID-2, GRID-3, GRID-4, GRID-5) ─────────────────────────
     if (GRID_LAYOUTS.has(layoutType)) {
         return validateGridData(data);
     }
 
-    // ── LETTER-FORMS-WORD-BUILDER ─────────────────────────────────────────────
-    if (layoutType === StepLayoutType.LETTER_FORMS_WORD_BUILDER) {
-        return validateLetterFormsWordBuilderData(data);
+    switch (layoutType) {
+        case StepLayoutType.LETTER_FORMS_WORD_BUILDER:
+            return validateLetterFormsWordBuilderData(data);
+        case StepLayoutType.RULE_CARD:
+            return validateRuleCardData(data);
+        case StepLayoutType.NUMBERED_NOTES:
+            return validateNumberedNotesData(data);
+        case StepLayoutType.BANNER:
+            return validateBannerData(data);
+        case StepLayoutType.TRANSFORM_TABLE:
+            return validateTransformTableData(data);
+        case StepLayoutType.PARTS_TO_WORD:
+            return validatePartsToWordData(data);
+        case StepLayoutType.QURAN_EXAMPLES:
+            return validateQuranExamplesData(data);
+        case StepLayoutType.BLOCKS:
+            return validateBlocksData(data);
+        default:
+            return { valid: false, message: `No data validator defined for layoutType "${layoutType}".` };
+    }
+}
+
+// ─── BLOCKS validator ─────────────────────────────────────────────────────────
+function validateBlocksData(data: Record<string, unknown>): ValidationResult {
+    if (!Array.isArray(data.blocks) || data.blocks.length === 0) {
+        return { valid: false, message: 'data.blocks is required and must be a non-empty array for BLOCKS layout.' };
     }
 
-    // ── RULE-CARD, NUMBERED-NOTES, TRANSFORM-TABLE, PARTS-TO-WORD ────────────
-    if (STRUCTURED_OBJECT_LAYOUTS.has(layoutType)) {
-        if (Object.keys(data).length === 0) {
-            return { valid: false, message: `Step data cannot be empty for layoutType "${layoutType}".` };
+    for (let i = 0; i < data.blocks.length; i++) {
+        const block = data.blocks[i];
+        if (typeof block !== 'object' || block === null || Array.isArray(block)) {
+            return { valid: false, message: `data.blocks[${i}] must be an object.` };
         }
-        return { valid: true };
+        const rec = block as Record<string, unknown>;
+        const blockLayoutType = rec.layoutType;
+
+        if (typeof blockLayoutType !== 'string' || !VALID_LAYOUT_TYPES.has(blockLayoutType)) {
+            return {
+                valid: false,
+                message: `data.blocks[${i}].layoutType must be a valid StepLayoutType.`,
+            };
+        }
+
+        if (blockLayoutType === StepLayoutType.BLOCKS) {
+            return {
+                valid: false,
+                message: `data.blocks[${i}].layoutType cannot be nested BLOCKS.`,
+            };
+        }
+
+        if (!rec.data || typeof rec.data !== 'object' || Array.isArray(rec.data)) {
+            return {
+                valid: false,
+                message: `data.blocks[${i}].data must be a non-null object.`,
+            };
+        }
+
+        const innerRes = validateStepLayoutData(
+            blockLayoutType as StepLayoutType,
+            rec.data as Record<string, unknown>,
+        );
+        if (!innerRes.valid) {
+            return {
+                valid: false,
+                message: `data.blocks[${i}] (${blockLayoutType}): ${innerRes.message}`,
+            };
+        }
     }
 
-    return { valid: false, message: `No data validator defined for layoutType "${layoutType}".` };
+    return { valid: true };
+}
+
+// ─── RULE-CARD validator ──────────────────────────────────────────────────────
+function validateRuleCardData(data: Record<string, unknown>): ValidationResult {
+    if (typeof data.tag !== 'string' || data.tag.trim() === '') {
+        return { valid: false, message: 'data.tag is required and must be a non-empty string.' };
+    }
+    if (typeof data.term !== 'string' || data.term.trim() === '') {
+        return { valid: false, message: 'data.term is required and must be a non-empty string.' };
+    }
+    if (typeof data.definition !== 'string' || data.definition.trim() === '') {
+        return { valid: false, message: 'data.definition is required and must be a non-empty string.' };
+    }
+    if (!Array.isArray(data.letters) || data.letters.length === 0) {
+        return { valid: false, message: 'data.letters is required and must be a non-empty array.' };
+    }
+    for (let i = 0; i < data.letters.length; i++) {
+        const res = validateTextOptionalAudio(data.letters[i], `data.letters[${i}]`);
+        if (!res.valid) return res;
+    }
+    return { valid: true };
+}
+
+// ─── NUMBERED-NOTES validator ─────────────────────────────────────────────────
+function validateNumberedNotesData(data: Record<string, unknown>): ValidationResult {
+    if (typeof data.heading !== 'string' || data.heading.trim() === '') {
+        return { valid: false, message: 'data.heading is required and must be a non-empty string.' };
+    }
+    if (!Array.isArray(data.items) || data.items.length === 0) {
+        return { valid: false, message: 'data.items is required and must be a non-empty array of strings.' };
+    }
+    for (let i = 0; i < data.items.length; i++) {
+        if (typeof data.items[i] !== 'string' || (data.items[i] as string).trim() === '') {
+            return { valid: false, message: `data.items[${i}] must be a non-empty string.` };
+        }
+    }
+    return { valid: true };
+}
+
+// ─── BANNER validator ─────────────────────────────────────────────────────────
+function validateBannerData(data: Record<string, unknown>): ValidationResult {
+    if (typeof data.descriptionAr !== 'string' || data.descriptionAr.trim() === '') {
+        return { valid: false, message: 'data.descriptionAr is required and must be a non-empty string.' };
+    }
+    if (typeof data.descriptionEn !== 'string' || data.descriptionEn.trim() === '') {
+        return { valid: false, message: 'data.descriptionEn is required and must be a non-empty string.' };
+    }
+    if (typeof data.type !== 'string' || data.type.trim() === '') {
+        return { valid: false, message: 'data.type is required and must be a non-empty string.' };
+    }
+    return { valid: true };
+}
+
+// ─── TRANSFORM-TABLE validator ────────────────────────────────────────────────
+function validateTransformTableData(data: Record<string, unknown>): ValidationResult {
+    if (!Array.isArray(data.columns) || data.columns.length === 0) {
+        return { valid: false, message: 'data.columns is required and must be a non-empty array of strings.' };
+    }
+    for (let i = 0; i < data.columns.length; i++) {
+        if (typeof data.columns[i] !== 'string' || (data.columns[i] as string).trim() === '') {
+            return { valid: false, message: `data.columns[${i}] must be a non-empty string.` };
+        }
+    }
+    if (!Array.isArray(data.rows) || data.rows.length === 0) {
+        return { valid: false, message: 'data.rows is required and must be a non-empty array.' };
+    }
+    for (let r = 0; r < data.rows.length; r++) {
+        const row = data.rows[r];
+        if (typeof row !== 'object' || row === null) {
+            return { valid: false, message: `data.rows[${r}] must be an object.` };
+        }
+        const rowRec = row as Record<string, unknown>;
+        if (!Array.isArray(rowRec.cells) || rowRec.cells.length === 0) {
+            return { valid: false, message: `data.rows[${r}].cells is required and must be a non-empty array.` };
+        }
+        for (let c = 0; c < rowRec.cells.length; c++) {
+            const cellRes = validateTextOptionalAudio(rowRec.cells[c], `data.rows[${r}].cells[${c}]`);
+            if (!cellRes.valid) return cellRes;
+        }
+    }
+    return { valid: true };
+}
+
+// ─── PARTS-TO-WORD validator ──────────────────────────────────────────────────
+function validatePartsToWordData(data: Record<string, unknown>): ValidationResult {
+    if (!Array.isArray(data.words) || data.words.length === 0) {
+        return { valid: false, message: 'data.words is required and must be a non-empty array.' };
+    }
+    for (let i = 0; i < data.words.length; i++) {
+        const entry = data.words[i];
+        if (typeof entry !== 'object' || entry === null) {
+            return { valid: false, message: `data.words[${i}] must be an object.` };
+        }
+        const rec = entry as Record<string, unknown>;
+        if (!Array.isArray(rec.parts) || rec.parts.length === 0) {
+            return { valid: false, message: `data.words[${i}].parts is required and must be a non-empty array.` };
+        }
+        for (let p = 0; p < rec.parts.length; p++) {
+            const partRes = validateTextOptionalAudio(rec.parts[p], `data.words[${i}].parts[${p}]`);
+            if (!partRes.valid) return partRes;
+        }
+        const wordRes = validateTextOptionalAudio(rec.word, `data.words[${i}].word`);
+        if (!wordRes.valid) return wordRes;
+    }
+    return { valid: true };
+}
+
+// ─── QURAN-EXAMPLES validator ─────────────────────────────────────────────────
+function validateQuranExamplesData(data: Record<string, unknown>): ValidationResult {
+    if (!Array.isArray(data.examples) || data.examples.length === 0) {
+        return { valid: false, message: 'data.examples is required and must be a non-empty array.' };
+    }
+    for (let i = 0; i < data.examples.length; i++) {
+        const ex = data.examples[i];
+        if (typeof ex !== 'object' || ex === null) {
+            return { valid: false, message: `data.examples[${i}] must be an object.` };
+        }
+        const rec = ex as Record<string, unknown>;
+        if (typeof rec.id !== 'string' || rec.id.trim() === '') {
+            return { valid: false, message: `data.examples[${i}].id is required and must be a non-empty string.` };
+        }
+        if (typeof rec.text !== 'string' || rec.text.trim() === '') {
+            return { valid: false, message: `data.examples[${i}].text is required and must be a non-empty string.` };
+        }
+        if (typeof rec.surah !== 'number' || !Number.isInteger(rec.surah) || rec.surah < 1) {
+            return { valid: false, message: `data.examples[${i}].surah must be an integer >= 1.` };
+        }
+        if (typeof rec.ayah !== 'number' || !Number.isInteger(rec.ayah) || rec.ayah < 1) {
+            return { valid: false, message: `data.examples[${i}].ayah must be an integer >= 1.` };
+        }
+        if (typeof rec.target !== 'string' || rec.target.trim() === '') {
+            return { valid: false, message: `data.examples[${i}].target is required and must be a non-empty string.` };
+        }
+    }
+    return { valid: true };
+}
+
+function validateTextOptionalAudio(item: unknown, path: string): ValidationResult {
+    if (typeof item !== 'object' || item === null) {
+        return { valid: false, message: `${path} must be an object.` };
+    }
+    const rec = item as Record<string, unknown>;
+    if (typeof rec.text !== 'string' || rec.text.trim() === '') {
+        return { valid: false, message: `${path}.text is required and must be a non-empty string.` };
+    }
+    if (rec.audioUrl !== undefined && (typeof rec.audioUrl !== 'string' || rec.audioUrl.trim() === '')) {
+        return { valid: false, message: `${path}.audioUrl must be a non-empty string when provided.` };
+    }
+    return { valid: true };
 }
 
 // ─── LETTER-FORMS-WORD-BUILDER validator ─────────────────────────────────────

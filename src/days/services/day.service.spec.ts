@@ -46,7 +46,7 @@ describe('DayService & Day/Step integration', () => {
         );
     });
 
-    it('getDayPatterns returns all 8 Part 1 patterns with PATTERN_1 layouts and sampleData', () => {
+    it('getDayPatterns returns all 8 Part 1 patterns with PATTERN_1 and PATTERN_2 layouts and sampleData', () => {
         const res = dayService.getDayPatterns(AppLanguage.EN);
         expect(res.count).toBe(8);
         expect(res.patterns[0].pattern).toBe(DayPattern.PATTERN_1);
@@ -55,16 +55,32 @@ describe('DayService & Day/Step integration', () => {
             StepLayoutType.LETTER_FORMS_WORD_BUILDER,
             StepLayoutType.GRID_2,
             StepLayoutType.GRID_4,
+            StepLayoutType.BLOCKS,
         ]);
-        expect(res.patterns[0].layouts).toHaveLength(4);
-        expect(res.patterns[0].layouts[0].layoutType).toBe(StepLayoutType.GRID_5);
-        expect(res.patterns[0].layouts[0].sampleData).toBeDefined();
-        expect(res.patterns[0].layouts[1].layoutType).toBe(StepLayoutType.LETTER_FORMS_WORD_BUILDER);
-        expect((res.patterns[0].layouts[1].sampleData as any).sections).toHaveLength(2);
+        expect(res.patterns[0].allowedBlockLayouts).toEqual([StepLayoutType.BANNER]);
+        expect(res.patterns[0].layouts).toHaveLength(5);
+        expect(res.patterns[0].blockLayouts).toHaveLength(1);
+        expect(res.patterns[0].blockLayouts[0].layoutType).toBe(StepLayoutType.BANNER);
+
+        expect(res.patterns[1].pattern).toBe(DayPattern.PATTERN_2);
+        expect(res.patterns[1].allowedLayouts).toEqual([StepLayoutType.BLOCKS]);
+        expect(res.patterns[1].allowedBlockLayouts).toEqual([
+            StepLayoutType.RULE_CARD,
+            StepLayoutType.NUMBERED_NOTES,
+            StepLayoutType.GRID_3,
+            StepLayoutType.BANNER,
+            StepLayoutType.TRANSFORM_TABLE,
+            StepLayoutType.PARTS_TO_WORD,
+            StepLayoutType.QURAN_EXAMPLES,
+        ]);
+        expect(res.patterns[1].blockLayouts).toHaveLength(7);
+
         expect(res.patterns[7]).toEqual({
             pattern: DayPattern.PATTERN_8,
             allowedLayouts: [],
+            allowedBlockLayouts: [],
             layouts: [],
+            blockLayouts: [],
         });
     });
 
@@ -143,7 +159,9 @@ describe('DayService & Day/Step integration', () => {
             StepLayoutType.LETTER_FORMS_WORD_BUILDER,
             StepLayoutType.GRID_2,
             StepLayoutType.GRID_4,
+            StepLayoutType.BLOCKS,
         ]);
+        expect(res.day.allowedBlockLayouts).toEqual([StepLayoutType.BANNER]);
     });
 
     it('StepService.createStep validates phaseType against Day.dayPhases and links directly to dayId', async () => {
@@ -211,6 +229,30 @@ describe('DayService & Day/Step integration', () => {
                     type: 'learning',
                     layoutType: StepLayoutType.RULE_CARD,
                     data: { title: 'القاعدة' },
+                    dayId: dayId.toString(),
+                    phaseType: PhaseType.LEARNING,
+                    order: 1,
+                },
+                AppLanguage.EN,
+            ),
+        ).rejects.toThrow(BadRequestException);
+
+        // BLOCKS containing RULE-CARD is NOT allowed for PATTERN_1 (only BANNER is allowed inside BLOCKS for PATTERN_1)
+        await expect(
+            stepService.createStep(
+                {
+                    descriptionAr: 'وصف',
+                    descriptionEn: 'Desc',
+                    type: 'learning',
+                    layoutType: StepLayoutType.BLOCKS,
+                    data: {
+                        blocks: [
+                            {
+                                layoutType: StepLayoutType.RULE_CARD,
+                                data: { tag: 'القاعدة', term: 'المد', definition: 'تعريف', letters: [{ text: 'ا' }] },
+                            },
+                        ],
+                    },
                     dayId: dayId.toString(),
                     phaseType: PhaseType.LEARNING,
                     order: 1,

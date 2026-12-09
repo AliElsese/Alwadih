@@ -750,6 +750,8 @@ export class JourneyService {
             id: step._id.toString(),
             dayId: step.dayId.toString(),
             phaseType: step.phaseType,
+            ...(step.tabNameAr && { tabNameAr: step.tabNameAr }),
+            ...(step.tabNameEn && { tabNameEn: step.tabNameEn }),
             order: step.order ?? 1,
             banner: {
                 descriptionAr: step.descriptionAr,
