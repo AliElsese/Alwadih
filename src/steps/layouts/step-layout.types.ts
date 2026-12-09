@@ -68,8 +68,8 @@ export interface NumberedNotesData {
 // ─── Banner ──────────────────────────────────────────────────────────────────
 // Used by: BANNER
 export interface BannerData {
-    descriptionAr: string;
-    descriptionEn: string;
+    descriptionAr?: string;
+    descriptionEn?: string;
     type: string;
 }
 
@@ -93,6 +93,7 @@ export interface TransformTableRow {
 }
 
 export interface TransformTableData {
+    title?: string;
     columns: string[];
     rows: TransformTableRow[];
 }
@@ -140,6 +141,7 @@ export interface NotebookPage {
 }
 
 export interface NotebookPairsData {
+    heading?: string;
     revealLabel?: string;
     pages: NotebookPage[];
 }

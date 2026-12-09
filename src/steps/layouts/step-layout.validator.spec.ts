@@ -52,6 +52,42 @@ describe('validateStepLayoutData (13 StepLayoutType values)', () => {
         ).toBe(true);
     });
 
+    it('accepts PATTERN_4 variants: BANNER (type only), TRANSFORM-TABLE (title), NOTEBOOK-PAIRS (heading)', () => {
+        expect(
+            validateStepLayoutData(StepLayoutType.BANNER, {
+                type: 'SOUND',
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.TRANSFORM_TABLE, {
+                title: 'لاحظ أن: الواو هنا هي كرسي للهمزة',
+                columns: ['نطقًا', 'كتابة'],
+                rows: [
+                    {
+                        cells: [
+                            { parts: [{ text: 'هَا', audioUrl: 'asset:a.mp3' }] },
+                            { text: 'هَٰٓؤُلَآءِ', audioUrl: 'asset:a.mp3' },
+                        ],
+                    },
+                ],
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.NOTEBOOK_PAIRS, {
+                heading: 'تمرين: اقرأ الصوت القصير ثم الطويل',
+                pages: [
+                    {
+                        pairs: [
+                            { items: [{ text: 'إِ', audioUrl: 'asset:a.mp3' }, { text: 'ئِى', audioUrl: 'asset:a.mp3' }] },
+                        ],
+                    },
+                ],
+            }).valid,
+        ).toBe(true);
+    });
+
     it.each([StepLayoutType.GRID_2, StepLayoutType.GRID_3, StepLayoutType.GRID_4, StepLayoutType.GRID_5])(
         'rejects empty items for %s',
         (layoutType) => {

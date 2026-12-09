@@ -147,11 +147,11 @@ function validateNumberedNotesData(data: Record<string, unknown>): ValidationRes
 
 // ─── BANNER validator ─────────────────────────────────────────────────────────
 function validateBannerData(data: Record<string, unknown>): ValidationResult {
-    if (typeof data.descriptionAr !== 'string' || data.descriptionAr.trim() === '') {
-        return { valid: false, message: 'data.descriptionAr is required and must be a non-empty string.' };
+    if (data.descriptionAr !== undefined && (typeof data.descriptionAr !== 'string' || data.descriptionAr.trim() === '')) {
+        return { valid: false, message: 'data.descriptionAr must be a non-empty string when provided.' };
     }
-    if (typeof data.descriptionEn !== 'string' || data.descriptionEn.trim() === '') {
-        return { valid: false, message: 'data.descriptionEn is required and must be a non-empty string.' };
+    if (data.descriptionEn !== undefined && (typeof data.descriptionEn !== 'string' || data.descriptionEn.trim() === '')) {
+        return { valid: false, message: 'data.descriptionEn must be a non-empty string when provided.' };
     }
     if (typeof data.type !== 'string' || data.type.trim() === '') {
         return { valid: false, message: 'data.type is required and must be a non-empty string.' };
@@ -161,6 +161,9 @@ function validateBannerData(data: Record<string, unknown>): ValidationResult {
 
 // ─── TRANSFORM-TABLE validator ────────────────────────────────────────────────
 function validateTransformTableData(data: Record<string, unknown>): ValidationResult {
+    if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
+        return { valid: false, message: 'data.title must be a non-empty string when provided.' };
+    }
     if (!Array.isArray(data.columns) || data.columns.length === 0) {
         return { valid: false, message: 'data.columns is required and must be a non-empty array of strings.' };
     }
@@ -276,6 +279,9 @@ function validateQuranExamplesData(data: Record<string, unknown>): ValidationRes
 
 // ─── NOTEBOOK-PAIRS validator ─────────────────────────────────────────────────
 function validateNotebookPairsData(data: Record<string, unknown>): ValidationResult {
+    if (data.heading !== undefined && (typeof data.heading !== 'string' || data.heading.trim() === '')) {
+        return { valid: false, message: 'data.heading must be a non-empty string when provided.' };
+    }
     if (data.revealLabel !== undefined && (typeof data.revealLabel !== 'string' || data.revealLabel.trim() === '')) {
         return { valid: false, message: 'data.revealLabel must be a non-empty string when provided.' };
     }
