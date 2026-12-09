@@ -46,34 +46,36 @@ describe('DayService & Day/Step integration', () => {
         );
     });
 
-    it('getDayPatterns returns all 8 Part 1 patterns with PATTERN_1 and PATTERN_2 layouts and sampleData', () => {
+    it('getDayPatterns returns all 8 Part 1 patterns with PATTERN_1, PATTERN_2, and PATTERN_3 layouts and sampleData', () => {
         const res = dayService.getDayPatterns(AppLanguage.EN);
         expect(res.count).toBe(8);
         expect(res.patterns[0].pattern).toBe(DayPattern.PATTERN_1);
-        expect(res.patterns[0].allowedLayouts).toEqual([
+        expect(res.patterns[0].allowedLayouts).toEqual([StepLayoutType.BLOCKS]);
+        expect(res.patterns[0].allowedBlockLayouts).toEqual([
             StepLayoutType.GRID_5,
             StepLayoutType.LETTER_FORMS_WORD_BUILDER,
             StepLayoutType.GRID_2,
             StepLayoutType.GRID_4,
-            StepLayoutType.BLOCKS,
+            StepLayoutType.BANNER,
         ]);
-        expect(res.patterns[0].allowedBlockLayouts).toEqual([StepLayoutType.BANNER]);
-        expect(res.patterns[0].layouts).toHaveLength(5);
-        expect(res.patterns[0].blockLayouts).toHaveLength(1);
-        expect(res.patterns[0].blockLayouts[0].layoutType).toBe(StepLayoutType.BANNER);
+        expect(res.patterns[0].layouts).toHaveLength(1);
+        expect(res.patterns[0].blockLayouts).toHaveLength(5);
 
         expect(res.patterns[1].pattern).toBe(DayPattern.PATTERN_2);
         expect(res.patterns[1].allowedLayouts).toEqual([StepLayoutType.BLOCKS]);
-        expect(res.patterns[1].allowedBlockLayouts).toEqual([
+        expect(res.patterns[1].blockLayouts).toHaveLength(7);
+
+        expect(res.patterns[2].pattern).toBe(DayPattern.PATTERN_3);
+        expect(res.patterns[2].allowedLayouts).toEqual([StepLayoutType.BLOCKS]);
+        expect(res.patterns[2].allowedBlockLayouts).toEqual([
             StepLayoutType.RULE_CARD,
             StepLayoutType.NUMBERED_NOTES,
-            StepLayoutType.GRID_3,
             StepLayoutType.BANNER,
             StepLayoutType.TRANSFORM_TABLE,
+            StepLayoutType.NOTEBOOK_PAIRS,
             StepLayoutType.PARTS_TO_WORD,
-            StepLayoutType.QURAN_EXAMPLES,
         ]);
-        expect(res.patterns[1].blockLayouts).toHaveLength(7);
+        expect(res.patterns[2].blockLayouts).toHaveLength(6);
 
         expect(res.patterns[7]).toEqual({
             pattern: DayPattern.PATTERN_8,
@@ -154,14 +156,14 @@ describe('DayService & Day/Step integration', () => {
         expect(res.day.expectedTime).toBe(15);
         expect(res.day.dayPhases).toEqual([PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING]);
         expect(res.day.pattern).toBe(DayPattern.PATTERN_1);
-        expect(res.day.allowedLayouts).toEqual([
+        expect(res.day.allowedLayouts).toEqual([StepLayoutType.BLOCKS]);
+        expect(res.day.allowedBlockLayouts).toEqual([
             StepLayoutType.GRID_5,
             StepLayoutType.LETTER_FORMS_WORD_BUILDER,
             StepLayoutType.GRID_2,
             StepLayoutType.GRID_4,
-            StepLayoutType.BLOCKS,
+            StepLayoutType.BANNER,
         ]);
-        expect(res.day.allowedBlockLayouts).toEqual([StepLayoutType.BANNER]);
     });
 
     it('StepService.createStep validates phaseType against Day.dayPhases and links directly to dayId', async () => {
@@ -171,8 +173,15 @@ describe('DayService & Day/Step integration', () => {
                 descriptionAr: 'وصف',
                 descriptionEn: 'Desc',
                 type: 'learning',
-                layoutType: StepLayoutType.GRID_4,
-                data: { items: [{ text: 'بِ', audioUrl: 'https://example.com/a.mp3' }] },
+                layoutType: StepLayoutType.BLOCKS,
+                data: {
+                    blocks: [
+                        {
+                            layoutType: StepLayoutType.GRID_4,
+                            data: { items: [{ text: 'بِ', audioUrl: 'https://example.com/a.mp3' }] },
+                        },
+                    ],
+                },
                 dayId,
                 phaseType: PhaseType.LEARNING,
                 order: 1,
@@ -261,14 +270,21 @@ describe('DayService & Day/Step integration', () => {
             ),
         ).rejects.toThrow(BadRequestException);
 
-        // LEARNING IS enabled and GRID-4 IS allowed for PATTERN_1
+        // LEARNING IS enabled and BLOCKS with GRID-4 IS allowed for PATTERN_1
         const validRes = await stepService.createStep(
             {
                 descriptionAr: 'وصف',
                 descriptionEn: 'Desc',
                 type: 'learning',
-                layoutType: StepLayoutType.GRID_4,
-                data: { items: [{ text: 'بِ', audioUrl: 'https://example.com/a.mp3' }] },
+                layoutType: StepLayoutType.BLOCKS,
+                data: {
+                    blocks: [
+                        {
+                            layoutType: StepLayoutType.GRID_4,
+                            data: { items: [{ text: 'بِ', audioUrl: 'https://example.com/a.mp3' }] },
+                        },
+                    ],
+                },
                 dayId: dayId.toString(),
                 phaseType: PhaseType.LEARNING,
                 order: 1,

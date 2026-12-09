@@ -15,15 +15,9 @@ export enum DayPattern {
  * Maps each Part 1 DayPattern to its allowed top-level StepLayoutType values.
  */
 export const DAY_PATTERN_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
-    [DayPattern.PATTERN_1]: [
-        StepLayoutType.GRID_5,
-        StepLayoutType.LETTER_FORMS_WORD_BUILDER,
-        StepLayoutType.GRID_2,
-        StepLayoutType.GRID_4,
-        StepLayoutType.BLOCKS,
-    ],
+    [DayPattern.PATTERN_1]: [StepLayoutType.BLOCKS],
     [DayPattern.PATTERN_2]: [StepLayoutType.BLOCKS],
-    [DayPattern.PATTERN_3]: [],
+    [DayPattern.PATTERN_3]: [StepLayoutType.BLOCKS],
     [DayPattern.PATTERN_4]: [],
     [DayPattern.PATTERN_5]: [],
     [DayPattern.PATTERN_6]: [],
@@ -35,7 +29,13 @@ export const DAY_PATTERN_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
  * Maps each Part 1 DayPattern to the inner StepLayoutType values allowed inside a BLOCKS step.
  */
 export const DAY_PATTERN_BLOCK_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
-    [DayPattern.PATTERN_1]: [StepLayoutType.BANNER],
+    [DayPattern.PATTERN_1]: [
+        StepLayoutType.GRID_5,
+        StepLayoutType.LETTER_FORMS_WORD_BUILDER,
+        StepLayoutType.GRID_2,
+        StepLayoutType.GRID_4,
+        StepLayoutType.BANNER,
+    ],
     [DayPattern.PATTERN_2]: [
         StepLayoutType.RULE_CARD,
         StepLayoutType.NUMBERED_NOTES,
@@ -45,7 +45,14 @@ export const DAY_PATTERN_BLOCK_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
         StepLayoutType.PARTS_TO_WORD,
         StepLayoutType.QURAN_EXAMPLES,
     ],
-    [DayPattern.PATTERN_3]: [],
+    [DayPattern.PATTERN_3]: [
+        StepLayoutType.RULE_CARD,
+        StepLayoutType.NUMBERED_NOTES,
+        StepLayoutType.BANNER,
+        StepLayoutType.TRANSFORM_TABLE,
+        StepLayoutType.NOTEBOOK_PAIRS,
+        StepLayoutType.PARTS_TO_WORD,
+    ],
     [DayPattern.PATTERN_4]: [],
     [DayPattern.PATTERN_5]: [],
     [DayPattern.PATTERN_6]: [],

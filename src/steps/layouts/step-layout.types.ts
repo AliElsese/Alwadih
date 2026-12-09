@@ -61,6 +61,7 @@ export interface RuleCardData {
 // Used by: NUMBERED-NOTES
 export interface NumberedNotesData {
     heading: string;
+    numbered?: boolean;
     items: string[];
 }
 
@@ -74,10 +75,18 @@ export interface BannerData {
 
 // ─── Transform Table ─────────────────────────────────────────────────────────
 // Used by: TRANSFORM-TABLE
-export interface TransformTableCell {
+export interface TransformTableTextCell {
     text: string;
     audioUrl?: string;
+    isTarget?: boolean;
 }
+
+export interface TransformTablePartsCell {
+    parts: Array<{ text: string; audioUrl?: string }>;
+    isTarget?: boolean;
+}
+
+export type TransformTableCell = TransformTableTextCell | TransformTablePartsCell;
 
 export interface TransformTableRow {
     cells: TransformTableCell[];
@@ -93,6 +102,7 @@ export interface TransformTableData {
 export interface WordPartItem {
     text: string;
     audioUrl?: string;
+    isHighlighted?: boolean;
 }
 
 export interface PartsToWordEntry {
@@ -116,6 +126,22 @@ export interface QuranExampleItem {
 
 export interface QuranExamplesData {
     examples: QuranExampleItem[];
+}
+
+// ─── Notebook Pairs ──────────────────────────────────────────────────────────
+// Used by: NOTEBOOK-PAIRS
+export interface NotebookPairEntry {
+    items: Array<{ text: string; audioUrl?: string }>;
+    hidden?: boolean;
+}
+
+export interface NotebookPage {
+    pairs: NotebookPairEntry[];
+}
+
+export interface NotebookPairsData {
+    revealLabel?: string;
+    pages: NotebookPage[];
 }
 
 // ─── Blocks (Composite Layout) ───────────────────────────────────────────────
@@ -142,4 +168,5 @@ export type StepLayoutData =
     | { layoutType: StepLayoutType.TRANSFORM_TABLE; data: TransformTableData }
     | { layoutType: StepLayoutType.PARTS_TO_WORD; data: PartsToWordData }
     | { layoutType: StepLayoutType.QURAN_EXAMPLES; data: QuranExamplesData }
+    | { layoutType: StepLayoutType.NOTEBOOK_PAIRS; data: NotebookPairsData }
     | { layoutType: StepLayoutType.BLOCKS; data: BlocksLayoutData };

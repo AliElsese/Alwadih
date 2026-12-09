@@ -46,6 +46,8 @@ export function validateStepLayoutData(
             return validatePartsToWordData(data);
         case StepLayoutType.QURAN_EXAMPLES:
             return validateQuranExamplesData(data);
+        case StepLayoutType.NOTEBOOK_PAIRS:
+            return validateNotebookPairsData(data);
         case StepLayoutType.BLOCKS:
             return validateBlocksData(data);
         default:
@@ -129,6 +131,9 @@ function validateNumberedNotesData(data: Record<string, unknown>): ValidationRes
     if (typeof data.heading !== 'string' || data.heading.trim() === '') {
         return { valid: false, message: 'data.heading is required and must be a non-empty string.' };
     }
+    if (data.numbered !== undefined && typeof data.numbered !== 'boolean') {
+        return { valid: false, message: 'data.numbered must be a boolean when provided.' };
+    }
     if (!Array.isArray(data.items) || data.items.length === 0) {
         return { valid: false, message: 'data.items is required and must be a non-empty array of strings.' };
     }
@@ -177,11 +182,34 @@ function validateTransformTableData(data: Record<string, unknown>): ValidationRe
             return { valid: false, message: `data.rows[${r}].cells is required and must be a non-empty array.` };
         }
         for (let c = 0; c < rowRec.cells.length; c++) {
-            const cellRes = validateTextOptionalAudio(rowRec.cells[c], `data.rows[${r}].cells[${c}]`);
+            const cellRes = validateTransformTableCell(rowRec.cells[c], `data.rows[${r}].cells[${c}]`);
             if (!cellRes.valid) return cellRes;
         }
     }
     return { valid: true };
+}
+
+function validateTransformTableCell(cell: unknown, path: string): ValidationResult {
+    if (typeof cell !== 'object' || cell === null) {
+        return { valid: false, message: `${path} must be an object.` };
+    }
+    const rec = cell as Record<string, unknown>;
+    if (rec.isTarget !== undefined && typeof rec.isTarget !== 'boolean') {
+        return { valid: false, message: `${path}.isTarget must be a boolean when provided.` };
+    }
+
+    if (rec.parts !== undefined) {
+        if (!Array.isArray(rec.parts) || rec.parts.length === 0) {
+            return { valid: false, message: `${path}.parts must be a non-empty array when provided.` };
+        }
+        for (let p = 0; p < rec.parts.length; p++) {
+            const partRes = validateTextOptionalAudio(rec.parts[p], `${path}.parts[${p}]`);
+            if (!partRes.valid) return partRes;
+        }
+        return { valid: true };
+    }
+
+    return validateTextOptionalAudio(cell, path);
 }
 
 // ─── PARTS-TO-WORD validator ──────────────────────────────────────────────────
@@ -199,8 +227,16 @@ function validatePartsToWordData(data: Record<string, unknown>): ValidationResul
             return { valid: false, message: `data.words[${i}].parts is required and must be a non-empty array.` };
         }
         for (let p = 0; p < rec.parts.length; p++) {
-            const partRes = validateTextOptionalAudio(rec.parts[p], `data.words[${i}].parts[${p}]`);
+            const part = rec.parts[p];
+            const partRes = validateTextOptionalAudio(part, `data.words[${i}].parts[${p}]`);
             if (!partRes.valid) return partRes;
+            const partRec = part as Record<string, unknown>;
+            if (partRec.isHighlighted !== undefined && typeof partRec.isHighlighted !== 'boolean') {
+                return {
+                    valid: false,
+                    message: `data.words[${i}].parts[${p}].isHighlighted must be a boolean when provided.`,
+                };
+            }
         }
         const wordRes = validateTextOptionalAudio(rec.word, `data.words[${i}].word`);
         if (!wordRes.valid) return wordRes;
@@ -233,6 +269,47 @@ function validateQuranExamplesData(data: Record<string, unknown>): ValidationRes
         }
         if (typeof rec.target !== 'string' || rec.target.trim() === '') {
             return { valid: false, message: `data.examples[${i}].target is required and must be a non-empty string.` };
+        }
+    }
+    return { valid: true };
+}
+
+// ─── NOTEBOOK-PAIRS validator ─────────────────────────────────────────────────
+function validateNotebookPairsData(data: Record<string, unknown>): ValidationResult {
+    if (data.revealLabel !== undefined && (typeof data.revealLabel !== 'string' || data.revealLabel.trim() === '')) {
+        return { valid: false, message: 'data.revealLabel must be a non-empty string when provided.' };
+    }
+    if (!Array.isArray(data.pages) || data.pages.length === 0) {
+        return { valid: false, message: 'data.pages is required and must be a non-empty array.' };
+    }
+    for (let pg = 0; pg < data.pages.length; pg++) {
+        const page = data.pages[pg];
+        if (typeof page !== 'object' || page === null) {
+            return { valid: false, message: `data.pages[${pg}] must be an object.` };
+        }
+        const pageRec = page as Record<string, unknown>;
+        if (!Array.isArray(pageRec.pairs) || pageRec.pairs.length === 0) {
+            return { valid: false, message: `data.pages[${pg}].pairs is required and must be a non-empty array.` };
+        }
+        for (let pr = 0; pr < pageRec.pairs.length; pr++) {
+            const pair = pageRec.pairs[pr];
+            if (typeof pair !== 'object' || pair === null) {
+                return { valid: false, message: `data.pages[${pg}].pairs[${pr}] must be an object.` };
+            }
+            const pairRec = pair as Record<string, unknown>;
+            if (pairRec.hidden !== undefined && typeof pairRec.hidden !== 'boolean') {
+                return { valid: false, message: `data.pages[${pg}].pairs[${pr}].hidden must be a boolean when provided.` };
+            }
+            if (!Array.isArray(pairRec.items) || pairRec.items.length === 0) {
+                return { valid: false, message: `data.pages[${pg}].pairs[${pr}].items is required and must be a non-empty array.` };
+            }
+            for (let it = 0; it < pairRec.items.length; it++) {
+                const itemRes = validateTextOptionalAudio(
+                    pairRec.items[it],
+                    `data.pages[${pg}].pairs[${pr}].items[${it}]`,
+                );
+                if (!itemRes.valid) return itemRes;
+            }
         }
     }
     return { valid: true };

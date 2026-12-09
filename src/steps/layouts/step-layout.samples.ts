@@ -133,6 +133,52 @@ const QURAN_EXAMPLES_SAMPLE_DATA: Record<string, unknown> = {
     ],
 };
 
+const NOTEBOOK_PAIRS_SAMPLE_DATA: Record<string, unknown> = {
+    revealLabel: 'ما هي الحروف الناقصة؟',
+    pages: [
+        {
+            pairs: [
+                {
+                    items: [
+                        { text: 'أَ', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+                        { text: 'ءَا', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+                    ],
+                },
+                {
+                    items: [
+                        { text: 'بَـ', audioUrl: 'asset:assets/ArabicLetters-audio/Ba/Ba1.mp3' },
+                        { text: 'بَا', audioUrl: 'asset:assets/ArabicLetters-audio/Ba/Ba1.mp3' },
+                    ],
+                    hidden: true,
+                },
+                {
+                    items: [
+                        { text: 'تَـ', audioUrl: 'asset:assets/ArabicLetters-audio/Taa/Taa1.mp3' },
+                        { text: 'تَا', audioUrl: 'asset:assets/ArabicLetters-audio/Taa/Taa1.mp3' },
+                    ],
+                },
+            ],
+        },
+        {
+            pairs: [
+                {
+                    items: [
+                        { text: 'دَ', audioUrl: 'asset:assets/ArabicLetters-audio/Daal/Daal1.mp3' },
+                        { text: 'دَا', audioUrl: 'asset:assets/ArabicLetters-audio/Daal/Daal1.mp3' },
+                    ],
+                },
+                {
+                    items: [
+                        { text: 'زَ', audioUrl: 'asset:assets/ArabicLetters-audio/Zaa/Zaa1.mp3' },
+                        { text: 'زَا', audioUrl: 'asset:assets/ArabicLetters-audio/Zaa/Zaa1.mp3' },
+                    ],
+                    hidden: true,
+                },
+            ],
+        },
+    ],
+};
+
 export const stepLayoutSamples: Record<StepLayoutType, Record<string, unknown>> = {
     [StepLayoutType.GRID_2]: GRID_SAMPLE_DATA,
     [StepLayoutType.GRID_3]: GRID_3_SAMPLE_DATA,
@@ -206,6 +252,7 @@ export const stepLayoutSamples: Record<StepLayoutType, Record<string, unknown>> 
     [StepLayoutType.TRANSFORM_TABLE]: TRANSFORM_TABLE_SAMPLE_DATA,
     [StepLayoutType.PARTS_TO_WORD]: PARTS_TO_WORD_SAMPLE_DATA,
     [StepLayoutType.QURAN_EXAMPLES]: QURAN_EXAMPLES_SAMPLE_DATA,
+    [StepLayoutType.NOTEBOOK_PAIRS]: NOTEBOOK_PAIRS_SAMPLE_DATA,
     [StepLayoutType.BLOCKS]: {
         blocks: [
             { layoutType: StepLayoutType.BANNER, data: BANNER_SAMPLE_DATA },
