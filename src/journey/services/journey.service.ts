@@ -756,7 +756,6 @@ export class JourneyService {
             banner: {
                 descriptionAr: step.descriptionAr,
                 descriptionEn: step.descriptionEn,
-                type: step.type,
             },
             layoutType: step.layoutType,
             data: step.data,

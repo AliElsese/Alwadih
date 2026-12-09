@@ -27,7 +27,7 @@ export class DayController {
     @Post()
     @ApiOperation({
         summary: 'Create a new day',
-        description: 'Creates a study day linked to an existing Lesson with bilingual purpose (`purposeAr`/`purposeEn`), page range (`fromPage`/`toPage`), `pattern` (`PATTERN_1`–`PATTERN_8`), `dayPhases` (`LEARNING`, `EXAMPLES`, `TRAINING`), and optional `expectedTime` (defaults to `15`).',
+        description: 'Creates a study day linked to an existing Lesson with bilingual purpose (`purposeAr`/`purposeEn`), page range (`fromPage`/`toPage`), `pattern` (`PATTERN_1`–`PATTERN_7`), `dayPhases` (`LEARNING`, `EXAMPLES`, `TRAINING`), and optional `expectedTime` (defaults to `15`).',
     })
     @ApiResponse({
         status: 201,
@@ -71,7 +71,7 @@ export class DayController {
     @Get('patterns')
     @ApiOperation({
         summary: 'Get all day patterns and their allowed layouts with sample data',
-        description: 'Returns all 8 Part 1 day patterns (`PATTERN_1` through `PATTERN_8`) along with `allowedLayouts` and `layouts` (each layout paired with its `sampleData`).',
+        description: 'Returns all 7 Part 1 day patterns (`PATTERN_1` through `PATTERN_7`) along with `allowedLayouts` and `layouts` (each layout paired with its `sampleData`).',
     })
     @ApiResponse({
         status: 200,
@@ -79,7 +79,7 @@ export class DayController {
         schema: {
             example: {
                 message: 'Day patterns retrieved successfully.',
-                count: 8,
+                count: 7,
                 patterns: [
                     {
                         pattern: 'PATTERN_1',
@@ -120,6 +120,13 @@ export class DayController {
                         pattern: 'PATTERN_6',
                         allowedLayouts: ['BLOCKS'],
                         allowedBlockLayouts: ['BANNER', 'QURAN-EXAMPLES'],
+                        layouts: [],
+                        blockLayouts: [],
+                    },
+                    {
+                        pattern: 'PATTERN_7',
+                        allowedLayouts: ['BLOCKS'],
+                        allowedBlockLayouts: ['BANNER', 'QURAN-EXAMPLES', 'GRID-4', 'NOTE-COLUMNS'],
                         layouts: [],
                         blockLayouts: [],
                     },

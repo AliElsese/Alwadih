@@ -48,6 +48,8 @@ export function validateStepLayoutData(
             return validateQuranExamplesData(data);
         case StepLayoutType.NOTEBOOK_PAIRS:
             return validateNotebookPairsData(data);
+        case StepLayoutType.NOTE_COLUMNS:
+            return validateNoteColumnsData(data);
         case StepLayoutType.BLOCKS:
             return validateBlocksData(data);
         default:
@@ -252,6 +254,9 @@ function validateQuranExamplesData(data: Record<string, unknown>): ValidationRes
     if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
         return { valid: false, message: 'data.title must be a non-empty string when provided.' };
     }
+    if (data.subtitle !== undefined && (typeof data.subtitle !== 'string' || data.subtitle.trim() === '')) {
+        return { valid: false, message: 'data.subtitle must be a non-empty string when provided.' };
+    }
     if (!Array.isArray(data.examples) || data.examples.length === 0) {
         return { valid: false, message: 'data.examples is required and must be a non-empty array.' };
     }
@@ -318,6 +323,41 @@ function validateNotebookPairsData(data: Record<string, unknown>): ValidationRes
                     `data.pages[${pg}].pairs[${pr}].items[${it}]`,
                 );
                 if (!itemRes.valid) return itemRes;
+            }
+        }
+    }
+    return { valid: true };
+}
+
+// ─── NOTE-COLUMNS validator ───────────────────────────────────────────────────
+function validateNoteColumnsData(data: Record<string, unknown>): ValidationResult {
+    if (data.tag !== undefined && (typeof data.tag !== 'string' || data.tag.trim() === '')) {
+        return { valid: false, message: 'data.tag must be a non-empty string when provided.' };
+    }
+    if (typeof data.heading !== 'string' || data.heading.trim() === '') {
+        return { valid: false, message: 'data.heading is required and must be a non-empty string.' };
+    }
+    if (!Array.isArray(data.columns) || data.columns.length === 0) {
+        return { valid: false, message: 'data.columns is required and must be a non-empty array.' };
+    }
+    for (let c = 0; c < data.columns.length; c++) {
+        const col = data.columns[c];
+        if (typeof col !== 'object' || col === null) {
+            return { valid: false, message: `data.columns[${c}] must be an object.` };
+        }
+        const colRec = col as Record<string, unknown>;
+        if (typeof colRec.heading !== 'string' || colRec.heading.trim() === '') {
+            return { valid: false, message: `data.columns[${c}].heading is required and must be a non-empty string.` };
+        }
+        if (colRec.numbered !== undefined && typeof colRec.numbered !== 'boolean') {
+            return { valid: false, message: `data.columns[${c}].numbered must be a boolean when provided.` };
+        }
+        if (!Array.isArray(colRec.items) || colRec.items.length === 0) {
+            return { valid: false, message: `data.columns[${c}].items is required and must be a non-empty array of strings.` };
+        }
+        for (let i = 0; i < colRec.items.length; i++) {
+            if (typeof colRec.items[i] !== 'string' || (colRec.items[i] as string).trim() === '') {
+                return { valid: false, message: `data.columns[${c}].items[${i}] must be a non-empty string.` };
             }
         }
     }
@@ -500,6 +540,10 @@ function validateGridData(data: Record<string, unknown>): ValidationResult {
 
     if (data.subtitle !== undefined && (typeof data.subtitle !== 'string' || data.subtitle.trim() === '')) {
         return { valid: false, message: 'data.subtitle must be a non-empty string when provided.' };
+    }
+
+    if (data.description !== undefined && (typeof data.description !== 'string' || data.description.trim() === '')) {
+        return { valid: false, message: 'data.description must be a non-empty string when provided.' };
     }
 
     if (!Array.isArray(data.items)) {

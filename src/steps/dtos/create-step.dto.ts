@@ -14,11 +14,6 @@ export class CreateStepDto {
     @IsNotEmpty({ message: 'English description is required.' })
     descriptionEn: string;
 
-    @ApiProperty({ description: 'Step category/type identifier.', example: 'letter-recognition' })
-    @IsString({ message: 'Step type must be a valid string.' })
-    @IsNotEmpty({ message: 'Step type is required.' })
-    type: string;
-
     @ApiPropertyOptional({ description: 'Optional Arabic tab label (e.g. الكلمات / الجُمل).', example: 'الكلمات' })
     @IsOptional()
     @IsString({ message: 'Arabic tab name must be a valid string.' })

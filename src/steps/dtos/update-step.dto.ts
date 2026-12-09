@@ -16,12 +16,6 @@ export class UpdateStepDto {
     @IsNotEmpty({ message: 'English description cannot be empty.' })
     descriptionEn?: string;
 
-    @ApiPropertyOptional({ description: 'Updated step type.', example: 'letter-recognition' })
-    @IsOptional()
-    @IsString({ message: 'Step type must be a valid string.' })
-    @IsNotEmpty({ message: 'Step type cannot be empty.' })
-    type?: string;
-
     @ApiPropertyOptional({ description: 'Optional Arabic tab label (e.g. الكلمات / الجُمل).', example: 'الكلمات' })
     @IsOptional()
     @IsString({ message: 'Arabic tab name must be a valid string.' })

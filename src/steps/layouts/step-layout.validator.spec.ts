@@ -3,7 +3,7 @@ import { validateStepLayoutData } from './step-layout.validator.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 import { stepLayoutSamples } from './step-layout.samples.js';
 
-describe('validateStepLayoutData (13 StepLayoutType values)', () => {
+describe('validateStepLayoutData (14 StepLayoutType values)', () => {
     it.each(Object.values(StepLayoutType))(
         'accepts sample payload for %s',
         (layoutType) => {
@@ -94,6 +94,25 @@ describe('validateStepLayoutData (13 StepLayoutType values)', () => {
                 title: 'تدريب على **المد بالياء** في صورة جمل',
                 examples: [
                     { id: 'yasin-73', text: '**فِي**هَا مَنَٰفِعُ وَمَشَارِبُۚ', surah: 36, ayah: 73, target: 'mushaf' },
+                ],
+            }).valid,
+        ).toBe(true);
+    });
+
+    it('accepts PATTERN_7 variants: GRID-4 (description) and QURAN-EXAMPLES (subtitle)', () => {
+        expect(
+            validateStepLayoutData(StepLayoutType.GRID_4, {
+                subtitle: 'الواو الصغيرة المدية',
+                description: 'التي ترسم بين حرفين الأول مضموم.',
+                items: [{ text: '**هُۥ**', audioUrl: 'asset:a.mp3' }],
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.QURAN_EXAMPLES, {
+                subtitle: 'أمثلة قرآنية:',
+                examples: [
+                    { id: 'hadid-11', text: 'فَيُضَٰعِفَ**هُۥ** لَهُۥ', surah: 57, ayah: 11, target: 'mushaf' },
                 ],
             }).valid,
         ).toBe(true);

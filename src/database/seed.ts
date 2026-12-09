@@ -80,7 +80,6 @@ async function seed() {
     const step1 = await StepModel.create({
         descriptionAr: 'اضغط على الحرف للاستماع إلى نطقه الصحيح',
         descriptionEn: 'Tap the letter to hear its correct pronunciation',
-        type: 'letter-recognition',
         layoutType: StepLayoutType.GRID_5,
         dayId: day1._id,
         phaseType: PhaseType.LEARNING,

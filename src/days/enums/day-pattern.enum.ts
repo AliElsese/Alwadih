@@ -8,7 +8,6 @@ export enum DayPattern {
     PATTERN_5 = 'PATTERN_5',
     PATTERN_6 = 'PATTERN_6',
     PATTERN_7 = 'PATTERN_7',
-    PATTERN_8 = 'PATTERN_8',
 }
 
 /**
@@ -21,8 +20,7 @@ export const DAY_PATTERN_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
     [DayPattern.PATTERN_4]: [StepLayoutType.BLOCKS],
     [DayPattern.PATTERN_5]: [StepLayoutType.BLOCKS],
     [DayPattern.PATTERN_6]: [StepLayoutType.BLOCKS],
-    [DayPattern.PATTERN_7]: [],
-    [DayPattern.PATTERN_8]: [],
+    [DayPattern.PATTERN_7]: [StepLayoutType.BLOCKS],
 };
 
 /**
@@ -70,8 +68,12 @@ export const DAY_PATTERN_BLOCK_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
         StepLayoutType.BANNER,
         StepLayoutType.QURAN_EXAMPLES,
     ],
-    [DayPattern.PATTERN_7]: [],
-    [DayPattern.PATTERN_8]: [],
+    [DayPattern.PATTERN_7]: [
+        StepLayoutType.BANNER,
+        StepLayoutType.QURAN_EXAMPLES,
+        StepLayoutType.GRID_4,
+        StepLayoutType.NOTE_COLUMNS,
+    ],
 };
 
 export function getAllowedLayoutsForPattern(pattern?: DayPattern): StepLayoutType[] {

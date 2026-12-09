@@ -42,7 +42,6 @@ export class StepService {
         const msg = getMessages(lang);
         const descriptionAr = createStepDto.descriptionAr.trim();
         const descriptionEn = createStepDto.descriptionEn.trim();
-        const type = createStepDto.type.trim();
         const tabNameAr = createStepDto.tabNameAr?.trim();
         const tabNameEn = createStepDto.tabNameEn?.trim();
         const { layoutType, data, dayId, phaseType, order } = createStepDto;
@@ -60,7 +59,6 @@ export class StepService {
         const createdStep = await this.StepModel.create({
             descriptionAr,
             descriptionEn,
-            type,
             ...(tabNameAr !== undefined && { tabNameAr }),
             ...(tabNameEn !== undefined && { tabNameEn }),
             layoutType,
@@ -151,7 +149,6 @@ export class StepService {
         const updateData: Partial<{
             descriptionAr: string;
             descriptionEn: string;
-            type: string;
             tabNameAr: string;
             tabNameEn: string;
             layoutType: StepLayoutType;
@@ -166,9 +163,6 @@ export class StepService {
         }
         if (updateStepDto.descriptionEn !== undefined) {
             updateData.descriptionEn = updateStepDto.descriptionEn.trim();
-        }
-        if (updateStepDto.type !== undefined) {
-            updateData.type = updateStepDto.type.trim();
         }
         if (updateStepDto.tabNameAr !== undefined) {
             updateData.tabNameAr = updateStepDto.tabNameAr.trim();
@@ -363,7 +357,6 @@ export class StepService {
             id: step._id.toString(),
             descriptionAr: step.descriptionAr,
             descriptionEn: step.descriptionEn,
-            type: step.type,
             ...(step.tabNameAr && { tabNameAr: step.tabNameAr }),
             ...(step.tabNameEn && { tabNameEn: step.tabNameEn }),
             layoutType: step.layoutType,

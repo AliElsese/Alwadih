@@ -40,7 +40,6 @@ export class StepController {
                     id: '674123abc456def789012350',
                     descriptionAr: 'استمع للحروف الحلقية',
                     descriptionEn: 'Listen to the throat letters',
-                    type: 'letter-recognition',
                     layoutType: 'GRID-4',
                     data: {
                         items: [{ text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' }],
@@ -76,7 +75,6 @@ export class StepController {
                         id: '674123abc456def789012350',
                         descriptionAr: 'استمع للحروف الحلقية',
                         descriptionEn: 'Listen to the throat letters',
-                        type: 'letter-recognition',
                         layoutType: 'GRID-4',
                         data: { items: [{ text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' }] },
                         dayId: '674123abc456def789012348',
@@ -99,7 +97,7 @@ export class StepController {
     @Get('layout-samples')
     @ApiOperation({
         summary: 'Get sample payloads for all step layout types',
-        description: 'Returns example `data` structures for all 9 supported `StepLayoutType` values.',
+        description: 'Returns example `data` structures for all 14 supported `StepLayoutType` values.',
     })
     @ApiResponse({
         status: 200,
@@ -131,7 +129,6 @@ export class StepController {
                     id: '674123abc456def789012350',
                     descriptionAr: 'استمع للحروف الحلقية',
                     descriptionEn: 'Listen to the throat letters',
-                    type: 'letter-recognition',
                     layoutType: 'GRID-4',
                     data: { items: [{ text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' }] },
                     dayId: '674123abc456def789012348',

@@ -46,9 +46,9 @@ describe('DayService & Day/Step integration', () => {
         );
     });
 
-    it('getDayPatterns returns all 8 Part 1 patterns with PATTERN_1, PATTERN_2, and PATTERN_3 layouts and sampleData', () => {
+    it('getDayPatterns returns all 7 Part 1 patterns with their layouts and sampleData', () => {
         const res = dayService.getDayPatterns(AppLanguage.EN);
-        expect(res.count).toBe(8);
+        expect(res.count).toBe(7);
         expect(res.patterns[0].pattern).toBe(DayPattern.PATTERN_1);
         expect(res.patterns[0].allowedLayouts).toEqual([StepLayoutType.BLOCKS]);
         expect(res.patterns[0].allowedBlockLayouts).toEqual([
@@ -106,13 +106,15 @@ describe('DayService & Day/Step integration', () => {
         ]);
         expect(res.patterns[5].blockLayouts).toHaveLength(2);
 
-        expect(res.patterns[7]).toEqual({
-            pattern: DayPattern.PATTERN_8,
-            allowedLayouts: [],
-            allowedBlockLayouts: [],
-            layouts: [],
-            blockLayouts: [],
-        });
+        expect(res.patterns[6].pattern).toBe(DayPattern.PATTERN_7);
+        expect(res.patterns[6].allowedLayouts).toEqual([StepLayoutType.BLOCKS]);
+        expect(res.patterns[6].allowedBlockLayouts).toEqual([
+            StepLayoutType.BANNER,
+            StepLayoutType.QURAN_EXAMPLES,
+            StepLayoutType.GRID_4,
+            StepLayoutType.NOTE_COLUMNS,
+        ]);
+        expect(res.patterns[6].blockLayouts).toHaveLength(4);
     });
 
     it('createDay rejects when toPage < fromPage', async () => {
@@ -201,7 +203,6 @@ describe('DayService & Day/Step integration', () => {
                 _id: stepId,
                 descriptionAr: 'وصف',
                 descriptionEn: 'Desc',
-                type: 'learning',
                 layoutType: StepLayoutType.BLOCKS,
                 data: {
                     blocks: [
@@ -247,7 +248,6 @@ describe('DayService & Day/Step integration', () => {
                 {
                     descriptionAr: 'وصف',
                     descriptionEn: 'Desc',
-                    type: 'training',
                     layoutType: StepLayoutType.GRID_4,
                     data: { items: [{ text: 'بِ', audioUrl: 'https://example.com/a.mp3' }] },
                     dayId: dayId.toString(),
@@ -264,7 +264,6 @@ describe('DayService & Day/Step integration', () => {
                 {
                     descriptionAr: 'وصف',
                     descriptionEn: 'Desc',
-                    type: 'learning',
                     layoutType: StepLayoutType.RULE_CARD,
                     data: { title: 'القاعدة' },
                     dayId: dayId.toString(),
@@ -281,7 +280,6 @@ describe('DayService & Day/Step integration', () => {
                 {
                     descriptionAr: 'وصف',
                     descriptionEn: 'Desc',
-                    type: 'learning',
                     layoutType: StepLayoutType.BLOCKS,
                     data: {
                         blocks: [
@@ -304,7 +302,6 @@ describe('DayService & Day/Step integration', () => {
             {
                 descriptionAr: 'وصف',
                 descriptionEn: 'Desc',
-                type: 'learning',
                 layoutType: StepLayoutType.BLOCKS,
                 data: {
                     blocks: [

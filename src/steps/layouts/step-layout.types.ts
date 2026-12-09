@@ -10,6 +10,7 @@ export interface GridItem {
 export type GridLayoutData = {
     title?: string;
     subtitle?: string;
+    description?: string;
     items: GridItem[];
 };
 
@@ -127,6 +128,7 @@ export interface QuranExampleItem {
 
 export interface QuranExamplesData {
     title?: string;
+    subtitle?: string;
     examples: QuranExampleItem[];
 }
 
@@ -145,6 +147,20 @@ export interface NotebookPairsData {
     heading?: string;
     revealLabel?: string;
     pages: NotebookPage[];
+}
+
+// ─── Note Columns ────────────────────────────────────────────────────────────
+// Used by: NOTE-COLUMNS
+export interface NoteColumnItem {
+    heading: string;
+    numbered?: boolean;
+    items: string[];
+}
+
+export interface NoteColumnsData {
+    tag?: string;
+    heading: string;
+    columns: NoteColumnItem[];
 }
 
 // ─── Blocks (Composite Layout) ───────────────────────────────────────────────
@@ -172,4 +188,5 @@ export type StepLayoutData =
     | { layoutType: StepLayoutType.PARTS_TO_WORD; data: PartsToWordData }
     | { layoutType: StepLayoutType.QURAN_EXAMPLES; data: QuranExamplesData }
     | { layoutType: StepLayoutType.NOTEBOOK_PAIRS; data: NotebookPairsData }
+    | { layoutType: StepLayoutType.NOTE_COLUMNS; data: NoteColumnsData }
     | { layoutType: StepLayoutType.BLOCKS; data: BlocksLayoutData };

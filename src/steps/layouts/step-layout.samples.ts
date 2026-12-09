@@ -179,6 +179,39 @@ const NOTEBOOK_PAIRS_SAMPLE_DATA: Record<string, unknown> = {
     ],
 };
 
+const NOTE_COLUMNS_SAMPLE_DATA: Record<string, unknown> = {
+    tag: 'الواو',
+    heading: 'وظائف حرف الواو',
+    columns: [
+        {
+            heading: 'حرف مشكل',
+            items: [
+                'عليها فتحة مثل: (**عِوَجَ ، مَوَٰزِينُهُۥ**).',
+                'تحتها كسرة مثل: (**قَوِىٌّ**).',
+                'فوقها ضمة مثل: (**وُعِدَ**).',
+                'فوقها سكون مثل: (**فَوْقِهَا**).',
+            ],
+        },
+        {
+            heading: 'مد',
+            numbered: false,
+            items: [
+                'ساكن خالي من الحركات يسبقه حرف مضموم',
+                'مثل:',
+                '(**فَٰكِهُونَ**).',
+            ],
+        },
+        {
+            heading: 'كرسي',
+            items: [
+                'تكون فوقها ألف صغيرة أو همزة مثل: (**صَلَوٰتَكَ ، فُؤَادُ**).',
+                'لا تأتي في أول الكلمة.',
+                'تأتي في وسط وآخر الكلمة.',
+            ],
+        },
+    ],
+};
+
 export const stepLayoutSamples: Record<StepLayoutType, Record<string, unknown>> = {
     [StepLayoutType.GRID_2]: GRID_SAMPLE_DATA,
     [StepLayoutType.GRID_3]: GRID_3_SAMPLE_DATA,
@@ -253,6 +286,7 @@ export const stepLayoutSamples: Record<StepLayoutType, Record<string, unknown>> 
     [StepLayoutType.PARTS_TO_WORD]: PARTS_TO_WORD_SAMPLE_DATA,
     [StepLayoutType.QURAN_EXAMPLES]: QURAN_EXAMPLES_SAMPLE_DATA,
     [StepLayoutType.NOTEBOOK_PAIRS]: NOTEBOOK_PAIRS_SAMPLE_DATA,
+    [StepLayoutType.NOTE_COLUMNS]: NOTE_COLUMNS_SAMPLE_DATA,
     [StepLayoutType.BLOCKS]: {
         blocks: [
             { layoutType: StepLayoutType.BANNER, data: BANNER_SAMPLE_DATA },
