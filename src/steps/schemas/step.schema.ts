@@ -6,12 +6,6 @@ import { StepLayoutType } from '../enums/step.enum.js';
 
 @Schema({ timestamps: true })
 export class Step extends Document {
-    @Prop({ required: true, trim: true })
-    descriptionAr: string;
-
-    @Prop({ required: true, trim: true })
-    descriptionEn: string;
-
     @Prop({ required: false, trim: true })
     tabNameAr?: string;
 

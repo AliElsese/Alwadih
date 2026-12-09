@@ -8,9 +8,11 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
 import { Day } from '../schemas/day.schema.js';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
+import { Step } from '../../steps/schemas/step.schema.js';
 import { CreateDayDto } from '../dtos/create-day.dto.js';
 import { UpdateDayDto } from '../dtos/update-day.dto.js';
 import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
+import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
@@ -23,7 +25,9 @@ import {
     getAllowedLayoutsForPattern,
 } from '../enums/day-pattern.enum.js';
 import { PhaseType } from '../enums/phase-type.enum.js';
+import { StepLayoutType } from '../../steps/enums/step.enum.js';
 import { stepLayoutSamples } from '../../steps/layouts/step-layout.samples.js';
+import { validateStepLayoutData } from '../../steps/layouts/step-layout.validator.js';
 
 const LESSON_POPULATE_FIELDS = 'nameAr nameEn days unitId';
 
@@ -32,6 +36,7 @@ export class DayService {
     constructor(
         @InjectModel(Day.name) private DayModel: Model<Day>,
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
+        @InjectModel(Step.name) private StepModel: Model<Step>,
         private readonly curriculumCleanupService: CurriculumCleanupService,
     ) { }
 
@@ -53,6 +58,7 @@ export class DayService {
         const purposeEn = createDayDto.purposeEn.trim();
         const { fromPage, toPage, pattern, dayPhases, lessonId, order } = createDayDto;
         const expectedTime = createDayDto.expectedTime ?? 15;
+        const isPublished = createDayDto.isPublished ?? true;
 
         this.validatePageRange(fromPage, toPage, msg);
         await this.ensureLessonExists(lessonId, msg);
@@ -73,6 +79,7 @@ export class DayService {
             pattern,
             dayPhases,
             expectedTime,
+            isPublished,
             lessonId,
             order,
         });
@@ -114,6 +121,94 @@ export class DayService {
             message: msg.dayPatternsRetrievedSuccess,
             count: patterns.length,
             patterns,
+        };
+    }
+
+    /**
+     * Bulk-creates the ordered content steps for an existing day after validating
+     * every step's phaseType, pattern layouts, block data, and unique order.
+     */
+    async createDayContent(
+        dayId: string,
+        createDayContentDto: CreateDayContentDto,
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+    ) {
+        const msg = getMessages(lang);
+        this.validateDayId(dayId, msg);
+
+        const day = await this.DayModel.findById(dayId).lean().exec();
+        if (!day) {
+            throw new NotFoundException(msg.dayNotFound);
+        }
+
+        const allowedLayouts = getAllowedLayoutsForPattern(day.pattern);
+        const allowedBlockLayouts = getAllowedBlockLayoutsForPattern(day.pattern);
+
+        const existingSteps = await this.StepModel.find({ dayId: day._id })
+            .select('order')
+            .lean()
+            .exec();
+        const usedOrders = new Set<number>(existingSteps.map((s) => s.order));
+
+        const docsToInsert: Array<Record<string, unknown>> = [];
+
+        for (let i = 0; i < createDayContentDto.steps.length; i++) {
+            const item = createDayContentDto.steps[i];
+            const layoutType = item.layoutType ?? StepLayoutType.BLOCKS;
+
+            if (Array.isArray(day.dayPhases) && day.dayPhases.length > 0 && !day.dayPhases.includes(item.phaseType)) {
+                throw new BadRequestException(`steps[${i}]: ${msg.phaseNotEnabledForDay}`);
+            }
+
+            if (allowedLayouts.length > 0 && !allowedLayouts.includes(layoutType)) {
+                throw new BadRequestException(`steps[${i}]: ${msg.layoutNotAllowedForDayPattern}`);
+            }
+
+            if (layoutType === StepLayoutType.BLOCKS && Array.isArray(item.data?.blocks) && allowedBlockLayouts.length > 0) {
+                for (const block of item.data.blocks) {
+                    const blockLayout = (block as { layoutType?: StepLayoutType })?.layoutType;
+                    if (!blockLayout || !allowedBlockLayouts.includes(blockLayout)) {
+                        throw new BadRequestException(`steps[${i}]: ${msg.blockLayoutNotAllowedForDayPattern}`);
+                    }
+                }
+            }
+
+            const layoutValidation = validateStepLayoutData(layoutType, item.data);
+            if (!layoutValidation.valid) {
+                throw new BadRequestException(`steps[${i}]: ${layoutValidation.message ?? msg.invalidStepData}`);
+            }
+
+            if (usedOrders.has(item.order)) {
+                throw new ConflictException(`steps[${i}]: ${msg.stepOrderAlreadyExists}`);
+            }
+            usedOrders.add(item.order);
+
+            docsToInsert.push({
+                dayId: day._id,
+                phaseType: item.phaseType,
+                layoutType,
+                data: item.data,
+                order: item.order,
+                ...(item.tabNameAr?.trim() && { tabNameAr: item.tabNameAr.trim() }),
+                ...(item.tabNameEn?.trim() && { tabNameEn: item.tabNameEn.trim() }),
+            });
+        }
+
+        const createdSteps = await this.StepModel.insertMany(docsToInsert);
+
+        return {
+            message: msg.dayContentCreatedSuccess,
+            dayId: day._id.toString(),
+            count: createdSteps.length,
+            steps: createdSteps.map((step) => ({
+                id: String(step._id),
+                phaseType: step.phaseType,
+                ...(step.tabNameAr ? { tabNameAr: step.tabNameAr } : {}),
+                ...(step.tabNameEn ? { tabNameEn: step.tabNameEn } : {}),
+                layoutType: step.layoutType,
+                order: step.order,
+                data: step.data,
+            })),
         };
     }
 
@@ -198,6 +293,7 @@ export class DayService {
             pattern: DayPattern;
             dayPhases: PhaseType[];
             expectedTime: number;
+            isPublished: boolean;
             lessonId: string;
             order: number;
         }> = {};
@@ -240,6 +336,9 @@ export class DayService {
         }
         if (updateDayDto.expectedTime !== undefined) {
             updateData.expectedTime = updateDayDto.expectedTime;
+        }
+        if (updateDayDto.isPublished !== undefined) {
+            updateData.isPublished = updateDayDto.isPublished;
         }
         if (updateDayDto.order !== undefined) {
             updateData.order = updateDayDto.order;
@@ -455,6 +554,7 @@ export class DayService {
             allowedBlockLayouts: getAllowedBlockLayoutsForPattern(day.pattern),
             dayPhases: day.dayPhases ?? [],
             expectedTime: day.expectedTime ?? 15,
+            isPublished: day.isPublished ?? true,
             lessonId: isPopulated ? lessonDoc._id!.toString() : day.lessonId.toString(),
             order: day.order ?? 1,
             ...(isPopulated && {

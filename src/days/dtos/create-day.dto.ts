@@ -3,6 +3,7 @@ import {
     ArrayNotEmpty,
     ArrayUnique,
     IsArray,
+    IsBoolean,
     IsEnum,
     IsInt,
     IsMongoId,
@@ -94,6 +95,11 @@ export class CreateDayDto {
     @IsInt({ message: 'Expected time in minutes must be an integer.' })
     @Min(1, { message: 'Expected time in minutes must be at least 1.' })
     expectedTime?: number;
+
+    @ApiPropertyOptional({ description: 'Whether the day is published and visible in the user learning journey (defaults to true).', example: true, default: true })
+    @IsOptional()
+    @IsBoolean({ message: 'isPublished must be a boolean value.' })
+    isPublished?: boolean;
 
     @ApiProperty({ description: 'Parent Lesson MongoDB ObjectId.', example: '674123abc456def789012345' })
     @IsMongoId({ message: 'Lesson ID must be a valid MongoDB ObjectId.' })

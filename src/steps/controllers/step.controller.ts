@@ -38,11 +38,11 @@ export class StepController {
                 message: 'Step created successfully.',
                 step: {
                     id: '674123abc456def789012350',
-                    descriptionAr: 'استمع للحروف الحلقية',
-                    descriptionEn: 'Listen to the throat letters',
-                    layoutType: 'GRID-4',
+                    layoutType: 'BLOCKS',
                     data: {
-                        items: [{ text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' }],
+                        blocks: [
+                            { layoutType: 'GRID-4', data: { items: [{ text: 'ء', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' }] } },
+                        ],
                     },
                     dayId: '674123abc456def789012348',
                     phaseType: 'LEARNING',
@@ -73,10 +73,8 @@ export class StepController {
                 steps: [
                     {
                         id: '674123abc456def789012350',
-                        descriptionAr: 'استمع للحروف الحلقية',
-                        descriptionEn: 'Listen to the throat letters',
-                        layoutType: 'GRID-4',
-                        data: { items: [{ text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' }] },
+                        layoutType: 'BLOCKS',
+                        data: { blocks: [{ layoutType: 'GRID-4', data: { items: [{ text: 'ء', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' }] } }] },
                         dayId: '674123abc456def789012348',
                         phaseType: 'LEARNING',
                         order: 1,
@@ -158,9 +156,7 @@ export class StepController {
                 message: 'Step updated successfully.',
                 step: {
                     id: '674123abc456def789012350',
-                    descriptionAr: 'وصف محدث',
-                    descriptionEn: 'Updated description',
-                    layoutType: 'GRID-4',
+                    layoutType: 'BLOCKS',
                     dayId: '674123abc456def789012348',
                     phaseType: 'EXAMPLES',
                     order: 2,
@@ -193,8 +189,6 @@ export class StepController {
                 message: 'Step deleted successfully.',
                 step: {
                     id: '674123abc456def789012350',
-                    descriptionAr: 'استمع للحروف الحلقية',
-                    descriptionEn: 'Listen to the throat letters',
                     dayId: '674123abc456def789012348',
                     phaseType: 'LEARNING',
                     order: 1,

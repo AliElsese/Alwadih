@@ -4,16 +4,6 @@ import { PhaseType } from '../../days/enums/phase-type.enum.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 
 export class CreateStepDto {
-    @ApiProperty({ description: 'Arabic banner/instruction description for the step.', example: 'استمع للحروف الحلقية' })
-    @IsString({ message: 'Arabic description must be a valid string.' })
-    @IsNotEmpty({ message: 'Arabic description is required.' })
-    descriptionAr: string;
-
-    @ApiProperty({ description: 'English banner/instruction description for the step.', example: 'Listen to the throat letters' })
-    @IsString({ message: 'English description must be a valid string.' })
-    @IsNotEmpty({ message: 'English description is required.' })
-    descriptionEn: string;
-
     @ApiPropertyOptional({ description: 'Optional Arabic tab label (e.g. الكلمات / الجُمل).', example: 'الكلمات' })
     @IsOptional()
     @IsString({ message: 'Arabic tab name must be a valid string.' })
@@ -29,7 +19,7 @@ export class CreateStepDto {
     @ApiProperty({
         description: 'UI layout template type. Determines the required structure of `data`. See `GET /steps/layout-samples`.',
         enum: StepLayoutType,
-        example: StepLayoutType.GRID_4,
+        example: StepLayoutType.BLOCKS,
     })
     @IsEnum(StepLayoutType, {
         message: `Layout type must be one of: ${Object.values(StepLayoutType).join(', ')}.`,
@@ -42,9 +32,22 @@ export class CreateStepDto {
         type: 'object',
         additionalProperties: true,
         example: {
-            items: [
-                { text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' },
-                { text: 'هـ', audioUrl: 'https://cdn.alwadih.com/audio/letters/ha.mp3' },
+            blocks: [
+                {
+                    layoutType: 'BANNER',
+                    data: {
+                        descriptionAr: 'قاعدة الكسر - الحروف الهجائية بحركة الكسر',
+                        descriptionEn: 'Kasrah Rule - Arabic Alphabet with Kasrah',
+                        type: 'letters_grid',
+                    },
+                },
+                {
+                    layoutType: 'GRID-5',
+                    data: {
+                        title: 'قاعدة الكسر',
+                        items: [{ text: 'إِ', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' }],
+                    },
+                },
             ],
         },
     })

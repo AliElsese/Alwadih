@@ -393,7 +393,7 @@ export class LessonService {
 
         const lessonIds = lessons.map((lesson) => lesson._id);
         const days = await this.DayModel.find({ lessonId: { $in: lessonIds } })
-            .select('_id nameAr nameEn order pattern dayPhases fromPage toPage expectedTime lessonId')
+            .select('_id nameAr nameEn order pattern dayPhases fromPage toPage expectedTime isPublished lessonId')
             .sort({ order: 1, createdAt: 1 })
             .lean()
             .exec();
@@ -410,6 +410,7 @@ export class LessonService {
                 fromPage: number;
                 toPage: number;
                 expectedTime: number;
+                isPublished: boolean;
             }>
         >();
 
@@ -426,6 +427,7 @@ export class LessonService {
                 fromPage: day.fromPage,
                 toPage: day.toPage,
                 expectedTime: day.expectedTime ?? 15,
+                isPublished: day.isPublished ?? true,
             });
             daysByLessonId.set(lessonKey, list);
         }

@@ -3,6 +3,7 @@ import {
     ArrayNotEmpty,
     ArrayUnique,
     IsArray,
+    IsBoolean,
     IsEnum,
     IsInt,
     IsMongoId,
@@ -105,6 +106,11 @@ export class UpdateDayDto {
     @IsInt({ message: 'Expected time in minutes must be an integer.' })
     @Min(1, { message: 'Expected time in minutes must be at least 1.' })
     expectedTime?: number;
+
+    @ApiPropertyOptional({ description: 'Publish or unpublish the day in the user learning journey.', example: false })
+    @IsOptional()
+    @IsBoolean({ message: 'isPublished must be a boolean value.' })
+    isPublished?: boolean;
 
     @ApiPropertyOptional({ description: 'Move day to another Lesson ObjectId.', example: '674123abc456def789012345' })
     @IsOptional()

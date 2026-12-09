@@ -28,8 +28,6 @@ describe('JourneyService', () => {
             _id: mockStep1Id,
             dayId: mockDay1Id,
             phaseType: 'LEARNING',
-            descriptionAr: 'خطوة 1',
-            descriptionEn: 'Step 1',
             layoutType: 'GRID-4',
             data: { items: [{ text: 'ء', audioUrl: 'https://cdn.example.com/audio.mp3' }] },
             order: 1,
@@ -411,7 +409,7 @@ describe('JourneyService', () => {
         expect(res.lessonNameEn).toBe('Lesson 1');
         expect(res.steps).toHaveLength(1);
         expect(res.steps[0].id).toBe(mockStep1Id.toString());
-        expect(res.steps[0].banner.descriptionAr).toBe('خطوة 1');
+        expect(res.steps[0].phaseType).toBe('LEARNING');
         expect(res.steps[0].layoutType).toBe('GRID-4');
     });
 

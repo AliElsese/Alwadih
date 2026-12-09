@@ -64,6 +64,7 @@ async function seed() {
         pattern: DayPattern.PATTERN_1,
         dayPhases: [PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING],
         expectedTime: 15,
+        isPublished: true,
         lessonId: lesson._id,
         order: 1,
     };
@@ -78,19 +79,32 @@ async function seed() {
     await StepModel.deleteMany({ dayId: day1._id });
 
     const step1 = await StepModel.create({
-        descriptionAr: 'اضغط على الحرف للاستماع إلى نطقه الصحيح',
-        descriptionEn: 'Tap the letter to hear its correct pronunciation',
-        layoutType: StepLayoutType.GRID_5,
+        layoutType: StepLayoutType.BLOCKS,
         dayId: day1._id,
         phaseType: PhaseType.LEARNING,
         order: 1,
         data: {
-            items: [
-                { text: 'إِ', audioUrl: 'https://cdn.alwadih.com/audio/kasrah/i.mp3' },
-                { text: 'بِ', audioUrl: 'https://cdn.alwadih.com/audio/kasrah/bi.mp3' },
-                { text: 'تِ', audioUrl: 'https://cdn.alwadih.com/audio/kasrah/ti.mp3' },
-                { text: 'ثِ', audioUrl: 'https://cdn.alwadih.com/audio/kasrah/thi.mp3' },
-                { text: 'جِ', audioUrl: 'https://cdn.alwadih.com/audio/kasrah/ji.mp3' },
+            blocks: [
+                {
+                    layoutType: StepLayoutType.BANNER,
+                    data: {
+                        descriptionAr: 'اضغط على الحرف للاستماع إلى نطقه الصحيح',
+                        descriptionEn: 'Tap the letter to hear its correct pronunciation',
+                        type: 'letters_grid',
+                    },
+                },
+                {
+                    layoutType: StepLayoutType.GRID_5,
+                    data: {
+                        items: [
+                            { text: 'إِ', audioUrl: 'https://cdn.alwadih.com/audio/kasrah/i.mp3' },
+                            { text: 'بِ', audioUrl: 'https://cdn.alwadih.com/audio/kasrah/bi.mp3' },
+                            { text: 'تِ', audioUrl: 'https://cdn.alwadih.com/audio/kasrah/ti.mp3' },
+                            { text: 'ثِ', audioUrl: 'https://cdn.alwadih.com/audio/kasrah/thi.mp3' },
+                            { text: 'جِ', audioUrl: 'https://cdn.alwadih.com/audio/kasrah/ji.mp3' },
+                        ],
+                    },
+                },
             ],
         },
     });

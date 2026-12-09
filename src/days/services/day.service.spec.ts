@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { DayService } from './day.service.js';
 import { DayPattern } from '../enums/day-pattern.enum.js';
@@ -15,12 +15,22 @@ describe('DayService & Day/Step integration', () => {
 
     let dayModelMock: any;
     let lessonModelMock: any;
+    let stepModelForDayMock: any;
     let cleanupServiceMock: any;
     let dayService: DayService;
 
     beforeEach(() => {
         dayModelMock = {
             create: vi.fn(),
+            findById: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        pattern: DayPattern.PATTERN_1,
+                        dayPhases: [PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING],
+                    }),
+                }),
+            }),
             findOne: vi.fn().mockReturnValue({
                 exec: vi.fn().mockResolvedValue(null),
                 select: vi.fn().mockReturnValue({
@@ -37,11 +47,25 @@ describe('DayService & Day/Step integration', () => {
             findByIdAndUpdate: vi.fn().mockReturnValue({ exec: vi.fn().mockResolvedValue(null) }),
         };
 
+        stepModelForDayMock = {
+            find: vi.fn().mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([]),
+                    }),
+                }),
+            }),
+            insertMany: vi.fn().mockImplementation((docs: any[]) =>
+                Promise.resolve(docs.map((d, idx) => ({ _id: new Types.ObjectId(), ...d, order: d.order ?? idx + 1 }))),
+            ),
+        };
+
         cleanupServiceMock = {};
 
         dayService = new DayService(
             dayModelMock,
             lessonModelMock,
+            stepModelForDayMock,
             cleanupServiceMock,
         );
     });
@@ -201,8 +225,6 @@ describe('DayService & Day/Step integration', () => {
         const stepModelMock: any = {
             create: vi.fn().mockResolvedValue({
                 _id: stepId,
-                descriptionAr: 'وصف',
-                descriptionEn: 'Desc',
                 layoutType: StepLayoutType.BLOCKS,
                 data: {
                     blocks: [
@@ -246,8 +268,6 @@ describe('DayService & Day/Step integration', () => {
         await expect(
             stepService.createStep(
                 {
-                    descriptionAr: 'وصف',
-                    descriptionEn: 'Desc',
                     layoutType: StepLayoutType.GRID_4,
                     data: { items: [{ text: 'بِ', audioUrl: 'https://example.com/a.mp3' }] },
                     dayId: dayId.toString(),
@@ -262,8 +282,6 @@ describe('DayService & Day/Step integration', () => {
         await expect(
             stepService.createStep(
                 {
-                    descriptionAr: 'وصف',
-                    descriptionEn: 'Desc',
                     layoutType: StepLayoutType.RULE_CARD,
                     data: { title: 'القاعدة' },
                     dayId: dayId.toString(),
@@ -278,8 +296,6 @@ describe('DayService & Day/Step integration', () => {
         await expect(
             stepService.createStep(
                 {
-                    descriptionAr: 'وصف',
-                    descriptionEn: 'Desc',
                     layoutType: StepLayoutType.BLOCKS,
                     data: {
                         blocks: [
@@ -300,8 +316,6 @@ describe('DayService & Day/Step integration', () => {
         // LEARNING IS enabled and BLOCKS with GRID-4 IS allowed for PATTERN_1
         const validRes = await stepService.createStep(
             {
-                descriptionAr: 'وصف',
-                descriptionEn: 'Desc',
                 layoutType: StepLayoutType.BLOCKS,
                 data: {
                     blocks: [
@@ -319,5 +333,72 @@ describe('DayService & Day/Step integration', () => {
         );
         expect(validRes.step.dayId).toBe(dayId.toString());
         expect(validRes.step.phaseType).toBe(PhaseType.LEARNING);
+    });
+
+    it('createDayContent bulk-inserts valid steps and rejects duplicate order with ConflictException', async () => {
+        const res = await dayService.createDayContent(
+            dayId.toString(),
+            {
+                steps: [
+                    {
+                        phaseType: PhaseType.LEARNING,
+                        layoutType: StepLayoutType.BLOCKS,
+                        order: 1,
+                        data: {
+                            blocks: [
+                                {
+                                    layoutType: StepLayoutType.BANNER,
+                                    data: { descriptionAr: 'قاعدة الكسر', descriptionEn: 'Kasrah Rule', type: 'letters_grid' },
+                                },
+                                {
+                                    layoutType: StepLayoutType.GRID_5,
+                                    data: { title: 'قاعدة الكسر', items: [{ text: 'إِ', audioUrl: 'asset:a.mp3' }] },
+                                },
+                            ],
+                        },
+                    },
+                    {
+                        phaseType: PhaseType.TRAINING,
+                        layoutType: StepLayoutType.BLOCKS,
+                        order: 2,
+                        data: {
+                            blocks: [
+                                {
+                                    layoutType: StepLayoutType.GRID_4,
+                                    data: { title: 'تدريب', items: [{ text: 'إِخَ', audioUrl: 'asset:a.mp3' }] },
+                                },
+                            ],
+                        },
+                    },
+                ],
+            },
+            AppLanguage.EN,
+        );
+
+        expect(res.count).toBe(2);
+        expect(res.steps[0].order).toBe(1);
+        expect(res.steps[1].order).toBe(2);
+
+        // Duplicate order inside the same payload must throw ConflictException
+        await expect(
+            dayService.createDayContent(
+                dayId.toString(),
+                {
+                    steps: [
+                        {
+                            phaseType: PhaseType.LEARNING,
+                            order: 1,
+                            data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO' } }] },
+                        },
+                        {
+                            phaseType: PhaseType.TRAINING,
+                            order: 1,
+                            data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO' } }] },
+                        },
+                    ],
+                },
+                AppLanguage.EN,
+            ),
+        ).rejects.toThrow(ConflictException);
     });
 });

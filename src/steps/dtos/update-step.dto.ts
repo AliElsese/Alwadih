@@ -4,18 +4,6 @@ import { PhaseType } from '../../days/enums/phase-type.enum.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 
 export class UpdateStepDto {
-    @ApiPropertyOptional({ description: 'Updated Arabic description.', example: 'وصف محدث' })
-    @IsOptional()
-    @IsString({ message: 'Arabic description must be a valid string.' })
-    @IsNotEmpty({ message: 'Arabic description cannot be empty.' })
-    descriptionAr?: string;
-
-    @ApiPropertyOptional({ description: 'Updated English description.', example: 'Updated description' })
-    @IsOptional()
-    @IsString({ message: 'English description must be a valid string.' })
-    @IsNotEmpty({ message: 'English description cannot be empty.' })
-    descriptionEn?: string;
-
     @ApiPropertyOptional({ description: 'Optional Arabic tab label (e.g. الكلمات / الجُمل).', example: 'الكلمات' })
     @IsOptional()
     @IsString({ message: 'Arabic tab name must be a valid string.' })
@@ -28,7 +16,7 @@ export class UpdateStepDto {
     @IsNotEmpty({ message: 'English tab name cannot be empty.' })
     tabNameEn?: string;
 
-    @ApiPropertyOptional({ description: 'Updated UI layout type.', enum: StepLayoutType, example: StepLayoutType.GRID_4 })
+    @ApiPropertyOptional({ description: 'Updated UI layout type.', enum: StepLayoutType, example: StepLayoutType.BLOCKS })
     @IsOptional()
     @IsEnum(StepLayoutType, {
         message: `Layout type must be one of: ${Object.values(StepLayoutType).join(', ')}.`,
@@ -40,7 +28,12 @@ export class UpdateStepDto {
         type: 'object',
         additionalProperties: true,
         example: {
-            items: [{ text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' }],
+            blocks: [
+                {
+                    layoutType: 'GRID-4',
+                    data: { items: [{ text: 'ء', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' }] },
+                },
+            ],
         },
     })
     @IsOptional()

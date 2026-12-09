@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Day, DaySchema } from './schemas/day.schema.js';
 import { Lesson, LessonSchema } from '../lessons/schemas/lesson.schema.js';
+import { Step, StepSchema } from '../steps/schemas/step.schema.js';
 import { DayService } from './services/day.service.js';
 import { DayController } from './controllers/day.controller.js';
 import { CurriculumCleanupModule } from '../common/curriculum/curriculum-cleanup.module.js';
@@ -12,6 +13,7 @@ import { CurriculumCleanupModule } from '../common/curriculum/curriculum-cleanup
         MongooseModule.forFeature([
             { name: Day.name, schema: DaySchema },
             { name: Lesson.name, schema: LessonSchema },
+            { name: Step.name, schema: StepSchema },
         ]),
     ],
     controllers: [DayController],

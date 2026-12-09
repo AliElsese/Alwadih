@@ -55,6 +55,9 @@ export class Day extends Document {
     @Prop({ type: Number, default: 15, min: 1 })
     expectedTime: number;
 
+    @Prop({ type: Boolean, default: true, index: true })
+    isPublished: boolean;
+
     // Many-to-One reference to Lesson (a single Lesson can have many Days)
     @Prop({
         type: SchemaTypes.ObjectId,

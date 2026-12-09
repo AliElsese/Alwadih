@@ -4,6 +4,7 @@ import { DayService } from '../services/day.service.js';
 import { CreateDayDto } from '../dtos/create-day.dto.js';
 import { UpdateDayDto } from '../dtos/update-day.dto.js';
 import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
+import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
 import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { UserRole } from '../../auth/enums/auth.enum.js';
@@ -52,6 +53,7 @@ export class DayController {
                     allowedBlockLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4', 'BANNER'],
                     dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                     expectedTime: 15,
+                    isPublished: true,
                     lessonId: '674123abc456def789012347',
                     order: 1,
                 },
@@ -66,6 +68,63 @@ export class DayController {
         @Language() lang: AppLanguage,
     ) {
         return this.dayService.createDay(createDayDto, lang);
+    }
+
+    @Post(':dayId/content')
+    @ApiOperation({
+        summary: 'Create day content (bulk add steps)',
+        description: 'Adds the ordered list of steps for a Day after validating each step\'s `phaseType` against `dayPhases`, `layoutType` and inner `blocks` against `day.pattern`, layout `data`, and unique required `order`.',
+    })
+    @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
+    @ApiResponse({
+        status: 201,
+        description: 'Day content created successfully.',
+        schema: {
+            example: {
+                message: 'Day content created successfully.',
+                dayId: '674123abc456def789012348',
+                count: 1,
+                steps: [
+                    {
+                        id: '674123abc456def789012350',
+                        phaseType: 'LEARNING',
+                        layoutType: 'BLOCKS',
+                        order: 1,
+                        data: {
+                            blocks: [
+                                {
+                                    layoutType: 'BANNER',
+                                    data: {
+                                        descriptionAr: 'قاعدة الكسر - الحروف الهجائية بحركة الكسر',
+                                        descriptionEn: 'Kasrah Rule - Arabic Alphabet with Kasrah',
+                                        type: 'letters_grid',
+                                    },
+                                },
+                                {
+                                    layoutType: 'GRID-5',
+                                    data: {
+                                        title: 'قاعدة الكسر',
+                                        items: [
+                                            { text: 'إِ', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+                                        ],
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                ],
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['steps[0]: This phase is not enabled for the selected day.'])
+    @ApiErrorResponse(404, 'Day not found.', 'Day not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Duplicate step order inside this day.', 'steps[1]: A step with this order already exists in this day.', 'Conflict')
+    async createDayContent(
+        @Param('dayId') dayId: string,
+        @Body() createDayContentDto: CreateDayContentDto,
+        @Language() lang: AppLanguage,
+    ) {
+        return this.dayService.createDayContent(dayId, createDayContentDto, lang);
     }
 
     @Get('patterns')
@@ -206,6 +265,7 @@ export class DayController {
                     allowedBlockLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4', 'BANNER'],
                     dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                     expectedTime: 15,
+                    isPublished: true,
                     lessonId: '674123abc456def789012347',
                     order: 1,
                 },
@@ -285,6 +345,7 @@ export class DayController {
                     allowedBlockLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4', 'BANNER'],
                     dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                     expectedTime: 15,
+                    isPublished: true,
                     lessonId: '674123abc456def789012347',
                     order: 1,
                 },

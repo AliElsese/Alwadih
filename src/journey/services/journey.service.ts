@@ -204,9 +204,9 @@ export class JourneyService {
             throw new NotFoundException(msg.lessonNotFound);
         }
 
-        // Fetch all days linked to this lesson ordered chronologically
+        // Fetch all published days linked to this lesson ordered by order
         const [days, parts, units, lessons] = await Promise.all([
-            this.dayModel.find({ lessonId: lesson._id }).sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.dayModel.find({ lessonId: lesson._id, isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
@@ -311,7 +311,7 @@ export class JourneyService {
         }
 
         const day = await this.dayModel.findById(dayId).lean().exec();
-        if (!day) {
+        if (!day || day.isPublished === false) {
             throw new NotFoundException(msg.dayNotFound);
         }
 
@@ -348,9 +348,9 @@ export class JourneyService {
             if (progress.currentDayId?.toString() === dayIdStr) {
                 dayStatus = DayProgressStatus.CURRENT;
             } else {
-                // Find first incomplete day in this lesson
+                // Find first incomplete published day in this lesson
                 const daysInLesson = await this.dayModel
-                    .find({ lessonId: day.lessonId })
+                    .find({ lessonId: day.lessonId, isPublished: { $ne: false } })
                     .sort({ order: 1, createdAt: 1 })
                     .lean()
                     .exec();
@@ -407,7 +407,7 @@ export class JourneyService {
         }
 
         const day = await this.dayModel.findById(dayId).exec();
-        if (!day) {
+        if (!day || day.isPublished === false) {
             throw new NotFoundException(msg.dayNotFound);
         }
 
@@ -415,7 +415,7 @@ export class JourneyService {
             this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.dayModel.find({ lessonId: day.lessonId }).sort({ order: 1, createdAt: 1 }).lean().exec(),
+            this.dayModel.find({ lessonId: day.lessonId, isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
         ]);
 
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
@@ -547,9 +547,9 @@ export class JourneyService {
             progress.currentUnitId = nextUnit._id;
             progress.currentPartId = nextPart._id;
 
-            // Set currentDayId to the first day of the next lesson
+            // Set currentDayId to the first published day of the next lesson
             const nextLessonDays = await this.dayModel
-                .find({ lessonId: nextLesson._id })
+                .find({ lessonId: nextLesson._id, isPublished: { $ne: false } })
                 .sort({ order: 1, createdAt: 1 })
                 .lean()
                 .exec();
@@ -620,7 +620,7 @@ export class JourneyService {
             let firstDayId: Types.ObjectId | undefined;
             if (firstLesson) {
                 const firstDay = await this.dayModel
-                    .findOne({ lessonId: firstLesson._id })
+                    .findOne({ lessonId: firstLesson._id, isPublished: { $ne: false } })
                     .sort({ order: 1, createdAt: 1 })
                     .lean()
                     .exec();
@@ -688,7 +688,7 @@ export class JourneyService {
                 let targetDayId = progress.currentDayId;
                 if (targetLesson && (!hasValidLesson || !targetDayId)) {
                     const firstDay = await this.dayModel
-                        .findOne({ lessonId: targetLesson._id })
+                        .findOne({ lessonId: targetLesson._id, isPublished: { $ne: false } })
                         .sort({ order: 1, createdAt: 1 })
                         .lean()
                         .exec();
@@ -748,16 +748,11 @@ export class JourneyService {
 
         const formattedSteps = steps.map((step) => ({
             id: step._id.toString(),
-            dayId: step.dayId.toString(),
             phaseType: step.phaseType,
             ...(step.tabNameAr && { tabNameAr: step.tabNameAr }),
             ...(step.tabNameEn && { tabNameEn: step.tabNameEn }),
-            order: step.order ?? 1,
-            banner: {
-                descriptionAr: step.descriptionAr,
-                descriptionEn: step.descriptionEn,
-            },
             layoutType: step.layoutType,
+            order: step.order ?? 1,
             data: step.data,
         }));
 

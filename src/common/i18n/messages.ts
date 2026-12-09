@@ -111,6 +111,7 @@ export const messages = {
     invalidDayId: 'Invalid day identifier.',
     invalidDayPageRange: 'End page (toPage) must be greater than or equal to start page (fromPage).',
     dayPatternsRetrievedSuccess: 'Day patterns retrieved successfully.',
+    dayContentCreatedSuccess: 'Day content created successfully.',
 
     // Phases
     phaseCreatedSuccess: 'Phase created successfully.',
@@ -270,6 +271,7 @@ export const messages = {
     invalidDayId: 'معرف اليوم غير صالح.',
     invalidDayPageRange: 'رقم صفحة النهاية (toPage) يجب أن يكون أكبر من أو يساوي رقم صفحة البداية (fromPage).',
     dayPatternsRetrievedSuccess: 'تم استرجاع أنماط الأيام بنجاح.',
+    dayContentCreatedSuccess: 'تم إضافة محتوى اليوم بنجاح.',
 
     // Phases
     phaseCreatedSuccess: 'تم إضافة المرحلة بنجاح.',

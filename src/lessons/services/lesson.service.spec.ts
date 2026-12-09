@@ -90,6 +90,7 @@ describe('LessonService', () => {
                                     fromPage: 1,
                                     toPage: 3,
                                     expectedTime: 15,
+                                    isPublished: true,
                                     lessonId: lesson1Id,
                                 },
                             ]),
@@ -240,6 +241,7 @@ describe('LessonService', () => {
                 fromPage: 1,
                 toPage: 3,
                 expectedTime: 15,
+                isPublished: true,
             },
         ]);
     });

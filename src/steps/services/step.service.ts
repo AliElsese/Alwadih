@@ -40,8 +40,6 @@ export class StepService {
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
         const msg = getMessages(lang);
-        const descriptionAr = createStepDto.descriptionAr.trim();
-        const descriptionEn = createStepDto.descriptionEn.trim();
         const tabNameAr = createStepDto.tabNameAr?.trim();
         const tabNameEn = createStepDto.tabNameEn?.trim();
         const { layoutType, data, dayId, phaseType, order } = createStepDto;
@@ -57,8 +55,6 @@ export class StepService {
         }
 
         const createdStep = await this.StepModel.create({
-            descriptionAr,
-            descriptionEn,
             ...(tabNameAr !== undefined && { tabNameAr }),
             ...(tabNameEn !== undefined && { tabNameEn }),
             layoutType,
@@ -147,8 +143,6 @@ export class StepService {
         }
 
         const updateData: Partial<{
-            descriptionAr: string;
-            descriptionEn: string;
             tabNameAr: string;
             tabNameEn: string;
             layoutType: StepLayoutType;
@@ -158,12 +152,6 @@ export class StepService {
             order: number;
         }> = {};
 
-        if (updateStepDto.descriptionAr !== undefined) {
-            updateData.descriptionAr = updateStepDto.descriptionAr.trim();
-        }
-        if (updateStepDto.descriptionEn !== undefined) {
-            updateData.descriptionEn = updateStepDto.descriptionEn.trim();
-        }
         if (updateStepDto.tabNameAr !== undefined) {
             updateData.tabNameAr = updateStepDto.tabNameAr.trim();
         }
@@ -355,8 +343,6 @@ export class StepService {
 
         return {
             id: step._id.toString(),
-            descriptionAr: step.descriptionAr,
-            descriptionEn: step.descriptionEn,
             ...(step.tabNameAr && { tabNameAr: step.tabNameAr }),
             ...(step.tabNameEn && { tabNameEn: step.tabNameEn }),
             layoutType: step.layoutType,
