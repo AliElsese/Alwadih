@@ -163,7 +163,6 @@ export class PartController {
                     units: 2,
                     lessons: 6,
                     days: 12,
-                    phases: 36,
                     steps: 72,
                 },
             },

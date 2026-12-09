@@ -20,6 +20,7 @@ import {
     DayPattern,
     getAllowedLayoutsForPattern,
 } from '../enums/day-pattern.enum.js';
+import { PhaseType } from '../enums/phase-type.enum.js';
 
 const LESSON_POPULATE_FIELDS = 'nameAr nameEn days unitId';
 
@@ -47,7 +48,8 @@ export class DayService {
         const headerTextEn = createDayDto.headerTextEn.trim();
         const purposeAr = createDayDto.purposeAr.trim();
         const purposeEn = createDayDto.purposeEn.trim();
-        const { fromPage, toPage, pattern, expectedTime, lessonId, order } = createDayDto;
+        const { fromPage, toPage, pattern, dayPhases, lessonId, order } = createDayDto;
+        const expectedTime = createDayDto.expectedTime ?? 15;
 
         this.validatePageRange(fromPage, toPage, msg);
         await this.ensureLessonExists(lessonId, msg);
@@ -66,6 +68,7 @@ export class DayService {
             fromPage,
             toPage,
             pattern,
+            dayPhases,
             expectedTime,
             lessonId,
             order,
@@ -176,6 +179,7 @@ export class DayService {
             fromPage: number;
             toPage: number;
             pattern: DayPattern;
+            dayPhases: PhaseType[];
             expectedTime: number;
             lessonId: string;
             order: number;
@@ -213,6 +217,9 @@ export class DayService {
         }
         if (updateDayDto.pattern !== undefined) {
             updateData.pattern = updateDayDto.pattern;
+        }
+        if (updateDayDto.dayPhases !== undefined) {
+            updateData.dayPhases = updateDayDto.dayPhases;
         }
         if (updateDayDto.expectedTime !== undefined) {
             updateData.expectedTime = updateDayDto.expectedTime;
@@ -428,7 +435,8 @@ export class DayService {
             toPage: day.toPage,
             pattern: day.pattern,
             allowedLayouts: getAllowedLayoutsForPattern(day.pattern),
-            expectedTime: day.expectedTime,
+            dayPhases: day.dayPhases ?? [],
+            expectedTime: day.expectedTime ?? 15,
             lessonId: isPopulated ? lessonDoc._id!.toString() : day.lessonId.toString(),
             order: day.order ?? 1,
             ...(isPopulated && {

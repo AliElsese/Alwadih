@@ -1,6 +1,18 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsInt, IsMongoId, IsNotEmpty, IsString, Min } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+    ArrayNotEmpty,
+    ArrayUnique,
+    IsArray,
+    IsEnum,
+    IsInt,
+    IsMongoId,
+    IsNotEmpty,
+    IsOptional,
+    IsString,
+    Min,
+} from 'class-validator';
 import { DayPattern } from '../enums/day-pattern.enum.js';
+import { PhaseType } from '../enums/phase-type.enum.js';
 
 export class CreateDayDto {
     @ApiProperty({ description: 'Arabic day name.', example: 'اليوم الأول' })
@@ -62,10 +74,26 @@ export class CreateDayDto {
     @IsNotEmpty({ message: 'Day pattern is required.' })
     pattern: DayPattern;
 
-    @ApiProperty({ description: 'Expected completion duration in minutes.', example: 15, minimum: 1 })
+    @ApiProperty({
+        description: 'List of phases included in this day (LEARNING, EXAMPLES, TRAINING).',
+        enum: PhaseType,
+        isArray: true,
+        example: [PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING],
+    })
+    @IsArray({ message: 'dayPhases must be an array.' })
+    @ArrayNotEmpty({ message: 'dayPhases must contain at least one phase.' })
+    @ArrayUnique({ message: 'dayPhases cannot contain duplicate values.' })
+    @IsEnum(PhaseType, {
+        each: true,
+        message: 'Each phase in dayPhases must be LEARNING, EXAMPLES, or TRAINING.',
+    })
+    dayPhases: PhaseType[];
+
+    @ApiPropertyOptional({ description: 'Expected completion duration in minutes (defaults to 15).', example: 15, default: 15, minimum: 1 })
+    @IsOptional()
     @IsInt({ message: 'Expected time in minutes must be an integer.' })
     @Min(1, { message: 'Expected time in minutes must be at least 1.' })
-    expectedTime: number;
+    expectedTime?: number;
 
     @ApiProperty({ description: 'Parent Lesson MongoDB ObjectId.', example: '674123abc456def789012345' })
     @IsMongoId({ message: 'Lesson ID must be a valid MongoDB ObjectId.' })

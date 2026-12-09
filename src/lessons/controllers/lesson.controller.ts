@@ -211,7 +211,6 @@ export class LessonController {
                 },
                 deletedCounts: {
                     days: 3,
-                    phases: 9,
                     steps: 18,
                 },
             },

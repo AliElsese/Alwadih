@@ -13,15 +13,10 @@ export enum DayPattern {
 
 /**
  * Maps each Part 1 DayPattern to its allowed StepLayoutType values.
- * Patterns 2-8 are initialized as empty arrays until their layouts are assigned.
+ * All patterns start empty until their layouts are assigned in the next stage.
  */
 export const DAY_PATTERN_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
-    [DayPattern.PATTERN_1]: [
-        StepLayoutType.GRID_5,
-        StepLayoutType.LETTER_FORMS_WORD_BUILDER,
-        StepLayoutType.GRID_2,
-        StepLayoutType.GRID_4,
-    ],
+    [DayPattern.PATTERN_1]: [],
     [DayPattern.PATTERN_2]: [],
     [DayPattern.PATTERN_3]: [],
     [DayPattern.PATTERN_4]: [],

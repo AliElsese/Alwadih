@@ -28,7 +28,7 @@ export class StepController {
     @Post()
     @ApiOperation({
         summary: 'Create a new step',
-        description: 'Creates an interactive learning step linked to a Phase. Validates `data` strictly against the chosen `layoutType`.',
+        description: 'Creates an interactive learning step linked directly to a Day and one of its `dayPhases` (`LEARNING`, `EXAMPLES`, `TRAINING`). Validates `layoutType` against the Day pattern and validates `data` against `layoutType`.',
     })
     @ApiResponse({
         status: 201,
@@ -45,15 +45,16 @@ export class StepController {
                     data: {
                         items: [{ text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' }],
                     },
-                    phaseId: '674123abc456def789012349',
+                    dayId: '674123abc456def789012348',
+                    phaseType: 'LEARNING',
                     order: 1,
                 },
             },
         },
     })
     @ApiValidationErrorResponse(['Step data does not match the required layoutType schema.'])
-    @ApiErrorResponse(404, 'Parent phase not found.', 'Phase not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Step order already exists in this phase.', 'A step with this order already exists in this phase.', 'Conflict')
+    @ApiErrorResponse(404, 'Parent day not found.', 'Day not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Step order already exists in this day.', 'A step with this order already exists in this day.', 'Conflict')
     async createStep(
         @Body() createStepDto: CreateStepDto,
         @Language() lang: AppLanguage,
@@ -62,7 +63,7 @@ export class StepController {
     }
 
     @Get()
-    @ApiOperation({ summary: 'Get all steps', description: 'Retrieves all steps ordered chronologically, optionally filtered by `phaseId`.' })
+    @ApiOperation({ summary: 'Get all steps', description: 'Retrieves all steps sorted by `order`, optionally filtered by `dayId` and/or `phaseType`.' })
     @ApiResponse({
         status: 200,
         description: 'Steps retrieved successfully.',
@@ -78,15 +79,16 @@ export class StepController {
                         type: 'letter-recognition',
                         layoutType: 'GRID-4',
                         data: { items: [{ text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' }] },
-                        phaseId: '674123abc456def789012349',
+                        dayId: '674123abc456def789012348',
+                        phaseType: 'LEARNING',
                         order: 1,
                     },
                 ],
             },
         },
     })
-    @ApiValidationErrorResponse(['Phase ID must be a valid MongoDB ObjectId.'])
-    @ApiErrorResponse(404, 'Filtered Phase ID not found.', 'Phase not found.', 'Not Found')
+    @ApiValidationErrorResponse(['Day ID must be a valid MongoDB ObjectId.'])
+    @ApiErrorResponse(404, 'Filtered Day ID not found.', 'Day not found.', 'Not Found')
     async getAllSteps(
         @Query() query: GetStepsQueryDto,
         @Language() lang: AppLanguage,
@@ -97,7 +99,7 @@ export class StepController {
     @Get('layout-samples')
     @ApiOperation({
         summary: 'Get sample payloads for all step layout types',
-        description: 'Returns valid example `data` structures for every supported `StepLayoutType` (`GRID-2`, `GRID-4`, `GRID-5`, `LETTER-FORMS-WORD-BUILDER`, etc.).',
+        description: 'Returns example `data` structures for all 9 supported `StepLayoutType` values.',
     })
     @ApiResponse({
         status: 200,
@@ -132,7 +134,8 @@ export class StepController {
                     type: 'letter-recognition',
                     layoutType: 'GRID-4',
                     data: { items: [{ text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' }] },
-                    phaseId: '674123abc456def789012349',
+                    dayId: '674123abc456def789012348',
+                    phaseType: 'LEARNING',
                     order: 1,
                 },
             },
@@ -160,18 +163,17 @@ export class StepController {
                     id: '674123abc456def789012350',
                     descriptionAr: 'وصف محدث',
                     descriptionEn: 'Updated description',
-                    type: 'letter-recognition',
                     layoutType: 'GRID-4',
-                    data: { items: [{ text: 'ء', audioUrl: 'https://cdn.alwadih.com/audio/letters/hamza.mp3' }] },
-                    phaseId: '674123abc456def789012349',
-                    order: 1,
+                    dayId: '674123abc456def789012348',
+                    phaseType: 'EXAMPLES',
+                    order: 2,
                 },
             },
         },
     })
     @ApiErrorResponse(400, 'Invalid step ID or invalid layout data.', 'Invalid step ID.', 'Bad Request')
-    @ApiErrorResponse(404, 'Step or target phase not found.', 'Step not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Step order already exists in target phase.', 'A step with this order already exists in this phase.', 'Conflict')
+    @ApiErrorResponse(404, 'Step or target day not found.', 'Step not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Step order already exists in this day.', 'A step with this order already exists in this day.', 'Conflict')
     async updateStep(
         @Param('id') id: string,
         @Body() updateStepDto: UpdateStepDto,
@@ -183,7 +185,7 @@ export class StepController {
     @Delete(':id')
     @ApiOperation({
         summary: 'Delete step by ID',
-        description: 'Deletes a step and cleans up its references from user progress.',
+        description: 'Deletes a step and removes its references from user progress.',
     })
     @ApiParam({ name: 'id', description: 'Step MongoDB ObjectId', example: '674123abc456def789012350' })
     @ApiResponse({
@@ -196,9 +198,8 @@ export class StepController {
                     id: '674123abc456def789012350',
                     descriptionAr: 'استمع للحروف الحلقية',
                     descriptionEn: 'Listen to the throat letters',
-                    type: 'letter-recognition',
-                    layoutType: 'GRID-4',
-                    phaseId: '674123abc456def789012349',
+                    dayId: '674123abc456def789012348',
+                    phaseType: 'LEARNING',
                     order: 1,
                 },
             },

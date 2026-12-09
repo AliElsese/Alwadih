@@ -1,9 +1,15 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsMongoId, IsOptional } from 'class-validator';
+import { IsEnum, IsMongoId, IsOptional } from 'class-validator';
+import { PhaseType } from '../../days/enums/phase-type.enum.js';
 
 export class GetStepsQueryDto {
-    @ApiPropertyOptional({ description: 'Optional Phase MongoDB ObjectId to filter steps.', example: '674123abc456def789012345' })
+    @ApiPropertyOptional({ description: 'Optional Day MongoDB ObjectId to filter steps.', example: '674123abc456def789012348' })
     @IsOptional()
-    @IsMongoId({ message: 'Phase ID must be a valid MongoDB ObjectId.' })
-    phaseId?: string;
+    @IsMongoId({ message: 'Day ID must be a valid MongoDB ObjectId.' })
+    dayId?: string;
+
+    @ApiPropertyOptional({ description: 'Optional PhaseType to filter steps.', enum: PhaseType, example: PhaseType.LEARNING })
+    @IsOptional()
+    @IsEnum(PhaseType, { message: 'Phase type must be LEARNING, EXAMPLES, or TRAINING.' })
+    phaseType?: PhaseType;
 }

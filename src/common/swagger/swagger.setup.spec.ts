@@ -29,8 +29,6 @@ import { LessonController } from '../../lessons/controllers/lesson.controller.js
 import { LessonService } from '../../lessons/services/lesson.service.js';
 import { DayController } from '../../days/controllers/day.controller.js';
 import { DayService } from '../../days/services/day.service.js';
-import { PhaseController } from '../../phases/controllers/phase.controller.js';
-import { PhaseService } from '../../phases/services/phase.service.js';
 import { StepController } from '../../steps/controllers/step.controller.js';
 import { StepService } from '../../steps/services/step.service.js';
 import { LetterController } from '../../letters/controllers/letter.controller.js';
@@ -59,7 +57,6 @@ describe('Swagger Documentation Setup', () => {
                 UnitController,
                 LessonController,
                 DayController,
-                PhaseController,
                 StepController,
                 LetterController,
                 JourneyController,
@@ -77,7 +74,6 @@ describe('Swagger Documentation Setup', () => {
                 { provide: UnitService, useValue: {} },
                 { provide: LessonService, useValue: {} },
                 { provide: DayService, useValue: {} },
-                { provide: PhaseService, useValue: {} },
                 { provide: StepService, useValue: {} },
                 { provide: LetterService, useValue: {} },
                 { provide: JourneyService, useValue: {} },
@@ -129,7 +125,7 @@ describe('Swagger Documentation Setup', () => {
         expect(paths).toContain('/units');
         expect(paths).toContain('/lessons');
         expect(paths).toContain('/days');
-        expect(paths).toContain('/phases');
+        expect(paths).toContain('/days/patterns');
         expect(paths).toContain('/steps');
         expect(paths).toContain('/steps/layout-samples');
         expect(paths).toContain('/letters');

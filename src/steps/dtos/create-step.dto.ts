@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsDefined, IsEnum, IsInt, IsMongoId, IsNotEmpty, IsObject, IsString, Min } from 'class-validator';
+import { PhaseType } from '../../days/enums/phase-type.enum.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 
 export class CreateStepDto {
@@ -44,12 +45,21 @@ export class CreateStepDto {
     @IsObject({ message: 'Data must be a valid object.' })
     data: Record<string, unknown>;
 
-    @ApiProperty({ description: 'Parent Phase MongoDB ObjectId.', example: '674123abc456def789012345' })
-    @IsMongoId({ message: 'Phase ID must be a valid MongoDB ObjectId.' })
-    @IsNotEmpty({ message: 'Phase ID is required.' })
-    phaseId: string;
+    @ApiProperty({ description: 'Parent Day MongoDB ObjectId.', example: '674123abc456def789012348' })
+    @IsMongoId({ message: 'Day ID must be a valid MongoDB ObjectId.' })
+    @IsNotEmpty({ message: 'Day ID is required.' })
+    dayId: string;
 
-    @ApiProperty({ description: 'Display order of the step inside its phase (starts at 1).', example: 1, minimum: 1 })
+    @ApiProperty({
+        description: 'Phase of the day this step belongs to (must be included in the parent Day dayPhases).',
+        enum: PhaseType,
+        example: PhaseType.LEARNING,
+    })
+    @IsEnum(PhaseType, { message: 'Phase type must be LEARNING, EXAMPLES, or TRAINING.' })
+    @IsNotEmpty({ message: 'Phase type is required.' })
+    phaseType: PhaseType;
+
+    @ApiProperty({ description: 'Display order of the step inside its day (starts at 1).', example: 1, minimum: 1 })
     @IsInt({ message: 'Order must be an integer.' })
     @Min(1, { message: 'Order must be at least 1.' })
     order: number;

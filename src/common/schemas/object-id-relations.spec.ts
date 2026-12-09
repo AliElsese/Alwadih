@@ -3,7 +3,6 @@ import { Types } from 'mongoose';
 import { UnitSchema } from '../../units/schemas/unit.schema.js';
 import { LessonSchema } from '../../lessons/schemas/lesson.schema.js';
 import { DaySchema } from '../../days/schemas/day.schema.js';
-import { PhaseSchema } from '../../phases/schemas/phase.schema.js';
 import { StepSchema } from '../../steps/schemas/step.schema.js';
 import { UserProgressSchema } from '../../journey/schemas/user-progress.schema.js';
 import { PreferenceSchema } from '../../preferences/schemas/preferences.schema.js';
@@ -16,8 +15,7 @@ describe('Mongoose ObjectId relation paths', () => {
         { name: 'Unit.partId', schema: UnitSchema, path: 'partId' },
         { name: 'Lesson.unitId', schema: LessonSchema, path: 'unitId' },
         { name: 'Day.lessonId', schema: DaySchema, path: 'lessonId' },
-        { name: 'Phase.dayId', schema: PhaseSchema, path: 'dayId' },
-        { name: 'Step.phaseId', schema: StepSchema, path: 'phaseId' },
+        { name: 'Step.dayId', schema: StepSchema, path: 'dayId' },
         { name: 'Preference.userId', schema: PreferenceSchema, path: 'userId' },
         { name: 'SupportRequest.userId', schema: SupportRequestSchema, path: 'userId' },
         { name: 'UserProgress.userId', schema: UserProgressSchema, path: 'userId' },
@@ -25,7 +23,6 @@ describe('Mongoose ObjectId relation paths', () => {
         { name: 'UserProgress.currentUnitId', schema: UserProgressSchema, path: 'currentUnitId' },
         { name: 'UserProgress.currentLessonId', schema: UserProgressSchema, path: 'currentLessonId' },
         { name: 'UserProgress.currentDayId', schema: UserProgressSchema, path: 'currentDayId' },
-        { name: 'UserProgress.currentPhaseId', schema: UserProgressSchema, path: 'currentPhaseId' },
         { name: 'UserProgress.currentStepId', schema: UserProgressSchema, path: 'currentStepId' },
     ];
 
@@ -42,7 +39,6 @@ describe('Mongoose ObjectId relation paths', () => {
         'completedUnitIds',
         'completedLessonIds',
         'completedDayIds',
-        'completedPhaseIds',
         'completedStepIds',
     ];
 

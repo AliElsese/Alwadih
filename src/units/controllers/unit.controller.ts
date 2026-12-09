@@ -238,7 +238,6 @@ export class UnitController {
                 deletedCounts: {
                     lessons: 3,
                     days: 6,
-                    phases: 18,
                     steps: 36,
                 },
             },

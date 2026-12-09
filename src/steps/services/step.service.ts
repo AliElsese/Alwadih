@@ -6,9 +6,9 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
 import { Step } from '../schemas/step.schema.js';
-import { Phase } from '../../phases/schemas/phase.schema.js';
 import { Day } from '../../days/schemas/day.schema.js';
 import { getAllowedLayoutsForPattern } from '../../days/enums/day-pattern.enum.js';
+import { PhaseType } from '../../days/enums/phase-type.enum.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 import { validateStepLayoutData } from '../layouts/step-layout.validator.js';
 import { CreateStepDto } from '../dtos/create-step.dto.js';
@@ -19,19 +19,18 @@ import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
-const PHASE_POPULATE_FIELDS = 'type descriptionAr descriptionEn dayId';
+const DAY_POPULATE_FIELDS = 'nameAr nameEn pattern dayPhases lessonId';
 
 @Injectable()
 export class StepService {
     constructor(
         @InjectModel(Step.name) private StepModel: Model<Step>,
-        @InjectModel(Phase.name) private PhaseModel: Model<Phase>,
         @InjectModel(Day.name) private DayModel: Model<Day>,
         private readonly curriculumCleanupService: CurriculumCleanupService,
     ) { }
 
     /**
-     * Creates a new step linked to an existing phase.
+     * Creates a new step linked directly to an existing day and one of its phases.
      */
     async createStep(
         createStepDto: CreateStepDto,
@@ -41,11 +40,12 @@ export class StepService {
         const descriptionAr = createStepDto.descriptionAr.trim();
         const descriptionEn = createStepDto.descriptionEn.trim();
         const type = createStepDto.type.trim();
-        const { layoutType, data, phaseId, order } = createStepDto;
+        const { layoutType, data, dayId, phaseType, order } = createStepDto;
 
-        const phase = await this.ensurePhaseExists(phaseId, msg);
-        await this.ensureLayoutAllowedForDay(phase.dayId.toString(), layoutType, msg);
-        await ensureUniqueOrder(this.StepModel, order, msg.stepOrderAlreadyExists, { phaseId });
+        const day = await this.ensureDayExists(dayId, msg);
+        this.ensurePhaseAllowedForDay(day.dayPhases, phaseType, msg);
+        this.ensureLayoutAllowedForDay(day.pattern, layoutType, msg);
+        await ensureUniqueOrder(this.StepModel, order, msg.stepOrderAlreadyExists, { dayId });
 
         const layoutValidation = validateStepLayoutData(layoutType, data);
         if (!layoutValidation.valid) {
@@ -58,11 +58,12 @@ export class StepService {
             type,
             layoutType,
             data,
-            phaseId,
+            dayId,
+            phaseType,
             order,
         });
 
-        await createdStep.populate('phaseId', PHASE_POPULATE_FIELDS);
+        await createdStep.populate('dayId', DAY_POPULATE_FIELDS);
 
         return {
             message: msg.stepCreatedSuccess,
@@ -71,7 +72,7 @@ export class StepService {
     }
 
     /**
-     * Retrieves all steps, optionally filtered by phaseId.
+     * Retrieves all steps, optionally filtered by dayId and/or phaseType.
      */
     async getAllSteps(
         query: GetStepsQueryDto,
@@ -80,14 +81,17 @@ export class StepService {
         const msg = getMessages(lang);
         const filter: Record<string, string> = {};
 
-        if (query.phaseId) {
-            await this.ensurePhaseExists(query.phaseId, msg);
-            filter.phaseId = query.phaseId;
+        if (query.dayId) {
+            await this.ensureDayExists(query.dayId, msg);
+            filter.dayId = query.dayId;
+        }
+        if (query.phaseType) {
+            filter.phaseType = query.phaseType;
         }
 
         const steps = await this.StepModel.find(filter)
             .sort({ order: 1, createdAt: 1 })
-            .populate('phaseId', PHASE_POPULATE_FIELDS)
+            .populate('dayId', DAY_POPULATE_FIELDS)
             .exec();
 
         return {
@@ -108,7 +112,7 @@ export class StepService {
         this.validateStepId(id, msg);
 
         const step = await this.StepModel.findById(id)
-            .populate('phaseId', PHASE_POPULATE_FIELDS)
+            .populate('dayId', DAY_POPULATE_FIELDS)
             .exec();
 
         if (!step) {
@@ -143,7 +147,8 @@ export class StepService {
             type: string;
             layoutType: StepLayoutType;
             data: Record<string, unknown>;
-            phaseId: string;
+            dayId: string;
+            phaseType: PhaseType;
             order: number;
         }> = {};
 
@@ -162,37 +167,44 @@ export class StepService {
         if (updateStepDto.data !== undefined) {
             updateData.data = updateStepDto.data;
         }
-        const targetPhaseId = updateStepDto.phaseId ?? existingStep.phaseId.toString();
-        if (updateStepDto.phaseId !== undefined) {
-            await this.ensurePhaseExists(updateStepDto.phaseId, msg);
-            updateData.phaseId = updateStepDto.phaseId;
+        if (updateStepDto.dayId !== undefined) {
+            updateData.dayId = updateStepDto.dayId;
+        }
+        if (updateStepDto.phaseType !== undefined) {
+            updateData.phaseType = updateStepDto.phaseType;
         }
         if (updateStepDto.order !== undefined) {
             updateData.order = updateStepDto.order;
         }
 
+        const targetDayId = updateData.dayId ?? existingStep.dayId.toString();
+
+        if (
+            updateData.dayId !== undefined ||
+            updateData.phaseType !== undefined ||
+            updateData.layoutType !== undefined
+        ) {
+            const targetDay = await this.ensureDayExists(targetDayId, msg);
+            const finalPhaseType = updateData.phaseType ?? existingStep.phaseType;
+            const finalLayoutType = updateData.layoutType ?? existingStep.layoutType;
+            this.ensurePhaseAllowedForDay(targetDay.dayPhases, finalPhaseType, msg);
+            this.ensureLayoutAllowedForDay(targetDay.pattern, finalLayoutType, msg);
+        }
+
         const targetOrder = updateData.order ?? existingStep.order;
         if (
-            (updateData.order !== undefined || updateData.phaseId !== undefined) &&
+            (updateData.order !== undefined || updateData.dayId !== undefined) &&
             targetOrder !== undefined
         ) {
             await ensureUniqueOrder(
                 this.StepModel,
                 targetOrder,
                 msg.stepOrderAlreadyExists,
-                { phaseId: targetPhaseId },
+                { dayId: targetDayId },
                 id,
             );
         }
 
-        // If layoutType or phaseId is changing, verify the final layoutType is allowed by the target day's pattern
-        if (updateData.layoutType !== undefined || updateData.phaseId !== undefined) {
-            const targetPhase = await this.ensurePhaseExists(targetPhaseId, msg);
-            const finalLayoutType = updateData.layoutType ?? existingStep.layoutType;
-            await this.ensureLayoutAllowedForDay(targetPhase.dayId.toString(), finalLayoutType, msg);
-        }
-
-        // If layoutType or data is changing, validate the final combination
         if (updateData.layoutType !== undefined || updateData.data !== undefined) {
             const finalLayoutType = updateData.layoutType ?? existingStep.layoutType;
             const finalData = updateData.data ?? (existingStep.data as Record<string, unknown>);
@@ -208,9 +220,9 @@ export class StepService {
                 { $set: updateData },
                 { new: true },
             )
-                .populate('phaseId', PHASE_POPULATE_FIELDS)
+                .populate('dayId', DAY_POPULATE_FIELDS)
                 .exec()
-            : await existingStep.populate('phaseId', PHASE_POPULATE_FIELDS);
+            : await existingStep.populate('dayId', DAY_POPULATE_FIELDS);
 
         return {
             message: msg.stepUpdatedSuccess,
@@ -229,7 +241,7 @@ export class StepService {
         this.validateStepId(id, msg);
 
         const step = await this.StepModel.findById(id)
-            .populate('phaseId', PHASE_POPULATE_FIELDS)
+            .populate('dayId', DAY_POPULATE_FIELDS)
             .exec();
 
         if (!step) {
@@ -254,61 +266,67 @@ export class StepService {
     }
 
     /**
-     * Ensures the referenced Phase exists before creating or linking a step to it.
+     * Ensures the referenced Day exists and returns its pattern and dayPhases.
      */
-    private async ensurePhaseExists(
-        phaseId: string,
+    private async ensureDayExists(
+        dayId: string,
         msg: ReturnType<typeof getMessages>,
     ) {
-        if (!isValidObjectId(phaseId)) {
-            throw new BadRequestException(msg.invalidPhaseId);
+        if (!isValidObjectId(dayId)) {
+            throw new BadRequestException(msg.invalidDayId);
         }
 
-        const phase = await this.PhaseModel.findById(phaseId)
-            .select('_id dayId')
+        const day = await this.DayModel.findById(dayId)
+            .select('_id pattern dayPhases')
             .lean()
             .exec();
-        if (!phase) {
-            throw new NotFoundException(msg.phaseNotFound);
+        if (!day) {
+            throw new NotFoundException(msg.dayNotFound);
         }
 
-        return phase;
+        return day;
+    }
+
+    /**
+     * Ensures the step's phaseType is enabled on the parent Day.
+     */
+    private ensurePhaseAllowedForDay(
+        dayPhases: PhaseType[] | undefined,
+        phaseType: PhaseType,
+        msg: ReturnType<typeof getMessages>,
+    ) {
+        if (Array.isArray(dayPhases) && dayPhases.length > 0 && !dayPhases.includes(phaseType)) {
+            throw new BadRequestException(msg.phaseNotEnabledForDay);
+        }
     }
 
     /**
      * Validates that the step's layoutType is allowed by its parent Day's pattern.
      */
-    private async ensureLayoutAllowedForDay(
-        dayId: string,
+    private ensureLayoutAllowedForDay(
+        pattern: Day['pattern'] | undefined,
         layoutType: StepLayoutType,
         msg: ReturnType<typeof getMessages>,
     ) {
-        const day = await this.DayModel.findById(dayId)
-            .select('pattern')
-            .lean()
-            .exec();
-        if (!day?.pattern) {
-            return;
-        }
-
-        const allowedLayouts = getAllowedLayoutsForPattern(day.pattern);
+        const allowedLayouts = getAllowedLayoutsForPattern(pattern);
         if (allowedLayouts.length > 0 && !allowedLayouts.includes(layoutType)) {
             throw new BadRequestException(msg.layoutNotAllowedForDayPattern);
         }
     }
 
     /**
-     * Formats sanitized step response object with linked phase details when populated.
+     * Formats sanitized step response object with linked day details when populated.
      */
     private formatStep(step: Step) {
-        const phaseDoc = step.phaseId as unknown as {
+        const dayDoc = step.dayId as unknown as {
             _id?: { toString(): string };
-            type?: string;
-            descriptionAr?: string;
-            descriptionEn?: string;
-            dayId?: { toString(): string };
+            nameAr?: string;
+            nameEn?: string;
+            pattern?: string;
+            dayPhases?: PhaseType[];
+            lessonId?: { toString(): string };
         };
-        const isPopulated = Boolean(phaseDoc && typeof phaseDoc === 'object' && phaseDoc.type);
+        const isPopulated = Boolean(dayDoc && typeof dayDoc === 'object' && dayDoc.nameAr);
 
         return {
             id: step._id.toString(),
@@ -317,15 +335,17 @@ export class StepService {
             type: step.type,
             layoutType: step.layoutType,
             data: step.data,
-            phaseId: isPopulated ? phaseDoc._id!.toString() : step.phaseId.toString(),
+            dayId: isPopulated ? dayDoc._id!.toString() : step.dayId.toString(),
+            phaseType: step.phaseType,
             order: step.order ?? 1,
             ...(isPopulated && {
-                phase: {
-                    id: phaseDoc._id!.toString(),
-                    type: phaseDoc.type,
-                    descriptionAr: phaseDoc.descriptionAr,
-                    descriptionEn: phaseDoc.descriptionEn,
-                    dayId: phaseDoc.dayId?.toString(),
+                day: {
+                    id: dayDoc._id!.toString(),
+                    nameAr: dayDoc.nameAr,
+                    nameEn: dayDoc.nameEn,
+                    pattern: dayDoc.pattern,
+                    dayPhases: dayDoc.dayPhases,
+                    lessonId: dayDoc.lessonId?.toString(),
                 },
             }),
         };

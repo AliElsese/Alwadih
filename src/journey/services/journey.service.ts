@@ -11,7 +11,6 @@ import { Part } from '../../parts/schemas/part.schema.js';
 import { Unit } from '../../units/schemas/unit.schema.js';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
 import { Day } from '../../days/schemas/day.schema.js';
-import { Phase } from '../../phases/schemas/phase.schema.js';
 import { Step } from '../../steps/schemas/step.schema.js';
 import { DayProgressStatus, LessonProgressStatus } from '../enums/journey.enum.js';
 import { GetJourneyQueryDto } from '../dtos/get-journey-query.dto.js';
@@ -26,7 +25,6 @@ export class JourneyService {
         @InjectModel(Unit.name) private unitModel: Model<Unit>,
         @InjectModel(Lesson.name) private lessonModel: Model<Lesson>,
         @InjectModel(Day.name) private dayModel: Model<Day>,
-        @InjectModel(Phase.name) private phaseModel: Model<Phase>,
         @InjectModel(Step.name) private stepModel: Model<Step>,
     ) { }
 
@@ -324,13 +322,6 @@ export class JourneyService {
         }
         const unit = lesson ? await this.unitModel.findById(lesson.unitId).lean().exec() : null;
 
-        // Fetch all phases for this day ordered chronologically
-        const phases = await this.phaseModel
-            .find({ dayId: day._id })
-            .sort({ order: 1, createdAt: 1 })
-            .lean()
-            .exec();
-
         // Fetch user progress
         const [parts, units, lessons] = await Promise.all([
             this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
@@ -374,15 +365,6 @@ export class JourneyService {
             dayStatus = DayProgressStatus.LOCKED;
         }
 
-        const formattedPhases = phases.map((phase) => ({
-            phaseId: phase._id.toString(),
-            type: phase.type,
-            descriptionAr: phase.descriptionAr,
-            descriptionEn: phase.descriptionEn,
-            description: lang === 'ar' ? phase.descriptionAr : phase.descriptionEn,
-            order: phase.order ?? 1,
-        }));
-
         return {
             message: msg.dayRetrievedSuccess,
             day: {
@@ -398,13 +380,13 @@ export class JourneyService {
                 fromPage: day.fromPage,
                 toPage: day.toPage,
                 pattern: day.pattern,
-                expectedTime: day.expectedTime,
+                dayPhases: day.dayPhases ?? [],
+                expectedTime: day.expectedTime ?? 15,
                 order: day.order ?? 1,
                 lessonId: lessonIdStr,
                 unitNameAr: unit?.nameAr ?? '',
                 unitNameEn: unit?.nameEn ?? '',
                 status: dayStatus,
-                phases: formattedPhases,
             },
         };
     }
@@ -655,7 +637,6 @@ export class JourneyService {
                 completedUnitIds: [],
                 completedLessonIds: [],
                 completedDayIds: [],
-                completedPhaseIds: [],
                 completedStepIds: [],
             });
 
@@ -758,40 +739,26 @@ export class JourneyService {
         const unit = lesson ? await this.unitModel.findById(lesson.unitId).lean().exec() : null;
         const part = unit ? await this.partModel.findById(unit.partId).lean().exec() : null;
 
-        // Fetch phases for this day ordered chronologically
-        const phases = await this.phaseModel
+        // Fetch all steps belonging to this day ordered by order
+        const steps = await this.stepModel
             .find({ dayId: new Types.ObjectId(dayId) })
             .sort({ order: 1, createdAt: 1 })
             .lean()
             .exec();
 
-        const phaseIds = phases.map((p) => p._id);
-
-        // Fetch all steps belonging to these phases ordered chronologically
-        const steps = await this.stepModel
-            .find({ phaseId: { $in: phaseIds } })
-            .sort({ order: 1, createdAt: 1 })
-            .lean()
-            .exec();
-
-        // Provide flat list of all steps with phase info
-        const phaseMap = new Map(phases.map((p) => [p._id.toString(), p]));
-        const formattedSteps = steps.map((step) => {
-            const parentPhase = phaseMap.get(step.phaseId.toString());
-            return {
-                id: step._id.toString(),
-                phaseId: step.phaseId.toString(),
-                phaseType: parentPhase?.type,
-                order: step.order ?? 1,
-                banner: {
-                    descriptionAr: step.descriptionAr,
-                    descriptionEn: step.descriptionEn,
-                    type: step.type,
-                },
-                layoutType: step.layoutType,
-                data: step.data,
-            };
-        });
+        const formattedSteps = steps.map((step) => ({
+            id: step._id.toString(),
+            dayId: step.dayId.toString(),
+            phaseType: step.phaseType,
+            order: step.order ?? 1,
+            banner: {
+                descriptionAr: step.descriptionAr,
+                descriptionEn: step.descriptionEn,
+                type: step.type,
+            },
+            layoutType: step.layoutType,
+            data: step.data,
+        }));
 
         return {
             message: msg.dayStepsRetrievedSuccess,
@@ -799,63 +766,8 @@ export class JourneyService {
             partNameEn: part?.partNameEn ?? '',
             lessonNameAr: lesson?.nameAr ?? '',
             lessonNameEn: lesson?.nameEn ?? '',
+            dayPhases: day.dayPhases ?? [],
             steps: formattedSteps,
-        };
-    }
-
-    /**
-     * Retrieves all steps for a specific phase, including phase info and step data.
-     * The phase's parent day must be CURRENT or COMPLETED for the user (not LOCKED).
-     */
-    async getPhaseSteps(
-        userId: string,
-        phaseId: string,
-        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
-    ) {
-        const msg = getMessages(lang);
-        this.validateUserId(userId, msg);
-
-        if (!isValidObjectId(phaseId)) {
-            throw new BadRequestException(msg.invalidPhaseId);
-        }
-
-        const phase = await this.phaseModel.findById(phaseId).lean().exec();
-        if (!phase) {
-            throw new NotFoundException(msg.phaseNotFound);
-        }
-
-        // Ensure the parent day is accessible (not LOCKED) for this user
-        const dayId = phase.dayId.toString();
-        const dayDetailsResult = await this.getDayDetails(userId, dayId, lang);
-        if (dayDetailsResult.day.status === 'LOCKED') {
-            throw new BadRequestException(msg.dayNotFound);
-        }
-
-        // Fetch steps for this phase ordered chronologically
-        const steps = await this.stepModel
-            .find({ phaseId: phase._id })
-            .sort({ order: 1, createdAt: 1 })
-            .lean()
-            .exec();
-
-        return {
-            message: msg.phaseStepsRetrievedSuccess,
-            phase: {
-                phaseId: phase._id.toString(),
-                type: phase.type,
-                descriptionAr: phase.descriptionAr,
-                descriptionEn: phase.descriptionEn,
-                order: phase.order ?? 1,
-            },
-            steps: steps.map((step) => ({
-                id: step._id.toString(),
-                descriptionAr: step.descriptionAr,
-                descriptionEn: step.descriptionEn,
-                type: step.type,
-                layoutType: step.layoutType,
-                order: step.order ?? 1,
-                data: step.data,
-            })),
         };
     }
 

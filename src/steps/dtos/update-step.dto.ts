@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsDefined, IsEnum, IsInt, IsMongoId, IsNotEmpty, IsObject, IsOptional, IsString, Min } from 'class-validator';
+import { PhaseType } from '../../days/enums/phase-type.enum.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 
 export class UpdateStepDto {
@@ -41,10 +42,19 @@ export class UpdateStepDto {
     @IsObject({ message: 'Data must be a valid object.' })
     data?: Record<string, unknown>;
 
-    @ApiPropertyOptional({ description: 'Move step to another Phase ObjectId.', example: '674123abc456def789012345' })
+    @ApiPropertyOptional({ description: 'Move step to another Day ObjectId.', example: '674123abc456def789012348' })
     @IsOptional()
-    @IsMongoId({ message: 'Phase ID must be a valid MongoDB ObjectId.' })
-    phaseId?: string;
+    @IsMongoId({ message: 'Day ID must be a valid MongoDB ObjectId.' })
+    dayId?: string;
+
+    @ApiPropertyOptional({
+        description: 'Updated phase of the day this step belongs to.',
+        enum: PhaseType,
+        example: PhaseType.EXAMPLES,
+    })
+    @IsOptional()
+    @IsEnum(PhaseType, { message: 'Phase type must be LEARNING, EXAMPLES, or TRAINING.' })
+    phaseType?: PhaseType;
 
     @ApiPropertyOptional({ description: 'Updated display order of the step (starts at 1).', example: 2, minimum: 1 })
     @IsOptional()

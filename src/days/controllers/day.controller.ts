@@ -27,7 +27,7 @@ export class DayController {
     @Post()
     @ApiOperation({
         summary: 'Create a new day',
-        description: 'Creates a study day linked to an existing Lesson with bilingual purpose (`purposeAr`/`purposeEn`), page range (`fromPage`/`toPage`), and a `pattern` (`PATTERN_1`–`PATTERN_8`) that determines allowed step layouts.',
+        description: 'Creates a study day linked to an existing Lesson with bilingual purpose (`purposeAr`/`purposeEn`), page range (`fromPage`/`toPage`), `pattern` (`PATTERN_1`–`PATTERN_8`), `dayPhases` (`LEARNING`, `EXAMPLES`, `TRAINING`), and optional `expectedTime` (defaults to `15`).',
     })
     @ApiResponse({
         status: 201,
@@ -48,7 +48,8 @@ export class DayController {
                     fromPage: 1,
                     toPage: 3,
                     pattern: 'PATTERN_1',
-                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
+                    allowedLayouts: [],
+                    dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                     expectedTime: 15,
                     lessonId: '674123abc456def789012347',
                     order: 1,
@@ -56,7 +57,7 @@ export class DayController {
             },
         },
     })
-    @ApiValidationErrorResponse(['End page (toPage) must be greater than or equal to start page (fromPage).'])
+    @ApiValidationErrorResponse(['dayPhases must contain at least one phase.'])
     @ApiErrorResponse(404, 'Parent lesson not found.', 'Lesson not found.', 'Not Found')
     @ApiErrorResponse(409, 'Day name or order already exists in this lesson.', 'Day already exists.', 'Conflict')
     async createDay(
@@ -79,10 +80,7 @@ export class DayController {
                 message: 'Day patterns retrieved successfully.',
                 count: 8,
                 patterns: [
-                    {
-                        pattern: 'PATTERN_1',
-                        allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
-                    },
+                    { pattern: 'PATTERN_1', allowedLayouts: [] },
                     { pattern: 'PATTERN_2', allowedLayouts: [] },
                 ],
             },
@@ -115,7 +113,8 @@ export class DayController {
                         fromPage: 1,
                         toPage: 3,
                         pattern: 'PATTERN_1',
-                        allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
+                        allowedLayouts: [],
+                        dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                         expectedTime: 15,
                         lessonId: '674123abc456def789012347',
                         order: 1,
@@ -155,7 +154,8 @@ export class DayController {
                     fromPage: 1,
                     toPage: 3,
                     pattern: 'PATTERN_1',
-                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
+                    allowedLayouts: [],
+                    dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                     expectedTime: 15,
                     lessonId: '674123abc456def789012347',
                     order: 1,
@@ -190,7 +190,8 @@ export class DayController {
                     fromPage: 2,
                     toPage: 4,
                     pattern: 'PATTERN_1',
-                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
+                    allowedLayouts: [],
+                    dayPhases: ['LEARNING', 'TRAINING'],
                     expectedTime: 20,
                     lessonId: '674123abc456def789012347',
                     order: 2,
@@ -212,12 +213,12 @@ export class DayController {
     @Delete(':id')
     @ApiOperation({
         summary: 'Delete day by ID (cascading)',
-        description: 'Deletes a day and cascades deletion to all linked phases, steps, and user progress references.',
+        description: 'Deletes a day and cascades deletion to all linked steps and user progress references.',
     })
     @ApiParam({ name: 'id', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiResponse({
         status: 200,
-        description: 'Day and all linked descendants deleted successfully.',
+        description: 'Day and all linked steps deleted successfully.',
         schema: {
             example: {
                 message: 'Day deleted successfully.',
@@ -230,12 +231,13 @@ export class DayController {
                     fromPage: 1,
                     toPage: 3,
                     pattern: 'PATTERN_1',
-                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
+                    allowedLayouts: [],
+                    dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
+                    expectedTime: 15,
                     lessonId: '674123abc456def789012347',
                     order: 1,
                 },
                 deletedCounts: {
-                    phases: 3,
                     steps: 6,
                 },
             },

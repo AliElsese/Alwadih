@@ -24,7 +24,6 @@ describe('CurriculumCleanupService', () => {
         const unitId = new Types.ObjectId();
         const lessonId = new Types.ObjectId();
         const dayId = new Types.ObjectId();
-        const phaseId = new Types.ObjectId();
         const stepId = new Types.ObjectId();
 
         const partModel: any = { deleteMany: vi.fn().mockReturnValue(createDeleteOrUpdateMock()) };
@@ -40,10 +39,6 @@ describe('CurriculumCleanupService', () => {
             find: vi.fn().mockReturnValue(createFindIdsMock([dayId])),
             deleteMany: vi.fn().mockReturnValue(createDeleteOrUpdateMock()),
         };
-        const phaseModel: any = {
-            find: vi.fn().mockReturnValue(createFindIdsMock([phaseId])),
-            deleteMany: vi.fn().mockReturnValue(createDeleteOrUpdateMock()),
-        };
         const stepModel: any = {
             find: vi.fn().mockReturnValue(createFindIdsMock([stepId])),
             deleteMany: vi.fn().mockReturnValue(createDeleteOrUpdateMock()),
@@ -57,7 +52,6 @@ describe('CurriculumCleanupService', () => {
             unitModel,
             lessonModel,
             dayModel,
-            phaseModel,
             stepModel,
             userProgressModel,
         );
@@ -68,12 +62,10 @@ describe('CurriculumCleanupService', () => {
             units: 1,
             lessons: 1,
             days: 1,
-            phases: 1,
             steps: 1,
         });
 
         expect(stepModel.deleteMany).toHaveBeenCalledWith({ _id: { $in: [stepId] } });
-        expect(phaseModel.deleteMany).toHaveBeenCalledWith({ _id: { $in: [phaseId] } });
         expect(dayModel.deleteMany).toHaveBeenCalledWith({ _id: { $in: [dayId] } });
         expect(lessonModel.deleteMany).toHaveBeenCalledWith({ _id: { $in: [lessonId] } });
         expect(unitModel.deleteMany).toHaveBeenCalledWith({ _id: { $in: [unitId] } });

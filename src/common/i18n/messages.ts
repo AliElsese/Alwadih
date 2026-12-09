@@ -130,10 +130,11 @@ export const messages = {
     stepUpdatedSuccess: 'Step updated successfully.',
     stepDeletedSuccess: 'Step deleted successfully.',
     stepNotFound: 'Step not found.',
-    stepOrderAlreadyExists: 'A step with this order already exists in this phase.',
+    stepOrderAlreadyExists: 'A step with this order already exists in this day.',
     invalidStepId: 'Invalid step identifier.',
     invalidStepData: 'Invalid step data for the given layout type.',
     layoutNotAllowedForDayPattern: 'This step layout is not allowed for the selected day pattern.',
+    phaseNotEnabledForDay: 'This phase is not enabled for the selected day.',
 
     // Journey
     journeyRetrievedSuccess: 'Learning journey retrieved successfully.',
@@ -287,10 +288,11 @@ export const messages = {
     stepUpdatedSuccess: 'تم تحديث الخطوة بنجاح.',
     stepDeletedSuccess: 'تم حذف الخطوة بنجاح.',
     stepNotFound: 'لم يتم العثور على الخطوة المطلوبة.',
-    stepOrderAlreadyExists: 'توجد خطوة مسجلة بالفعل بهذا الترتيب في هذه المرحلة.',
+    stepOrderAlreadyExists: 'توجد خطوة مسجلة بالفعل بهذا الترتيب في هذا اليوم.',
     invalidStepId: 'معرف الخطوة غير صالح.',
     invalidStepData: 'بيانات الخطوة غير صالحة للنوع المحدد.',
     layoutNotAllowedForDayPattern: 'هذا الـ layout غير مسموح به لـ pattern هذا اليوم.',
+    phaseNotEnabledForDay: 'هذه المرحلة غير مفعلة لهذا اليوم.',
 
     // Journey
     journeyRetrievedSuccess: 'تم استرجاع الرحلة التعليمية بنجاح.',

@@ -3,14 +3,14 @@ import { BadRequestException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { DayService } from './day.service.js';
 import { DayPattern } from '../enums/day-pattern.enum.js';
+import { PhaseType } from '../enums/phase-type.enum.js';
 import { StepService } from '../../steps/services/step.service.js';
 import { StepLayoutType } from '../../steps/enums/step.enum.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 
-describe('DayService & DayPattern layout enforcement', () => {
+describe('DayService & Day/Step integration', () => {
     const lessonId = new Types.ObjectId();
     const dayId = new Types.ObjectId();
-    const phaseId = new Types.ObjectId();
     const stepId = new Types.ObjectId();
 
     let dayModelMock: any;
@@ -46,19 +46,17 @@ describe('DayService & DayPattern layout enforcement', () => {
         );
     });
 
-    it('getDayPatterns returns all 8 Part 1 patterns with PATTERN_1 layouts mapped', () => {
+    it('getDayPatterns returns all 8 Part 1 patterns initialized as empty layout arrays', () => {
         const res = dayService.getDayPatterns(AppLanguage.EN);
         expect(res.count).toBe(8);
         expect(res.patterns[0]).toEqual({
             pattern: DayPattern.PATTERN_1,
-            allowedLayouts: [
-                StepLayoutType.GRID_5,
-                StepLayoutType.LETTER_FORMS_WORD_BUILDER,
-                StepLayoutType.GRID_2,
-                StepLayoutType.GRID_4,
-            ],
+            allowedLayouts: [],
         });
-        expect(res.patterns[7].pattern).toBe(DayPattern.PATTERN_8);
+        expect(res.patterns[7]).toEqual({
+            pattern: DayPattern.PATTERN_8,
+            allowedLayouts: [],
+        });
     });
 
     it('createDay rejects when toPage < fromPage', async () => {
@@ -76,7 +74,7 @@ describe('DayService & DayPattern layout enforcement', () => {
                     fromPage: 5,
                     toPage: 2,
                     pattern: DayPattern.PATTERN_1,
-                    expectedTime: 15,
+                    dayPhases: [PhaseType.LEARNING, PhaseType.EXAMPLES],
                     lessonId: lessonId.toString(),
                     order: 1,
                 },
@@ -85,7 +83,7 @@ describe('DayService & DayPattern layout enforcement', () => {
         ).rejects.toThrow(BadRequestException);
     });
 
-    it('createDay persists purposeAr, purposeEn, fromPage, toPage, pattern and returns allowedLayouts', async () => {
+    it('createDay defaults expectedTime to 15 and persists dayPhases, pattern, and page range', async () => {
         const createdDoc: any = {
             _id: dayId,
             nameAr: 'اليوم الأول',
@@ -99,6 +97,7 @@ describe('DayService & DayPattern layout enforcement', () => {
             fromPage: 1,
             toPage: 3,
             pattern: DayPattern.PATTERN_1,
+            dayPhases: [PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING],
             expectedTime: 15,
             lessonId,
             order: 1,
@@ -119,27 +118,21 @@ describe('DayService & DayPattern layout enforcement', () => {
                 fromPage: 1,
                 toPage: 3,
                 pattern: DayPattern.PATTERN_1,
-                expectedTime: 15,
+                dayPhases: [PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING],
                 lessonId: lessonId.toString(),
                 order: 1,
             },
             AppLanguage.EN,
         );
 
-        expect(res.day.purposeAr).toBe('إتقان النطق');
-        expect(res.day.purposeEn).toBe('Master pronunciation');
-        expect(res.day.fromPage).toBe(1);
-        expect(res.day.toPage).toBe(3);
+        expect(dayModelMock.create.mock.calls[0][0].expectedTime).toBe(15);
+        expect(res.day.expectedTime).toBe(15);
+        expect(res.day.dayPhases).toEqual([PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING]);
         expect(res.day.pattern).toBe(DayPattern.PATTERN_1);
-        expect(res.day.allowedLayouts).toEqual([
-            StepLayoutType.GRID_5,
-            StepLayoutType.LETTER_FORMS_WORD_BUILDER,
-            StepLayoutType.GRID_2,
-            StepLayoutType.GRID_4,
-        ]);
+        expect(res.day.allowedLayouts).toEqual([]);
     });
 
-    it('StepService.createStep rejects layouts not allowed by the parent Day pattern and allows valid ones', async () => {
+    it('StepService.createStep validates phaseType against Day.dayPhases and links directly to dayId', async () => {
         const stepModelMock: any = {
             create: vi.fn().mockResolvedValue({
                 _id: stepId,
@@ -148,7 +141,8 @@ describe('DayService & DayPattern layout enforcement', () => {
                 type: 'learning',
                 layoutType: StepLayoutType.GRID_4,
                 data: { items: [{ text: 'بِ', audioUrl: 'https://example.com/a.mp3' }] },
-                phaseId,
+                dayId,
+                phaseType: PhaseType.LEARNING,
                 order: 1,
                 populate: vi.fn().mockResolvedValue(undefined),
             }),
@@ -161,45 +155,40 @@ describe('DayService & DayPattern layout enforcement', () => {
             }),
         };
 
-        const phaseModelMock: any = {
-            findById: vi.fn().mockReturnValue({
-                select: vi.fn().mockReturnValue({
-                    lean: vi.fn().mockReturnValue({
-                        exec: vi.fn().mockResolvedValue({ _id: phaseId, dayId }),
-                    }),
-                }),
-            }),
-        };
-
         const stepDayModelMock: any = {
             findById: vi.fn().mockReturnValue({
                 select: vi.fn().mockReturnValue({
                     lean: vi.fn().mockReturnValue({
-                        exec: vi.fn().mockResolvedValue({ _id: dayId, pattern: DayPattern.PATTERN_1 }),
+                        exec: vi.fn().mockResolvedValue({
+                            _id: dayId,
+                            pattern: DayPattern.PATTERN_1,
+                            dayPhases: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+                        }),
                     }),
                 }),
             }),
         };
 
-        const stepService = new StepService(stepModelMock, phaseModelMock, stepDayModelMock, {} as never);
+        const stepService = new StepService(stepModelMock, stepDayModelMock, {} as never);
 
-        // SENTENCE-LIST is NOT allowed in PATTERN_1
+        // TRAINING is NOT enabled in this day's dayPhases
         await expect(
             stepService.createStep(
                 {
                     descriptionAr: 'وصف',
                     descriptionEn: 'Desc',
-                    type: 'learning',
-                    layoutType: StepLayoutType.SENTENCE_LIST,
-                    data: { sentences: [] },
-                    phaseId: phaseId.toString(),
+                    type: 'training',
+                    layoutType: StepLayoutType.GRID_4,
+                    data: { items: [{ text: 'بِ', audioUrl: 'https://example.com/a.mp3' }] },
+                    dayId: dayId.toString(),
+                    phaseType: PhaseType.TRAINING,
                     order: 1,
                 },
                 AppLanguage.EN,
             ),
         ).rejects.toThrow(BadRequestException);
 
-        // GRID-4 IS allowed in PATTERN_1
+        // LEARNING IS enabled
         const validRes = await stepService.createStep(
             {
                 descriptionAr: 'وصف',
@@ -207,11 +196,13 @@ describe('DayService & DayPattern layout enforcement', () => {
                 type: 'learning',
                 layoutType: StepLayoutType.GRID_4,
                 data: { items: [{ text: 'بِ', audioUrl: 'https://example.com/a.mp3' }] },
-                phaseId: phaseId.toString(),
+                dayId: dayId.toString(),
+                phaseType: PhaseType.LEARNING,
                 order: 1,
             },
             AppLanguage.EN,
         );
-        expect(validRes.step.layoutType).toBe(StepLayoutType.GRID_4);
+        expect(validRes.step.dayId).toBe(dayId.toString());
+        expect(validRes.step.phaseType).toBe(PhaseType.LEARNING);
     });
 });

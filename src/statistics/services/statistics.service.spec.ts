@@ -9,14 +9,12 @@ describe('StatisticsService', () => {
     let mockUnitModel: any;
     let mockLessonModel: any;
     let mockDayModel: any;
-    let mockPhaseModel: any;
     let mockStepModel: any;
 
     const mockPart1Id = new Types.ObjectId();
     const mockUnit1Id = new Types.ObjectId();
     const mockLesson1Id = new Types.ObjectId();
     const mockDay1Id = new Types.ObjectId();
-    const mockPhase1Id = new Types.ObjectId();
     const mockStep1Id = new Types.ObjectId();
     const mockStep2Id = new Types.ObjectId();
 
@@ -63,22 +61,12 @@ describe('StatisticsService', () => {
             }),
         };
 
-        mockPhaseModel = {
-            find: vi.fn().mockReturnValue({
-                lean: vi.fn().mockReturnValue({
-                    exec: vi.fn().mockResolvedValue([
-                        { _id: mockPhase1Id, dayId: mockDay1Id },
-                    ]),
-                }),
-            }),
-        };
-
         mockStepModel = {
             find: vi.fn().mockReturnValue({
                 lean: vi.fn().mockReturnValue({
                     exec: vi.fn().mockResolvedValue([
-                        { _id: mockStep1Id, phaseId: mockPhase1Id, layoutType: 'GRID-4' },
-                        { _id: mockStep2Id, phaseId: mockPhase1Id, layoutType: 'GRID-2' },
+                        { _id: mockStep1Id, dayId: mockDay1Id, layoutType: 'GRID-4' },
+                        { _id: mockStep2Id, dayId: mockDay1Id, layoutType: 'GRID-2' },
                     ]),
                 }),
             }),
@@ -89,7 +77,6 @@ describe('StatisticsService', () => {
             mockUnitModel,
             mockLessonModel,
             mockDayModel,
-            mockPhaseModel,
             mockStepModel,
         );
     });
@@ -106,12 +93,10 @@ describe('StatisticsService', () => {
         expect(part.unitsCount).toBe(1);
         expect(part.lessonsCount).toBe(1);
         expect(part.stepsCount).toBe(2);
-        expect(part.layoutTypesCount).toBe(2); // GRID-4 and GRID-2
+        expect(part.layoutTypesCount).toBe(2);
 
-        // Verify "units" array is NOT returned
         expect((part as any).units).toBeUndefined();
 
-        // Verify summary
         expect(res.summary.totalParts).toBe(1);
         expect(res.summary.totalUnits).toBe(1);
         expect(res.summary.totalLessons).toBe(1);

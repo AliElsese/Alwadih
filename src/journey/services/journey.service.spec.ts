@@ -11,7 +11,6 @@ describe('JourneyService', () => {
     let mockUnitModel: any;
     let mockLessonModel: any;
     let mockDayModel: any;
-    let mockPhaseModel: any;
     let mockStepModel: any;
 
     const mockUserId = new Types.ObjectId().toString();
@@ -22,13 +21,13 @@ describe('JourneyService', () => {
     const mockLesson2Id = new Types.ObjectId();
     const mockDay1Id = new Types.ObjectId();
     const mockDay2Id = new Types.ObjectId();
-    const mockPhase1Id = new Types.ObjectId();
     const mockStep1Id = new Types.ObjectId();
 
     const mockSteps = [
         {
             _id: mockStep1Id,
-            phaseId: mockPhase1Id,
+            dayId: mockDay1Id,
+            phaseType: 'LEARNING',
             descriptionAr: 'خطوة 1',
             descriptionEn: 'Step 1',
             type: 'letter-recognition',
@@ -93,6 +92,7 @@ describe('JourneyService', () => {
             fromPage: 1,
             toPage: 3,
             pattern: 'PATTERN_1',
+            dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
             expectedTime: 20,
             lessonId: mockLesson1Id,
             order: 1,
@@ -109,22 +109,11 @@ describe('JourneyService', () => {
             fromPage: 4,
             toPage: 6,
             pattern: 'PATTERN_1',
+            dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
             expectedTime: 25,
             lessonId: mockLesson1Id,
             order: 2,
             createdAt: new Date(2000),
-        },
-    ];
-
-    const mockPhases = [
-        {
-            _id: mockPhase1Id,
-            type: 'learning',
-            descriptionAr: 'شرح نظري',
-            descriptionEn: 'Theoretical explanation',
-            dayId: mockDay1Id,
-            order: 1,
-            createdAt: new Date(1000),
         },
     ];
 
@@ -216,16 +205,6 @@ describe('JourneyService', () => {
             })),
         };
 
-        mockPhaseModel = {
-            find: vi.fn().mockReturnValue({
-                sort: vi.fn().mockReturnValue({
-                    lean: vi.fn().mockReturnValue({
-                        exec: vi.fn().mockResolvedValue(mockPhases),
-                    }),
-                }),
-            }),
-        };
-
         mockStepModel = {
             find: vi.fn().mockReturnValue({
                 sort: vi.fn().mockReturnValue({
@@ -250,7 +229,6 @@ describe('JourneyService', () => {
             mockUnitModel,
             mockLessonModel,
             mockDayModel,
-            mockPhaseModel,
             mockStepModel,
         );
     });
@@ -404,10 +382,7 @@ describe('JourneyService', () => {
         expect(res.day.unitNameAr).toBe('اسم الوحدة الأولى');
         expect(res.day.unitNameEn).toBe('Unit 1 Name');
         expect(res.day.status).toBe(DayProgressStatus.CURRENT);
-        expect(res.day.phases).toHaveLength(1);
-        expect(res.day.phases[0].phaseId).toBe(mockPhase1Id.toString());
-        expect(res.day.phases[0].type).toBe('learning');
-        expect(res.day.phases[0].descriptionAr).toBe('شرح نظري');
+        expect(res.day.dayPhases).toEqual(['LEARNING', 'EXAMPLES', 'TRAINING']);
     });
 
     it('should return day steps with phases and steps when day is CURRENT', async () => {

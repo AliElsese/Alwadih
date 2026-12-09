@@ -14,7 +14,6 @@ import { PartModule } from './parts/part.module.js';
 import { UnitModule } from './units/unit.module.js';
 import { LessonModule } from './lessons/lesson.module.js';
 import { DayModule } from './days/day.module.js';
-import { PhaseModule } from './phases/phase.module.js';
 import { StepModule } from './steps/step.module.js';
 import { JourneyModule } from './journey/journey.module.js';
 import { LetterModule } from './letters/letter.module.js';
@@ -53,7 +52,6 @@ import { JwtAuthGuard } from './auth/guards/jwtAuth.guard.js';
     UnitModule,
     LessonModule,
     DayModule,
-    PhaseModule,
     StepModule,
     JourneyModule,
     LetterModule,

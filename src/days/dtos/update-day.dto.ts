@@ -1,6 +1,18 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import {
+    ArrayNotEmpty,
+    ArrayUnique,
+    IsArray,
+    IsEnum,
+    IsInt,
+    IsMongoId,
+    IsNotEmpty,
+    IsOptional,
+    IsString,
+    Min,
+} from 'class-validator';
 import { DayPattern } from '../enums/day-pattern.enum.js';
+import { PhaseType } from '../enums/phase-type.enum.js';
 
 export class UpdateDayDto {
     @ApiPropertyOptional({ description: 'Updated Arabic day name.', example: 'اليوم الأول - معدل' })
@@ -71,6 +83,22 @@ export class UpdateDayDto {
     @IsOptional()
     @IsEnum(DayPattern, { message: 'Pattern must be a valid DayPattern (PATTERN_1 through PATTERN_8).' })
     pattern?: DayPattern;
+
+    @ApiPropertyOptional({
+        description: 'Updated list of phases for this day (LEARNING, EXAMPLES, TRAINING).',
+        enum: PhaseType,
+        isArray: true,
+        example: [PhaseType.LEARNING, PhaseType.TRAINING],
+    })
+    @IsOptional()
+    @IsArray({ message: 'dayPhases must be an array.' })
+    @ArrayNotEmpty({ message: 'dayPhases must contain at least one phase.' })
+    @ArrayUnique({ message: 'dayPhases cannot contain duplicate values.' })
+    @IsEnum(PhaseType, {
+        each: true,
+        message: 'Each phase in dayPhases must be LEARNING, EXAMPLES, or TRAINING.',
+    })
+    dayPhases?: PhaseType[];
 
     @ApiPropertyOptional({ description: 'Updated expected duration in minutes.', example: 20, minimum: 1 })
     @IsOptional()

@@ -5,7 +5,6 @@ import { Part } from '../../parts/schemas/part.schema.js';
 import { Unit } from '../../units/schemas/unit.schema.js';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
 import { Day } from '../../days/schemas/day.schema.js';
-import { Phase } from '../../phases/schemas/phase.schema.js';
 import { Step } from '../../steps/schemas/step.schema.js';
 
 @Schema({ timestamps: true })
@@ -32,9 +31,6 @@ export class UserProgress extends Document {
     @Prop({ type: SchemaTypes.ObjectId, ref: Day.name, default: null })
     currentDayId?: Types.ObjectId;
 
-    @Prop({ type: SchemaTypes.ObjectId, ref: Phase.name, default: null })
-    currentPhaseId?: Types.ObjectId;
-
     @Prop({ type: SchemaTypes.ObjectId, ref: Step.name, default: null })
     currentStepId?: Types.ObjectId;
 
@@ -50,9 +46,6 @@ export class UserProgress extends Document {
 
     @Prop({ type: [{ type: SchemaTypes.ObjectId, ref: Day.name }], default: [] })
     completedDayIds: Types.ObjectId[];
-
-    @Prop({ type: [{ type: SchemaTypes.ObjectId, ref: Phase.name }], default: [] })
-    completedPhaseIds: Types.ObjectId[];
 
     @Prop({ type: [{ type: SchemaTypes.ObjectId, ref: Step.name }], default: [] })
     completedStepIds: Types.ObjectId[];

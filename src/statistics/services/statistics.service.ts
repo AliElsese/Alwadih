@@ -5,7 +5,6 @@ import { Part } from '../../parts/schemas/part.schema.js';
 import { Unit } from '../../units/schemas/unit.schema.js';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
 import { Day } from '../../days/schemas/day.schema.js';
-import { Phase } from '../../phases/schemas/phase.schema.js';
 import { Step } from '../../steps/schemas/step.schema.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
@@ -17,7 +16,6 @@ export class StatisticsService {
         @InjectModel(Unit.name) private unitModel: Model<Unit>,
         @InjectModel(Lesson.name) private lessonModel: Model<Lesson>,
         @InjectModel(Day.name) private dayModel: Model<Day>,
-        @InjectModel(Phase.name) private phaseModel: Model<Phase>,
         @InjectModel(Step.name) private stepModel: Model<Step>,
     ) { }
 
@@ -32,33 +30,24 @@ export class StatisticsService {
         const msg = getMessages(lang);
 
         // Fetch all educational entities in parallel
-        const [parts, units, lessons, days, phases, steps] = await Promise.all([
+        const [parts, units, lessons, days, steps] = await Promise.all([
             this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.unitModel.find().lean().exec(),
             this.lessonModel.find().lean().exec(),
             this.dayModel.find().lean().exec(),
-            this.phaseModel.find().lean().exec(),
             this.stepModel.find().lean().exec(),
         ]);
 
-        // Build mapping: phase -> day -> lesson
+        // Build mapping: day -> lesson
         const dayToLessonMap = new Map<string, string>();
         for (const day of days) {
             dayToLessonMap.set(day._id.toString(), day.lessonId.toString());
         }
 
-        const phaseToLessonMap = new Map<string, string>();
-        for (const phase of phases) {
-            const lessonId = dayToLessonMap.get(phase.dayId.toString());
-            if (lessonId) {
-                phaseToLessonMap.set(phase._id.toString(), lessonId);
-            }
-        }
-
-        // Map steps to lessons
+        // Map steps directly to lessons via dayId
         const stepsByLessonId = new Map<string, typeof steps>();
         for (const step of steps) {
-            const lessonId = phaseToLessonMap.get(step.phaseId.toString());
+            const lessonId = dayToLessonMap.get(step.dayId.toString());
             if (lessonId) {
                 if (!stepsByLessonId.has(lessonId)) {
                     stepsByLessonId.set(lessonId, []);
