@@ -48,7 +48,7 @@ export class DayController {
                     fromPage: 1,
                     toPage: 3,
                     pattern: 'PATTERN_1',
-                    allowedLayouts: [],
+                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
                     dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                     expectedTime: 15,
                     lessonId: '674123abc456def789012347',
@@ -69,8 +69,8 @@ export class DayController {
 
     @Get('patterns')
     @ApiOperation({
-        summary: 'Get all day patterns and their allowed layouts',
-        description: 'Returns all 8 Part 1 day patterns (`PATTERN_1` through `PATTERN_8`) along with the `allowedLayouts` mapped to each pattern.',
+        summary: 'Get all day patterns and their allowed layouts with sample data',
+        description: 'Returns all 8 Part 1 day patterns (`PATTERN_1` through `PATTERN_8`) along with `allowedLayouts` and `layouts` (each layout paired with its `sampleData`).',
     })
     @ApiResponse({
         status: 200,
@@ -80,8 +80,22 @@ export class DayController {
                 message: 'Day patterns retrieved successfully.',
                 count: 8,
                 patterns: [
-                    { pattern: 'PATTERN_1', allowedLayouts: [] },
-                    { pattern: 'PATTERN_2', allowedLayouts: [] },
+                    {
+                        pattern: 'PATTERN_1',
+                        allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
+                        layouts: [
+                            {
+                                layoutType: 'GRID-5',
+                                sampleData: {
+                                    title: 'تدريب على الحروف المرققة مع الحروف المفخمة',
+                                    items: [
+                                        { text: 'إِخَ', audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3' },
+                                    ],
+                                },
+                            },
+                        ],
+                    },
+                    { pattern: 'PATTERN_2', allowedLayouts: [], layouts: [] },
                 ],
             },
         },
@@ -154,7 +168,7 @@ export class DayController {
                     fromPage: 1,
                     toPage: 3,
                     pattern: 'PATTERN_1',
-                    allowedLayouts: [],
+                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
                     dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                     expectedTime: 15,
                     lessonId: '674123abc456def789012347',
@@ -190,7 +204,7 @@ export class DayController {
                     fromPage: 2,
                     toPage: 4,
                     pattern: 'PATTERN_1',
-                    allowedLayouts: [],
+                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
                     dayPhases: ['LEARNING', 'TRAINING'],
                     expectedTime: 20,
                     lessonId: '674123abc456def789012347',
@@ -231,7 +245,7 @@ export class DayController {
                     fromPage: 1,
                     toPage: 3,
                     pattern: 'PATTERN_1',
-                    allowedLayouts: [],
+                    allowedLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4'],
                     dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                     expectedTime: 15,
                     lessonId: '674123abc456def789012347',

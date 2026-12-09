@@ -46,16 +46,25 @@ describe('DayService & Day/Step integration', () => {
         );
     });
 
-    it('getDayPatterns returns all 8 Part 1 patterns initialized as empty layout arrays', () => {
+    it('getDayPatterns returns all 8 Part 1 patterns with PATTERN_1 layouts and sampleData', () => {
         const res = dayService.getDayPatterns(AppLanguage.EN);
         expect(res.count).toBe(8);
-        expect(res.patterns[0]).toEqual({
-            pattern: DayPattern.PATTERN_1,
-            allowedLayouts: [],
-        });
+        expect(res.patterns[0].pattern).toBe(DayPattern.PATTERN_1);
+        expect(res.patterns[0].allowedLayouts).toEqual([
+            StepLayoutType.GRID_5,
+            StepLayoutType.LETTER_FORMS_WORD_BUILDER,
+            StepLayoutType.GRID_2,
+            StepLayoutType.GRID_4,
+        ]);
+        expect(res.patterns[0].layouts).toHaveLength(4);
+        expect(res.patterns[0].layouts[0].layoutType).toBe(StepLayoutType.GRID_5);
+        expect(res.patterns[0].layouts[0].sampleData).toBeDefined();
+        expect(res.patterns[0].layouts[1].layoutType).toBe(StepLayoutType.LETTER_FORMS_WORD_BUILDER);
+        expect((res.patterns[0].layouts[1].sampleData as any).sections).toHaveLength(2);
         expect(res.patterns[7]).toEqual({
             pattern: DayPattern.PATTERN_8,
             allowedLayouts: [],
+            layouts: [],
         });
     });
 
@@ -129,7 +138,12 @@ describe('DayService & Day/Step integration', () => {
         expect(res.day.expectedTime).toBe(15);
         expect(res.day.dayPhases).toEqual([PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING]);
         expect(res.day.pattern).toBe(DayPattern.PATTERN_1);
-        expect(res.day.allowedLayouts).toEqual([]);
+        expect(res.day.allowedLayouts).toEqual([
+            StepLayoutType.GRID_5,
+            StepLayoutType.LETTER_FORMS_WORD_BUILDER,
+            StepLayoutType.GRID_2,
+            StepLayoutType.GRID_4,
+        ]);
     });
 
     it('StepService.createStep validates phaseType against Day.dayPhases and links directly to dayId', async () => {
@@ -188,7 +202,24 @@ describe('DayService & Day/Step integration', () => {
             ),
         ).rejects.toThrow(BadRequestException);
 
-        // LEARNING IS enabled
+        // RULE-CARD is NOT allowed for PATTERN_1
+        await expect(
+            stepService.createStep(
+                {
+                    descriptionAr: 'وصف',
+                    descriptionEn: 'Desc',
+                    type: 'learning',
+                    layoutType: StepLayoutType.RULE_CARD,
+                    data: { title: 'القاعدة' },
+                    dayId: dayId.toString(),
+                    phaseType: PhaseType.LEARNING,
+                    order: 1,
+                },
+                AppLanguage.EN,
+            ),
+        ).rejects.toThrow(BadRequestException);
+
+        // LEARNING IS enabled and GRID-4 IS allowed for PATTERN_1
         const validRes = await stepService.createStep(
             {
                 descriptionAr: 'وصف',

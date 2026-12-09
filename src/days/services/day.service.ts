@@ -21,6 +21,7 @@ import {
     getAllowedLayoutsForPattern,
 } from '../enums/day-pattern.enum.js';
 import { PhaseType } from '../enums/phase-type.enum.js';
+import { stepLayoutSamples } from '../../steps/layouts/step-layout.samples.js';
 
 const LESSON_POPULATE_FIELDS = 'nameAr nameEn days unitId';
 
@@ -84,14 +85,21 @@ export class DayService {
     }
 
     /**
-     * Returns all Part 1 day patterns and the step layouts allowed for each pattern.
+     * Returns all Part 1 day patterns, their allowed layouts, and sample data for each layout.
      */
     getDayPatterns(lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
-        const patterns = Object.values(DayPattern).map((pattern) => ({
-            pattern,
-            allowedLayouts: DAY_PATTERN_LAYOUTS[pattern],
-        }));
+        const patterns = Object.values(DayPattern).map((pattern) => {
+            const allowedLayouts = DAY_PATTERN_LAYOUTS[pattern];
+            return {
+                pattern,
+                allowedLayouts,
+                layouts: allowedLayouts.map((layoutType) => ({
+                    layoutType,
+                    sampleData: stepLayoutSamples[layoutType],
+                })),
+            };
+        });
 
         return {
             message: msg.dayPatternsRetrievedSuccess,
