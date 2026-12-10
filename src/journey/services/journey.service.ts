@@ -11,6 +11,7 @@ import { Part } from '../../parts/schemas/part.schema.js';
 import { Unit } from '../../units/schemas/unit.schema.js';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
 import { Day } from '../../days/schemas/day.schema.js';
+import { formatDayPhases } from '../../days/enums/phase-type.enum.js';
 import { Step } from '../../steps/schemas/step.schema.js';
 import { DayProgressStatus, LessonProgressStatus } from '../enums/journey.enum.js';
 import { GetJourneyQueryDto } from '../dtos/get-journey-query.dto.js';
@@ -295,10 +296,40 @@ export class JourneyService {
     }
 
     /**
-     * Retrieves the details of a specific day, including its unit hints (unitHintAr, unitHintEn),
-     * user progress status (CURRENT, COMPLETED, LOCKED), and its phases (type, descriptions, phaseId).
+     * Retrieves the details of a specific day, including user progress status
+     * (CURRENT, COMPLETED, LOCKED) and its formatted phases with Arabic/English descriptions.
      */
     async getDayDetails(
+        userId: string,
+        dayId: string,
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+    ) {
+        const msg = getMessages(lang);
+        const { day, dayStatus } = await this.resolveDayWithStatus(userId, dayId, lang);
+
+        return {
+            message: msg.dayRetrievedSuccess,
+            day: {
+                id: day._id.toString(),
+                nameAr: day.nameAr,
+                nameEn: day.nameEn,
+                headerTextAr: day.headerTextAr,
+                headerTextEn: day.headerTextEn,
+                hintAr: day.hintAr,
+                hintEn: day.hintEn,
+                purposeAr: day.purposeAr,
+                purposeEn: day.purposeEn,
+                expectedTime: day.expectedTime ?? 15,
+                status: dayStatus,
+                phases: formatDayPhases(day.dayPhases ?? []),
+            },
+        };
+    }
+
+    /**
+     * Resolves a published day and computes its progress status for the user.
+     */
+    private async resolveDayWithStatus(
         userId: string,
         dayId: string,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
@@ -315,14 +346,11 @@ export class JourneyService {
             throw new NotFoundException(msg.dayNotFound);
         }
 
-        // Fetch parent Lesson and Unit to retrieve unitHintAr and unitHintEn
         const lesson = await this.lessonModel.findById(day.lessonId).lean().exec();
         if (lesson && lesson.isPublished === false) {
             throw new NotFoundException(msg.lessonNotFound);
         }
-        const unit = lesson ? await this.unitModel.findById(lesson.unitId).lean().exec() : null;
 
-        // Fetch user progress
         const [parts, units, lessons] = await Promise.all([
             this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
             this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
@@ -344,11 +372,9 @@ export class JourneyService {
         } else if (completedLessonSet.has(lessonIdStr)) {
             dayStatus = DayProgressStatus.COMPLETED;
         } else if (progress.currentLessonId?.toString() === lessonIdStr) {
-            // Lesson is CURRENT
             if (progress.currentDayId?.toString() === dayIdStr) {
                 dayStatus = DayProgressStatus.CURRENT;
             } else {
-                // Find first incomplete published day in this lesson
                 const daysInLesson = await this.dayModel
                     .find({ lessonId: day.lessonId, isPublished: { $ne: false } })
                     .sort({ order: 1, createdAt: 1 })
@@ -365,30 +391,7 @@ export class JourneyService {
             dayStatus = DayProgressStatus.LOCKED;
         }
 
-        return {
-            message: msg.dayRetrievedSuccess,
-            day: {
-                id: dayIdStr,
-                nameAr: day.nameAr,
-                nameEn: day.nameEn,
-                hintAr: day.hintAr,
-                hintEn: day.hintEn,
-                headerTextAr: day.headerTextAr,
-                headerTextEn: day.headerTextEn,
-                purposeAr: day.purposeAr,
-                purposeEn: day.purposeEn,
-                fromPage: day.fromPage,
-                toPage: day.toPage,
-                pattern: day.pattern,
-                dayPhases: day.dayPhases ?? [],
-                expectedTime: day.expectedTime ?? 15,
-                order: day.order ?? 1,
-                lessonId: lessonIdStr,
-                unitNameAr: unit?.nameAr ?? '',
-                unitNameEn: unit?.nameEn ?? '',
-                status: dayStatus,
-            },
-        };
+        return { day, dayStatus };
     }
 
     /**
@@ -727,12 +730,10 @@ export class JourneyService {
         }
 
         // Get day details & verify user progress/access
-        const dayDetailsResult = await this.getDayDetails(userId, dayId, lang);
-        if (dayDetailsResult.day.status === DayProgressStatus.LOCKED) {
+        const { day, dayStatus } = await this.resolveDayWithStatus(userId, dayId, lang);
+        if (dayStatus === DayProgressStatus.LOCKED) {
             throw new ForbiddenException(msg.dayLocked);
         }
-
-        const day = dayDetailsResult.day;
 
         // Fetch parent Lesson, Unit, and Part to provide context
         const lesson = await this.lessonModel.findById(day.lessonId).lean().exec();

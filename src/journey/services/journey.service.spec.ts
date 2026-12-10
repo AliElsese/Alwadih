@@ -351,7 +351,7 @@ describe('JourneyService', () => {
         expect(res.days).toBeDefined();
     });
 
-    it('should return day details with unitHintAr, unitHintEn, status, and phases', async () => {
+    it('should return day details with status and formatted phases metadata', async () => {
         const progressDoc = {
             userId: new Types.ObjectId(mockUserId),
             currentPartId: mockPart1Id,
@@ -372,14 +372,36 @@ describe('JourneyService', () => {
 
         const res = await service.getDayDetails(mockUserId, mockDay1Id.toString(), AppLanguage.AR);
 
-        expect(res.day.id).toBe(mockDay1Id.toString());
-        expect(res.day.nameAr).toBe('اليوم الأول');
-        expect(res.day.hintAr).toBe('تلميح اليوم الأول');
-        expect(res.day.hintEn).toBe('Day 1 Hint');
-        expect(res.day.unitNameAr).toBe('اسم الوحدة الأولى');
-        expect(res.day.unitNameEn).toBe('Unit 1 Name');
-        expect(res.day.status).toBe(DayProgressStatus.CURRENT);
-        expect(res.day.dayPhases).toEqual(['LEARNING', 'EXAMPLES', 'TRAINING']);
+        expect(res.day).toEqual({
+            id: mockDay1Id.toString(),
+            nameAr: 'اليوم الأول',
+            nameEn: 'Day 1',
+            headerTextAr: 'رأس 1',
+            headerTextEn: 'Header 1',
+            hintAr: 'تلميح اليوم الأول',
+            hintEn: 'Day 1 Hint',
+            purposeAr: 'هدف 1',
+            purposeEn: 'Purpose 1',
+            expectedTime: 20,
+            status: DayProgressStatus.CURRENT,
+            phases: [
+                {
+                    type: 'LEARNING',
+                    descriptionAr: 'تعرف على القاعدة الجديدة',
+                    descriptionEn: 'Learn the new rule',
+                },
+                {
+                    type: 'EXAMPLES',
+                    descriptionAr: 'استمع للنطق الصحيح وكرّره',
+                    descriptionEn: 'Listen to correct pronunciation and repeat',
+                },
+                {
+                    type: 'TRAINING',
+                    descriptionAr: 'تفاعل مع الحروف والحركات',
+                    descriptionEn: 'Interact with letters and vowels',
+                },
+            ],
+        });
     });
 
     it('should return day steps with phases and steps when day is CURRENT', async () => {
