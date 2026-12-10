@@ -402,6 +402,17 @@ describe('JourneyService', () => {
                 },
             ],
         });
+        expect(res.steps.partNameAr).toBe('الجزء الأول');
+        expect(res.steps.partNameEn).toBe('Part 1');
+        expect(res.steps.lessonNameAr).toBe('الدرس الأول');
+        expect(res.steps.lessonNameEn).toBe('Lesson 1');
+        expect(res.steps.steps).toHaveLength(1);
+        expect(res.steps.steps[0].id).toBe(mockStep1Id.toString());
+
+        // Locked day must return empty steps array without exposing step content
+        const lockedRes = await service.getDayDetails(mockUserId, mockDay2Id.toString(), AppLanguage.AR);
+        expect(lockedRes.day.status).toBe(DayProgressStatus.LOCKED);
+        expect(lockedRes.steps.steps).toEqual([]);
     });
 
     it('should return day steps with phases and steps when day is CURRENT', async () => {

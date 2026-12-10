@@ -148,13 +148,13 @@ export class JourneyController {
 
     @Get('days/:dayId')
     @ApiOperation({
-        summary: 'Get day details and phases',
-        description: 'Returns day details, status (`CURRENT`, `COMPLETED`, `LOCKED`), and its ordered phases.',
+        summary: 'Get day details, phases, and steps',
+        description: 'Returns day details, status (`CURRENT`, `COMPLETED`, `LOCKED`), formatted phases with Arabic/English descriptions, and the day interactive steps (empty when `LOCKED`).',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiResponse({
         status: 200,
-        description: 'Day details retrieved successfully.',
+        description: 'Day details and steps retrieved successfully.',
         schema: {
             example: {
                 message: 'Day retrieved successfully.',
@@ -185,6 +185,49 @@ export class JourneyController {
                             type: 'TRAINING',
                             descriptionAr: 'تفاعل مع الحروف والحركات',
                             descriptionEn: 'Interact with letters and vowels',
+                        },
+                    ],
+                },
+                steps: {
+                    message: 'Day steps retrieved successfully.',
+                    partNameAr: 'الجزء الأول',
+                    partNameEn: 'Part 1',
+                    lessonNameAr: 'قاعدة الكسر',
+                    lessonNameEn: 'Kasrah Rule',
+                    steps: [
+                        {
+                            id: '674123abc456def789012350',
+                            phaseType: 'LEARNING',
+                            layoutType: 'BLOCKS',
+                            order: 1,
+                            data: {
+                                blocks: [
+                                    {
+                                        layoutType: 'BANNER',
+                                        data: {
+                                            descriptionAr: 'قاعدة الكسر - الحروف الهجائية بحركة الكسر',
+                                            descriptionEn: 'Kasrah Rule - Arabic Alphabet with Kasrah',
+                                            type: 'letters_grid',
+                                        },
+                                    },
+                                    {
+                                        layoutType: 'GRID-5',
+                                        data: {
+                                            title: 'قاعدة الكسر',
+                                            items: [
+                                                {
+                                                    text: 'إِ',
+                                                    audioUrl: 'asset:assets/ArabicLetters-audio/Alef/Alef1.mp3',
+                                                },
+                                                {
+                                                    text: 'بِ',
+                                                    audioUrl: 'asset:assets/ArabicLetters-audio/Ba/Ba1.mp3',
+                                                },
+                                            ],
+                                        },
+                                    },
+                                ],
+                            },
                         },
                     ],
                 },

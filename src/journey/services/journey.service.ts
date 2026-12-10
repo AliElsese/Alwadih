@@ -297,7 +297,8 @@ export class JourneyService {
 
     /**
      * Retrieves the details of a specific day, including user progress status
-     * (CURRENT, COMPLETED, LOCKED) and its formatted phases with Arabic/English descriptions.
+     * (CURRENT, COMPLETED, LOCKED), formatted phases with Arabic/English descriptions,
+     * and the day's interactive steps payload (empty when the day is LOCKED).
      */
     async getDayDetails(
         userId: string,
@@ -306,6 +307,29 @@ export class JourneyService {
     ) {
         const msg = getMessages(lang);
         const { day, dayStatus } = await this.resolveDayWithStatus(userId, dayId, lang);
+
+        const lesson = await this.lessonModel.findById(day.lessonId).lean().exec();
+        const unit = lesson ? await this.unitModel.findById(lesson.unitId).lean().exec() : null;
+        const part = unit ? await this.partModel.findById(unit.partId).lean().exec() : null;
+
+        let formattedSteps: Array<Record<string, unknown>> = [];
+        if (dayStatus !== DayProgressStatus.LOCKED) {
+            const steps = await this.stepModel
+                .find({ dayId: day._id })
+                .sort({ order: 1, createdAt: 1 })
+                .lean()
+                .exec();
+
+            formattedSteps = steps.map((step) => ({
+                id: step._id.toString(),
+                phaseType: step.phaseType,
+                ...(step.tabNameAr && { tabNameAr: step.tabNameAr }),
+                ...(step.tabNameEn && { tabNameEn: step.tabNameEn }),
+                layoutType: step.layoutType,
+                order: step.order ?? 1,
+                data: step.data,
+            }));
+        }
 
         return {
             message: msg.dayRetrievedSuccess,
@@ -322,6 +346,17 @@ export class JourneyService {
                 expectedTime: day.expectedTime ?? 15,
                 status: dayStatus,
                 phases: formatDayPhases(day.dayPhases ?? []),
+            },
+            steps: {
+                message:
+                    dayStatus === DayProgressStatus.LOCKED
+                        ? msg.dayLocked
+                        : msg.dayStepsRetrievedSuccess,
+                partNameAr: part?.partNameAr ?? '',
+                partNameEn: part?.partNameEn ?? '',
+                lessonNameAr: lesson?.nameAr ?? '',
+                lessonNameEn: lesson?.nameEn ?? '',
+                steps: formattedSteps,
             },
         };
     }
