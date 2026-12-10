@@ -88,18 +88,18 @@ describe('validateStepLayoutData (14 StepLayoutType values)', () => {
         ).toBe(true);
     });
 
-    it('accepts PATTERN_6 variant: QURAN-EXAMPLES with optional title', () => {
+    it('accepts PATTERN_6 variant: QURAN-EXAMPLES with optional title and without item id', () => {
         expect(
             validateStepLayoutData(StepLayoutType.QURAN_EXAMPLES, {
                 title: 'تدريب على **المد بالياء** في صورة جمل',
                 examples: [
-                    { id: 'yasin-73', text: '**فِي**هَا مَنَٰفِعُ وَمَشَارِبُۚ', surah: 36, ayah: 73, target: 'mushaf' },
+                    { text: '**فِي**هَا مَنَٰفِعُ وَمَشَارِبُۚ', surah: 36, ayah: 73, target: 'mushaf' },
                 ],
             }).valid,
         ).toBe(true);
     });
 
-    it('accepts PATTERN_7 variants: GRID-4 (description) and QURAN-EXAMPLES (subtitle)', () => {
+    it('accepts PATTERN_7 GRID-4 (description) and rejects deprecated QURAN-EXAMPLES subtitle', () => {
         expect(
             validateStepLayoutData(StepLayoutType.GRID_4, {
                 subtitle: 'الواو الصغيرة المدية',
@@ -112,10 +112,10 @@ describe('validateStepLayoutData (14 StepLayoutType values)', () => {
             validateStepLayoutData(StepLayoutType.QURAN_EXAMPLES, {
                 subtitle: 'أمثلة قرآنية:',
                 examples: [
-                    { id: 'hadid-11', text: 'فَيُضَٰعِفَ**هُۥ** لَهُۥ', surah: 57, ayah: 11, target: 'mushaf' },
+                    { text: 'فَيُضَٰعِفَ**هُۥ** لَهُۥ', surah: 57, ayah: 11, target: 'mushaf' },
                 ],
             }).valid,
-        ).toBe(true);
+        ).toBe(false);
     });
 
     it.each([StepLayoutType.GRID_2, StepLayoutType.GRID_3, StepLayoutType.GRID_4, StepLayoutType.GRID_5])(
@@ -148,7 +148,7 @@ describe('validateStepLayoutData (14 StepLayoutType values)', () => {
             blocks: [
                 {
                     layoutType: StepLayoutType.QURAN_EXAMPLES,
-                    data: { examples: [{ id: 'bad', text: 'نص', surah: 0, ayah: 1, target: 'mushaf' }] },
+                    data: { examples: [{ text: 'نص', surah: 0, ayah: 1, target: 'mushaf' }] },
                 },
             ],
         });

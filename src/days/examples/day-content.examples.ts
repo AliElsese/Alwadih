@@ -285,8 +285,8 @@ export const dayContentPatternExamples: Record<DayPattern, DayContentSwaggerExam
                                 layoutType: StepLayoutType.QURAN_EXAMPLES,
                                 data: {
                                     examples: [
-                                        { id: 'furqan-70', text: 'تَابَ وَءَامَنَ وَعَمِلَ', surah: 25, ayah: 70, target: 'mushaf' },
-                                        { id: 'al-imran-59', text: 'كَمَثَلِ ءَادَمَ', surah: 3, ayah: 59, target: 'mushaf' },
+                                        { text: 'تَابَ وَءَامَنَ وَعَمِلَ', surah: 25, ayah: 70, target: 'mushaf' },
+                                        { text: 'كَمَثَلِ ءَادَمَ', surah: 3, ayah: 59, target: 'mushaf' },
                                     ],
                                 },
                             },
@@ -507,8 +507,8 @@ export const dayContentPatternExamples: Record<DayPattern, DayContentSwaggerExam
                                 layoutType: StepLayoutType.QURAN_EXAMPLES,
                                 data: {
                                     examples: [
-                                        { id: 'hijr-71', text: 'قَالَ هَٰٓؤُلَآءِ بَنَاتِىٓ', surah: 15, ayah: 71, target: 'mushaf' },
-                                        { id: 'anbiya-47', text: 'وَكَفَىٰ بِنَا حَٰسِبِينَ', surah: 21, ayah: 47, target: 'mushaf' },
+                                        { text: 'قَالَ هَٰٓؤُلَآءِ بَنَاتِىٓ', surah: 15, ayah: 71, target: 'mushaf' },
+                                        { text: 'وَكَفَىٰ بِنَا حَٰسِبِينَ', surah: 21, ayah: 47, target: 'mushaf' },
                                     ],
                                 },
                             },
@@ -610,8 +610,8 @@ export const dayContentPatternExamples: Record<DayPattern, DayContentSwaggerExam
                                 data: {
                                     title: 'تدريب على **المد بالياء** في صورة جمل',
                                     examples: [
-                                        { id: 'yasin-73', text: '**فِي**هَا مَنَٰفِعُ وَمَشَارِبُۚ', surah: 36, ayah: 73, target: 'mushaf' },
-                                        { id: 'hud-91', text: 'لَنَرَىٰكَ **فِي**نَا', surah: 11, ayah: 91, target: 'mushaf' },
+                                        { text: '**فِي**هَا مَنَٰفِعُ وَمَشَارِبُۚ', surah: 36, ayah: 73, target: 'mushaf' },
+                                        { text: 'لَنَرَىٰكَ **فِي**نَا', surah: 11, ayah: 91, target: 'mushaf' },
                                     ],
                                 },
                             },
@@ -692,10 +692,10 @@ export const dayContentPatternExamples: Record<DayPattern, DayContentSwaggerExam
                             {
                                 layoutType: StepLayoutType.QURAN_EXAMPLES,
                                 data: {
-                                    subtitle: 'أمثلة قرآنية:',
+                                    title: 'أمثلة قرآنية:',
                                     examples: [
-                                        { id: 'hadid-11', text: 'فَيُضَٰعِفَ**هُۥ** لَهُۥ', surah: 57, ayah: 11, target: 'mushaf' },
-                                        { id: 'baqarah-251', text: 'وَقَتَلَ دَا**وُۥ**دُ جَالُوتَ', surah: 2, ayah: 251, target: 'mushaf' },
+                                        { text: 'فَيُضَٰعِفَ**هُۥ** لَهُۥ', surah: 57, ayah: 11, target: 'mushaf' },
+                                        { text: 'وَقَتَلَ دَا**وُۥ**دُ جَالُوتَ', surah: 2, ayah: 251, target: 'mushaf' },
                                     ],
                                 },
                             },

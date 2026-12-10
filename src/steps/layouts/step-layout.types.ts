@@ -119,7 +119,6 @@ export interface PartsToWordData {
 // ─── Quran Examples ──────────────────────────────────────────────────────────
 // Used by: QURAN-EXAMPLES
 export interface QuranExampleItem {
-    id: string;
     text: string;
     surah: number;
     ayah: number;
@@ -128,7 +127,6 @@ export interface QuranExampleItem {
 
 export interface QuranExamplesData {
     title?: string;
-    subtitle?: string;
     examples: QuranExampleItem[];
 }
 

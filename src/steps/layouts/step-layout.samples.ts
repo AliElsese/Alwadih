@@ -108,23 +108,21 @@ const PARTS_TO_WORD_SAMPLE_DATA: Record<string, unknown> = {
 };
 
 const QURAN_EXAMPLES_SAMPLE_DATA: Record<string, unknown> = {
+    title: 'أمثلة قرآنية',
     examples: [
         {
-            id: 'furqan-70',
             text: 'تَابَ وَءَامَنَ وَعَمِلَ',
             surah: 25,
             ayah: 70,
             target: 'mushaf',
         },
         {
-            id: 'nisa-3',
             text: 'وَثُلَٰثَ وَرُبَٰعَ',
             surah: 4,
             ayah: 3,
             target: 'mushaf',
         },
         {
-            id: 'al-imran-59',
             text: 'كَمَثَلِ ءَادَمَ',
             surah: 3,
             ayah: 59,

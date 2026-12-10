@@ -251,11 +251,14 @@ function validatePartsToWordData(data: Record<string, unknown>): ValidationResul
 
 // ─── QURAN-EXAMPLES validator ─────────────────────────────────────────────────
 function validateQuranExamplesData(data: Record<string, unknown>): ValidationResult {
+    if (data.subtitle !== undefined) {
+        return {
+            valid: false,
+            message: 'data.subtitle is not supported for QURAN-EXAMPLES; use data.title instead.',
+        };
+    }
     if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
         return { valid: false, message: 'data.title must be a non-empty string when provided.' };
-    }
-    if (data.subtitle !== undefined && (typeof data.subtitle !== 'string' || data.subtitle.trim() === '')) {
-        return { valid: false, message: 'data.subtitle must be a non-empty string when provided.' };
     }
     if (!Array.isArray(data.examples) || data.examples.length === 0) {
         return { valid: false, message: 'data.examples is required and must be a non-empty array.' };
@@ -266,9 +269,6 @@ function validateQuranExamplesData(data: Record<string, unknown>): ValidationRes
             return { valid: false, message: `data.examples[${i}] must be an object.` };
         }
         const rec = ex as Record<string, unknown>;
-        if (typeof rec.id !== 'string' || rec.id.trim() === '') {
-            return { valid: false, message: `data.examples[${i}].id is required and must be a non-empty string.` };
-        }
         if (typeof rec.text !== 'string' || rec.text.trim() === '') {
             return { valid: false, message: `data.examples[${i}].text is required and must be a non-empty string.` };
         }
