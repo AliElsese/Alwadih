@@ -112,6 +112,7 @@ export const messages = {
     invalidDayPageRange: 'End page (toPage) must be greater than or equal to start page (fromPage).',
     dayPatternsRetrievedSuccess: 'Day patterns retrieved successfully.',
     dayContentCreatedSuccess: 'Day content created successfully.',
+    dayContentTemplateRetrievedSuccess: 'Day content structure retrieved successfully.',
 
     // Phases
     phaseCreatedSuccess: 'Phase created successfully.',
@@ -272,6 +273,7 @@ export const messages = {
     invalidDayPageRange: 'رقم صفحة النهاية (toPage) يجب أن يكون أكبر من أو يساوي رقم صفحة البداية (fromPage).',
     dayPatternsRetrievedSuccess: 'تم استرجاع أنماط الأيام بنجاح.',
     dayContentCreatedSuccess: 'تم إضافة محتوى اليوم بنجاح.',
+    dayContentTemplateRetrievedSuccess: 'تم استرجاع هيكل محتوى اليوم بنجاح.',
 
     // Phases
     phaseCreatedSuccess: 'تم إضافة المرحلة بنجاح.',

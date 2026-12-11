@@ -1,0 +1,100 @@
+import { DayPattern } from '../enums/day-pattern.enum.js';
+import { PhaseType } from '../enums/phase-type.enum.js';
+import { StepLayoutType } from '../../steps/enums/step.enum.js';
+
+export interface PatternBlockTemplate {
+    order: number;
+    layoutType: StepLayoutType;
+}
+
+export interface PatternStepTemplate {
+    order: number;
+    phaseType: PhaseType;
+    layoutType: StepLayoutType;
+    hasTab?: boolean;
+    blocks: PatternBlockTemplate[];
+}
+
+export interface PatternPhaseTemplate {
+    order: number;
+    phaseType: PhaseType;
+    steps: PatternStepTemplate[];
+}
+
+/**
+ * Ordered blueprint for each DayPattern defining the exact sequence of phases,
+ * steps per phase, and inner block layouts per step (used by GET /days/:dayId/content).
+ */
+export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> = {
+    [DayPattern.PATTERN_1]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.GRID_5 },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.LETTER_FORMS_WORD_BUILDER },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 3,
+            phaseType: PhaseType.TRAINING,
+            steps: [
+                {
+                    order: 3,
+                    phaseType: PhaseType.TRAINING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.GRID_2 },
+                    ],
+                },
+                {
+                    order: 4,
+                    phaseType: PhaseType.TRAINING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.GRID_4 },
+                    ],
+                },
+                {
+                    order: 5,
+                    phaseType: PhaseType.TRAINING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.GRID_4 },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_2]: [],
+    [DayPattern.PATTERN_3]: [],
+    [DayPattern.PATTERN_4]: [],
+    [DayPattern.PATTERN_5]: [],
+    [DayPattern.PATTERN_6]: [],
+    [DayPattern.PATTERN_7]: [],
+};

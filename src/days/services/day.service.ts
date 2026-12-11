@@ -25,6 +25,7 @@ import {
     getAllowedLayoutsForPattern,
 } from '../enums/day-pattern.enum.js';
 import { PhaseType } from '../enums/phase-type.enum.js';
+import { DAY_PATTERN_TEMPLATES } from '../patterns/day-pattern.templates.js';
 import { StepLayoutType } from '../../steps/enums/step.enum.js';
 import { stepLayoutSamples } from '../../steps/layouts/step-layout.samples.js';
 import { validateStepLayoutData } from '../../steps/layouts/step-layout.validator.js';
@@ -213,6 +214,43 @@ export class DayService {
                 order: step.order,
                 data: step.data,
             })),
+        };
+    }
+
+    /**
+     * Returns the ordered phase/step/block layout blueprint for a day based on its configured pattern.
+     */
+    async getDayContentTemplate(
+        dayId: string,
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+    ) {
+        const msg = getMessages(lang);
+
+        if (!isValidObjectId(dayId)) {
+            throw new BadRequestException(msg.invalidDayId);
+        }
+
+        const day = await this.DayModel.findById(dayId).select('pattern').lean().exec();
+        if (!day) {
+            throw new NotFoundException(msg.dayNotFound);
+        }
+
+        const templatePhases = DAY_PATTERN_TEMPLATES[day.pattern as DayPattern] ?? [];
+        const phases = templatePhases.map((phase) => ({
+            order: phase.order,
+            phaseType: phase.phaseType,
+            stepsCount: phase.steps.length,
+            steps: phase.steps,
+        }));
+
+        const totalSteps = phases.reduce((sum, p) => sum + p.stepsCount, 0);
+
+        return {
+            message: msg.dayContentTemplateRetrievedSuccess,
+            dayId: day._id.toString(),
+            pattern: day.pattern,
+            totalSteps,
+            phases,
         };
     }
 

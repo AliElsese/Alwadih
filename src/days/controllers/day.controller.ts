@@ -71,6 +71,101 @@ export class DayController {
         return this.dayService.createDay(createDayDto, lang);
     }
 
+    @Get(':dayId/content')
+    @ApiOperation({
+        summary: 'Get day content structure template by pattern',
+        description: 'Inspects the day\'s configured `pattern` and returns the ordered `phases`, ordered `steps` inside each phase (with `stepsCount`), and the ordered `blocks` layout sequence inside each step so the admin frontend can render the exact content builder form.',
+    })
+    @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
+    @ApiResponse({
+        status: 200,
+        description: 'Day content structure retrieved successfully.',
+        schema: {
+            example: {
+                message: 'Day content structure retrieved successfully.',
+                dayId: '674123abc456def789012348',
+                pattern: 'PATTERN_1',
+                totalSteps: 5,
+                phases: [
+                    {
+                        order: 1,
+                        phaseType: 'LEARNING',
+                        stepsCount: 1,
+                        steps: [
+                            {
+                                order: 1,
+                                phaseType: 'LEARNING',
+                                layoutType: 'BLOCKS',
+                                blocks: [
+                                    { order: 1, layoutType: 'BANNER' },
+                                    { order: 2, layoutType: 'GRID-5' },
+                                ],
+                            },
+                        ],
+                    },
+                    {
+                        order: 2,
+                        phaseType: 'EXAMPLES',
+                        stepsCount: 1,
+                        steps: [
+                            {
+                                order: 2,
+                                phaseType: 'EXAMPLES',
+                                layoutType: 'BLOCKS',
+                                blocks: [
+                                    { order: 1, layoutType: 'BANNER' },
+                                    { order: 2, layoutType: 'LETTER-FORMS-WORD-BUILDER' },
+                                ],
+                            },
+                        ],
+                    },
+                    {
+                        order: 3,
+                        phaseType: 'TRAINING',
+                        stepsCount: 3,
+                        steps: [
+                            {
+                                order: 3,
+                                phaseType: 'TRAINING',
+                                layoutType: 'BLOCKS',
+                                blocks: [
+                                    { order: 1, layoutType: 'BANNER' },
+                                    { order: 2, layoutType: 'GRID-2' },
+                                ],
+                            },
+                            {
+                                order: 4,
+                                phaseType: 'TRAINING',
+                                layoutType: 'BLOCKS',
+                                blocks: [
+                                    { order: 1, layoutType: 'BANNER' },
+                                    { order: 2, layoutType: 'GRID-4' },
+                                ],
+                            },
+                            {
+                                order: 5,
+                                phaseType: 'TRAINING',
+                                layoutType: 'BLOCKS',
+                                blocks: [
+                                    { order: 1, layoutType: 'BANNER' },
+                                    { order: 2, layoutType: 'GRID-4' },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid day ID.', 'Invalid day identifier.', 'Bad Request')
+    @ApiErrorResponse(404, 'Day not found.', 'Day not found.', 'Not Found')
+    async getDayContentTemplate(
+        @Param('dayId') dayId: string,
+        @Language() lang: AppLanguage,
+    ) {
+        return this.dayService.getDayContentTemplate(dayId, lang);
+    }
+
     @Post(':dayId/content')
     @ApiOperation({
         summary: 'Create day content (bulk add steps)',

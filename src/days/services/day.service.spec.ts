@@ -472,4 +472,74 @@ describe('DayService & Day/Step integration', () => {
             expect(res.steps).toHaveLength(payload.steps.length);
         }
     });
+
+    it('getDayContentTemplate returns ordered phases, steps, and block layouts for PATTERN_1 and empty array for unconfigured patterns', async () => {
+        dayModelMock.findById.mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        pattern: DayPattern.PATTERN_1,
+                    }),
+                }),
+            }),
+        });
+
+        const res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        expect(res.dayId).toBe(dayId.toString());
+        expect(res.pattern).toBe(DayPattern.PATTERN_1);
+        expect(res.totalSteps).toBe(5);
+        expect(res.phases).toHaveLength(3);
+        expect(res.phases[0]).toMatchObject({
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            stepsCount: 1,
+        });
+        expect(res.phases[0].steps[0].blocks).toEqual([
+            { order: 1, layoutType: StepLayoutType.BANNER },
+            { order: 2, layoutType: StepLayoutType.GRID_5 },
+        ]);
+        expect(res.phases[1]).toMatchObject({
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            stepsCount: 1,
+        });
+        expect(res.phases[1].steps[0].blocks).toEqual([
+            { order: 1, layoutType: StepLayoutType.BANNER },
+            { order: 2, layoutType: StepLayoutType.LETTER_FORMS_WORD_BUILDER },
+        ]);
+        expect(res.phases[2]).toMatchObject({
+            order: 3,
+            phaseType: PhaseType.TRAINING,
+            stepsCount: 3,
+        });
+        expect(res.phases[2].steps.map((s) => s.order)).toEqual([3, 4, 5]);
+        expect(res.phases[2].steps[0].blocks.map((b) => b.layoutType)).toEqual([
+            StepLayoutType.BANNER,
+            StepLayoutType.GRID_2,
+        ]);
+        expect(res.phases[2].steps[1].blocks.map((b) => b.layoutType)).toEqual([
+            StepLayoutType.BANNER,
+            StepLayoutType.GRID_4,
+        ]);
+        expect(res.phases[2].steps[2].blocks.map((b) => b.layoutType)).toEqual([
+            StepLayoutType.BANNER,
+            StepLayoutType.GRID_4,
+        ]);
+
+        // Unconfigured pattern (PATTERN_2) returns empty phases array
+        dayModelMock.findById.mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        pattern: DayPattern.PATTERN_2,
+                    }),
+                }),
+            }),
+        });
+        const emptyRes = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        expect(emptyRes.totalSteps).toBe(0);
+        expect(emptyRes.phases).toEqual([]);
+    });
 });
