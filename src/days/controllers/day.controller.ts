@@ -74,7 +74,7 @@ export class DayController {
     @Get(':dayId/content')
     @ApiOperation({
         summary: 'Get day content structure template by pattern',
-        description: 'Inspects the day\'s configured `pattern` and returns the ordered `phases`, ordered `steps` inside each phase (with `stepsCount` and optional `hasTab: true` when `tabNameAr`/`tabNameEn` are used, e.g. `PATTERN_2`, `PATTERN_4`), and the ordered `blocks` layout sequence inside each step so the admin frontend can render the exact content builder form. Configured for `PATTERN_1`, `PATTERN_2`, `PATTERN_3`, and `PATTERN_4`.',
+        description: 'Inspects the day\'s configured `pattern` and returns the ordered `phases`, ordered `steps` inside each phase (with `stepsCount` and optional `hasTab: true` when `tabNameAr`/`tabNameEn` are used, e.g. `PATTERN_2`, `PATTERN_4`), and the ordered `blocks` layout sequence inside each step so the admin frontend can render the exact content builder form. Configured for all 7 patterns (`PATTERN_1`–`PATTERN_7`).',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiResponse({

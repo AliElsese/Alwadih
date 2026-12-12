@@ -228,7 +228,86 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
             ],
         },
     ],
-    [DayPattern.PATTERN_5]: [],
-    [DayPattern.PATTERN_6]: [],
-    [DayPattern.PATTERN_7]: [],
+    [DayPattern.PATTERN_5]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.NUMBERED_NOTES },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.GRID_3 },
+                        { order: 3, layoutType: StepLayoutType.GRID_3 },
+                        { order: 4, layoutType: StepLayoutType.GRID_2 },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_6]: [
+        {
+            order: 1,
+            phaseType: PhaseType.TRAINING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.TRAINING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_7]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.NOTE_COLUMNS },
+                        { order: 2, layoutType: StepLayoutType.GRID_4 },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
+                    ],
+                },
+            ],
+        },
+    ],
 };

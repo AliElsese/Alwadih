@@ -626,7 +626,7 @@ describe('DayService & Day/Step integration', () => {
             StepLayoutType.TRANSFORM_TABLE,
         ]);
 
-        // Unconfigured pattern (PATTERN_5) returns empty phases array
+        // PATTERN_5 returns 2 phases (LEARNING: NUMBERED-NOTES, EXAMPLES: BANNER + GRID-3 + GRID-3 + GRID-2)
         dayModelMock.findById.mockReturnValue({
             select: vi.fn().mockReturnValue({
                 lean: vi.fn().mockReturnValue({
@@ -637,8 +637,60 @@ describe('DayService & Day/Step integration', () => {
                 }),
             }),
         });
-        const emptyRes = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
-        expect(emptyRes.totalSteps).toBe(0);
-        expect(emptyRes.phases).toEqual([]);
+        const p5Res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        expect(p5Res.totalSteps).toBe(2);
+        expect(p5Res.phases).toHaveLength(2);
+        expect(p5Res.phases[0].steps[0].blocks.map((b) => b.layoutType)).toEqual([
+            StepLayoutType.NUMBERED_NOTES,
+        ]);
+        expect(p5Res.phases[1].steps[0].blocks.map((b) => b.layoutType)).toEqual([
+            StepLayoutType.BANNER,
+            StepLayoutType.GRID_3,
+            StepLayoutType.GRID_3,
+            StepLayoutType.GRID_2,
+        ]);
+
+        // PATTERN_6 returns 1 phase (TRAINING: BANNER + QURAN-EXAMPLES)
+        dayModelMock.findById.mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        pattern: DayPattern.PATTERN_6,
+                    }),
+                }),
+            }),
+        });
+        const p6Res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        expect(p6Res.totalSteps).toBe(1);
+        expect(p6Res.phases).toHaveLength(1);
+        expect(p6Res.phases[0].phaseType).toBe(PhaseType.TRAINING);
+        expect(p6Res.phases[0].steps[0].blocks.map((b) => b.layoutType)).toEqual([
+            StepLayoutType.BANNER,
+            StepLayoutType.QURAN_EXAMPLES,
+        ]);
+
+        // PATTERN_7 returns 2 phases (LEARNING: NOTE-COLUMNS + GRID-4, EXAMPLES: BANNER + QURAN-EXAMPLES)
+        dayModelMock.findById.mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        pattern: DayPattern.PATTERN_7,
+                    }),
+                }),
+            }),
+        });
+        const p7Res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        expect(p7Res.totalSteps).toBe(2);
+        expect(p7Res.phases).toHaveLength(2);
+        expect(p7Res.phases[0].steps[0].blocks.map((b) => b.layoutType)).toEqual([
+            StepLayoutType.NOTE_COLUMNS,
+            StepLayoutType.GRID_4,
+        ]);
+        expect(p7Res.phases[1].steps[0].blocks.map((b) => b.layoutType)).toEqual([
+            StepLayoutType.BANNER,
+            StepLayoutType.QURAN_EXAMPLES,
+        ]);
     });
 });
