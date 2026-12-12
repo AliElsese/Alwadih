@@ -180,7 +180,54 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
             ],
         },
     ],
-    [DayPattern.PATTERN_4]: [],
+    [DayPattern.PATTERN_4]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.RULE_CARD },
+                        { order: 2, layoutType: StepLayoutType.BANNER },
+                        { order: 3, layoutType: StepLayoutType.NOTEBOOK_PAIRS },
+                        { order: 4, layoutType: StepLayoutType.BANNER },
+                        { order: 5, layoutType: StepLayoutType.TRANSFORM_TABLE },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.TRANSFORM_TABLE },
+                        { order: 3, layoutType: StepLayoutType.TRANSFORM_TABLE },
+                    ],
+                },
+                {
+                    order: 3,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
+                        { order: 3, layoutType: StepLayoutType.TRANSFORM_TABLE },
+                    ],
+                },
+            ],
+        },
+    ],
     [DayPattern.PATTERN_5]: [],
     [DayPattern.PATTERN_6]: [],
     [DayPattern.PATTERN_7]: [],

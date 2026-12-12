@@ -591,13 +591,48 @@ describe('DayService & Day/Step integration', () => {
             StepLayoutType.PARTS_TO_WORD,
         ]);
 
-        // Unconfigured pattern (PATTERN_4) returns empty phases array
+        // PATTERN_4 returns 2 phases (LEARNING: 1 step with 5 blocks, EXAMPLES: 2 tabbed steps)
         dayModelMock.findById.mockReturnValue({
             select: vi.fn().mockReturnValue({
                 lean: vi.fn().mockReturnValue({
                     exec: vi.fn().mockResolvedValue({
                         _id: dayId,
                         pattern: DayPattern.PATTERN_4,
+                    }),
+                }),
+            }),
+        });
+        const p4Res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        expect(p4Res.totalSteps).toBe(3);
+        expect(p4Res.phases).toHaveLength(2);
+        expect(p4Res.phases[0].steps[0].blocks.map((b) => b.layoutType)).toEqual([
+            StepLayoutType.RULE_CARD,
+            StepLayoutType.BANNER,
+            StepLayoutType.NOTEBOOK_PAIRS,
+            StepLayoutType.BANNER,
+            StepLayoutType.TRANSFORM_TABLE,
+        ]);
+        expect(p4Res.phases[1].stepsCount).toBe(2);
+        expect(p4Res.phases[1].steps[0].hasTab).toBe(true);
+        expect(p4Res.phases[1].steps[0].blocks.map((b) => b.layoutType)).toEqual([
+            StepLayoutType.BANNER,
+            StepLayoutType.TRANSFORM_TABLE,
+            StepLayoutType.TRANSFORM_TABLE,
+        ]);
+        expect(p4Res.phases[1].steps[1].hasTab).toBe(true);
+        expect(p4Res.phases[1].steps[1].blocks.map((b) => b.layoutType)).toEqual([
+            StepLayoutType.BANNER,
+            StepLayoutType.QURAN_EXAMPLES,
+            StepLayoutType.TRANSFORM_TABLE,
+        ]);
+
+        // Unconfigured pattern (PATTERN_5) returns empty phases array
+        dayModelMock.findById.mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        pattern: DayPattern.PATTERN_5,
                     }),
                 }),
             }),
