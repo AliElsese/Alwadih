@@ -108,7 +108,7 @@ export class MailService {
                             ${otp}
                         </span>
                     </div>
-                    <p style="color: #718096; font-size: 13px; text-align: center;">صلاحية هذا الرمز <strong>10 دقائق</strong>. إذا لم تكن قد طلبت تسجيل الدخول، يرجى تأمين حسابك فوراً.</p>
+                    <p style="color: #718096; font-size: 13px; text-align: center;">صلاحية هذا الرمز <strong>5 دقائق</strong>. إذا لم تكن قد طلبت تسجيل الدخول، يرجى تأمين حسابك فوراً.</p>
                 </div>
             `
             : `
@@ -121,7 +121,7 @@ export class MailService {
                             ${otp}
                         </span>
                     </div>
-                    <p style="color: #718096; font-size: 13px; text-align: center;">This code will expire in <strong>10 minutes</strong>. If you did not attempt to log in, please secure your account immediately.</p>
+                    <p style="color: #718096; font-size: 13px; text-align: center;">This code will expire in <strong>5 minutes</strong>. If you did not attempt to log in, please secure your account immediately.</p>
                 </div>
             `;
 

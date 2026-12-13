@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service.js';
+import { AdminAuthService } from './admin-auth.service.js';
 import { UserRole } from '../enums/auth.enum.js';
 import { Types } from 'mongoose';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
@@ -204,5 +205,42 @@ describe('AuthService - Logout & Token Expiration', () => {
         const res = await service.resendLoginOtp({ email: 'ahmed@example.com' }, AppLanguage.EN);
         expect(res.message).toBeDefined();
         expect(userDoc.save).toHaveBeenCalled();
+    });
+
+    it('AdminAuthService generates random 4-digit OTPs and sends emails on login, resendOtp, forgotPassword, and resendResetOtp', async () => {
+        const hashedPassword = await bcrypt.hash('AdminPass123!', 4);
+        const adminDoc: any = {
+            _id: mockUserId,
+            name: 'Al-Wadih',
+            email: 'admin@alwadih.org',
+            password: hashedPassword,
+            role: UserRole.ADMIN,
+            isVerified: true,
+            otpFailedAttempts: 0,
+            save: vi.fn().mockResolvedValue(undefined),
+        };
+        mockUserModel.findOne.mockResolvedValue(adminDoc);
+        mockMailService.sendAdminLoginOtpEmail = vi.fn().mockResolvedValue(undefined);
+        mockMailService.sendPasswordResetOtpEmail = vi.fn().mockResolvedValue(undefined);
+
+        const adminService = new AdminAuthService(mockUserModel, mockJwtService, mockMailService);
+
+        await adminService.login({ email: 'admin@alwadih.org', password: 'AdminPass123!' }, AppLanguage.AR);
+        expect(adminDoc.otp).toMatch(/^\d{4}$/);
+        expect(mockMailService.sendAdminLoginOtpEmail).toHaveBeenCalledWith('admin@alwadih.org', adminDoc.otp, AppLanguage.AR);
+
+        adminDoc.otpLastSentAt = new Date(Date.now() - OTP_RESEND_COOLDOWN_MS - 1000);
+        await adminService.resendOtp({ email: 'admin@alwadih.org' }, AppLanguage.EN);
+        expect(adminDoc.otp).toMatch(/^\d{4}$/);
+        expect(mockMailService.sendAdminLoginOtpEmail).toHaveBeenCalledWith('admin@alwadih.org', adminDoc.otp, AppLanguage.EN);
+
+        await adminService.forgotPassword({ email: 'admin@alwadih.org' }, AppLanguage.AR);
+        expect(adminDoc.resetOtp).toMatch(/^\d{4}$/);
+        expect(mockMailService.sendPasswordResetOtpEmail).toHaveBeenCalledWith('admin@alwadih.org', adminDoc.resetOtp, AppLanguage.AR);
+
+        adminDoc.otpLastSentAt = new Date(Date.now() - OTP_RESEND_COOLDOWN_MS - 1000);
+        await adminService.resendResetOtp({ email: 'admin@alwadih.org' }, AppLanguage.EN);
+        expect(adminDoc.resetOtp).toMatch(/^\d{4}$/);
+        expect(mockMailService.sendPasswordResetOtpEmail).toHaveBeenCalledWith('admin@alwadih.org', adminDoc.resetOtp, AppLanguage.EN);
     });
 });

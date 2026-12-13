@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { User } from '../schemas/user.schema.js';
 import { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
-import { randomBytes } from 'crypto';
+import { randomBytes, randomInt } from 'crypto';
 import { LoginDto } from '../dtos/login.dto.js';
 import { JwtService } from '@nestjs/jwt';
 import { MailService } from '../../mail/mail.service.js';
@@ -62,15 +62,15 @@ export class AdminAuthService {
 
         assertNotOtpBlocked(user, lang);
 
-        // Generate 4-digit OTP & 5 minutes expiry
-        const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        // Generate 4-digit random OTP & 5 minutes expiry
+        const otp = randomInt(1000, 10000).toString();
         user.otp = otp;
         user.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
         user.otpLastSentAt = new Date();
         await user.save();
 
-        // Send OTP via email to admin (Disabled temporarily)
-        // await this.mailService.sendAdminLoginOtpEmail(email, otp, lang);
+        // Send OTP via email to admin
+        await this.mailService.sendAdminLoginOtpEmail(email, otp, lang);
 
         return {
             message: msg.adminLoginOtpSent,
@@ -134,15 +134,15 @@ export class AdminAuthService {
 
         assertOtpResendAllowed(user, lang);
 
-        // Generate fresh 4-digit OTP & 5 minutes expiry
-        const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        // Generate fresh 4-digit random OTP & 5 minutes expiry
+        const otp = randomInt(1000, 10000).toString();
         user.otp = otp;
         user.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
         user.otpLastSentAt = new Date();
         await user.save();
 
-        // Send OTP via email to admin (Disabled temporarily)
-        // await this.mailService.sendAdminLoginOtpEmail(email, otp, lang);
+        // Send OTP via email to admin
+        await this.mailService.sendAdminLoginOtpEmail(email, otp, lang);
 
         return {
             message: msg.otpResentSuccess,
@@ -162,7 +162,7 @@ export class AdminAuthService {
 
         assertNotOtpBlocked(user, lang);
 
-        const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        const resetOtp = randomInt(1000, 10000).toString();
         user.resetOtp = resetOtp;
         user.resetOtpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
         user.otpLastSentAt = new Date();
@@ -170,8 +170,8 @@ export class AdminAuthService {
         user.resetTokenExpiresAt = undefined;
         await user.save();
 
-        // Send Password Reset OTP Email (Disabled temporarily)
-        // await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
+        // Send Password Reset OTP Email
+        await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
 
         return {
             message: msg.forgotPasswordOtpSent,
@@ -189,14 +189,14 @@ export class AdminAuthService {
 
         assertOtpResendAllowed(user, lang);
 
-        const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        const resetOtp = randomInt(1000, 10000).toString();
         user.resetOtp = resetOtp;
         user.resetOtpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
         user.otpLastSentAt = new Date();
         await user.save();
 
-        // Send Password Reset OTP Email (Disabled temporarily)
-        // await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
+        // Send Password Reset OTP Email
+        await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
 
         return {
             message: msg.resetOtpResent,
