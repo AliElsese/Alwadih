@@ -73,18 +73,19 @@ export class DayController {
 
     @Get(':dayId/content')
     @ApiOperation({
-        summary: 'Get day content structure template by pattern',
-        description: 'Inspects the day\'s configured `pattern` and returns the ordered `phases`, ordered `steps` inside each phase (with `stepsCount` and optional `hasTab: true` when `tabNameAr`/`tabNameEn` are used, e.g. `PATTERN_2`, `PATTERN_4`), and the ordered `blocks` layout sequence inside each step so the admin frontend can render the exact content builder form. Configured for all 7 patterns (`PATTERN_1`–`PATTERN_7`).',
+        summary: 'Get day content (saved data or default pattern template)',
+        description: 'If the day already has saved steps in the database, returns them grouped by `phaseType` in order with each step\'s `id` and each block\'s saved `data` (`hasContent: true`). Otherwise, returns the default ordered `phases`/`steps`/`blocks` blueprint for the day\'s configured `pattern` (`PATTERN_1`–`PATTERN_7`, `hasContent: false`).',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiResponse({
         status: 200,
-        description: 'Day content structure retrieved successfully.',
+        description: 'Day content or default structure retrieved successfully.',
         schema: {
             example: {
                 message: 'Day content structure retrieved successfully.',
                 dayId: '674123abc456def789012348',
                 pattern: 'PATTERN_1',
+                hasContent: false,
                 totalSteps: 5,
                 phases: [
                     {

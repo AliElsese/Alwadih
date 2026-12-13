@@ -55,6 +55,11 @@ describe('DayService & Day/Step integration', () => {
                         exec: vi.fn().mockResolvedValue([]),
                     }),
                 }),
+                sort: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([]),
+                    }),
+                }),
             }),
             insertMany: vi.fn().mockImplementation((docs: any[]) =>
                 Promise.resolve(docs.map((d, idx) => ({ _id: new Types.ObjectId(), ...d, order: d.order ?? idx + 1 }))),
@@ -682,6 +687,7 @@ describe('DayService & Day/Step integration', () => {
             }),
         });
         const p7Res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        expect(p7Res.hasContent).toBe(false);
         expect(p7Res.totalSteps).toBe(2);
         expect(p7Res.phases).toHaveLength(2);
         expect(p7Res.phases[0].steps[0].blocks.map((b) => b.layoutType)).toEqual([
@@ -692,5 +698,76 @@ describe('DayService & Day/Step integration', () => {
             StepLayoutType.BANNER,
             StepLayoutType.QURAN_EXAMPLES,
         ]);
+    });
+
+    it('getDayContentTemplate returns saved DB content grouped by phase with hasContent=true when steps exist', async () => {
+        dayModelMock.findById.mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        pattern: DayPattern.PATTERN_2,
+                    }),
+                }),
+            }),
+        });
+
+        const savedStep1Id = new Types.ObjectId();
+        const savedStep2Id = new Types.ObjectId();
+        stepModelForDayMock.find.mockReturnValue({
+            sort: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue([
+                        {
+                            _id: savedStep1Id,
+                            dayId,
+                            phaseType: PhaseType.LEARNING,
+                            layoutType: StepLayoutType.BLOCKS,
+                            order: 1,
+                            data: {
+                                blocks: [
+                                    {
+                                        layoutType: StepLayoutType.BANNER,
+                                        data: { type: 'SOUND', descriptionAr: 'استمع' },
+                                    },
+                                ],
+                            },
+                        },
+                        {
+                            _id: savedStep2Id,
+                            dayId,
+                            phaseType: PhaseType.EXAMPLES,
+                            tabNameAr: 'الكلمات',
+                            tabNameEn: 'Words',
+                            layoutType: StepLayoutType.BLOCKS,
+                            order: 2,
+                            data: {
+                                blocks: [
+                                    {
+                                        layoutType: StepLayoutType.BANNER,
+                                        data: { type: 'INFO', descriptionAr: 'اقرأ' },
+                                    },
+                                ],
+                            },
+                        },
+                    ]),
+                }),
+            }),
+        });
+
+        const res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        expect(res.hasContent).toBe(true);
+        expect(res.totalSteps).toBe(2);
+        expect(res.phases).toHaveLength(2);
+        expect(res.phases[0]).toMatchObject({ order: 1, phaseType: PhaseType.LEARNING, stepsCount: 1 });
+        expect((res.phases[0].steps[0] as any).id).toBe(savedStep1Id.toString());
+        expect((res.phases[0].steps[0] as any).blocks[0]).toEqual({
+            order: 1,
+            layoutType: StepLayoutType.BANNER,
+            data: { type: 'SOUND', descriptionAr: 'استمع' },
+        });
+        expect(res.phases[1]).toMatchObject({ order: 2, phaseType: PhaseType.EXAMPLES, stepsCount: 1 });
+        expect((res.phases[1].steps[0] as any).tabNameAr).toBe('الكلمات');
+        expect((res.phases[1].steps[0] as any).tabNameEn).toBe('Words');
     });
 });

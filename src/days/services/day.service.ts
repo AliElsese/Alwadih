@@ -218,7 +218,8 @@ export class DayService {
     }
 
     /**
-     * Returns the ordered phase/step/block layout blueprint for a day based on its configured pattern.
+     * Returns saved day content grouped by phase (with `hasContent: true`) if steps exist in DB,
+     * otherwise returns the ordered default phase/step/block layout blueprint for the day's pattern (`hasContent: false`).
      */
     async getDayContentTemplate(
         dayId: string,
@@ -235,6 +236,56 @@ export class DayService {
             throw new NotFoundException(msg.dayNotFound);
         }
 
+        const savedSteps = await this.StepModel.find({ dayId: day._id })
+            .sort({ order: 1, createdAt: 1 })
+            .lean()
+            .exec();
+
+        if (savedSteps.length > 0) {
+            const phasesMap = new Map<PhaseType, Array<Record<string, unknown>>>();
+
+            for (const step of savedSteps) {
+                const phaseType = step.phaseType as PhaseType;
+                if (!phasesMap.has(phaseType)) {
+                    phasesMap.set(phaseType, []);
+                }
+
+                const rawBlocks = Array.isArray((step.data as { blocks?: unknown[] })?.blocks)
+                    ? ((step.data as { blocks: Array<{ layoutType: StepLayoutType; data: Record<string, unknown> }> }).blocks)
+                    : [];
+
+                phasesMap.get(phaseType)!.push({
+                    id: String(step._id),
+                    order: step.order,
+                    phaseType,
+                    ...(step.tabNameAr ? { tabNameAr: step.tabNameAr } : {}),
+                    ...(step.tabNameEn ? { tabNameEn: step.tabNameEn } : {}),
+                    layoutType: step.layoutType,
+                    blocks: rawBlocks.map((block, idx) => ({
+                        order: idx + 1,
+                        layoutType: block.layoutType,
+                        data: block.data,
+                    })),
+                });
+            }
+
+            const phases = Array.from(phasesMap.entries()).map(([phaseType, steps], idx) => ({
+                order: idx + 1,
+                phaseType,
+                stepsCount: steps.length,
+                steps,
+            }));
+
+            return {
+                message: msg.dayContentTemplateRetrievedSuccess,
+                dayId: day._id.toString(),
+                pattern: day.pattern,
+                hasContent: true,
+                totalSteps: savedSteps.length,
+                phases,
+            };
+        }
+
         const templatePhases = DAY_PATTERN_TEMPLATES[day.pattern as DayPattern] ?? [];
         const phases = templatePhases.map((phase) => ({
             order: phase.order,
@@ -249,6 +300,7 @@ export class DayService {
             message: msg.dayContentTemplateRetrievedSuccess,
             dayId: day._id.toString(),
             pattern: day.pattern,
+            hasContent: false,
             totalSteps,
             phases,
         };
