@@ -4,6 +4,7 @@ import { DayService } from '../services/day.service.js';
 import { CreateDayDto } from '../dtos/create-day.dto.js';
 import { UpdateDayDto } from '../dtos/update-day.dto.js';
 import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
+import { GetDayContentQueryDto } from '../dtos/get-day-content-query.dto.js';
 import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
 import { dayContentPatternExamples } from '../examples/day-content.examples.js';
 import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
@@ -74,7 +75,7 @@ export class DayController {
     @Get(':dayId/content')
     @ApiOperation({
         summary: 'Get day content (saved data or default pattern template)',
-        description: 'If the day already has saved steps in the database, returns them grouped by `phaseType` in order with each step\'s `id` and each block\'s saved `data` (`hasContent: true`). Otherwise, returns the default ordered `phases`/`steps`/`blocks` blueprint for the day\'s configured `pattern` (`PATTERN_1`–`PATTERN_7`, `hasContent: false`).',
+        description: 'If the day already has saved steps in the database, returns them grouped by `phaseType` in order with each step\'s `id` and each block\'s saved `data` (`hasContent: true`). Otherwise, returns the default ordered `phases`/`steps`/`blocks` blueprint for the day\'s configured `pattern` (`PATTERN_1`–`PATTERN_7`, `hasContent: false`). Optionally filter to a single phase via `?phaseType=LEARNING|EXAMPLES|TRAINING`.',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiResponse({
@@ -158,13 +159,15 @@ export class DayController {
             },
         },
     })
+    @ApiValidationErrorResponse(['phaseType must be one of: LEARNING, EXAMPLES, TRAINING.'])
     @ApiErrorResponse(400, 'Invalid day ID.', 'Invalid day identifier.', 'Bad Request')
     @ApiErrorResponse(404, 'Day not found.', 'Day not found.', 'Not Found')
     async getDayContentTemplate(
         @Param('dayId') dayId: string,
+        @Query() query: GetDayContentQueryDto,
         @Language() lang: AppLanguage,
     ) {
-        return this.dayService.getDayContentTemplate(dayId, lang);
+        return this.dayService.getDayContentTemplate(dayId, query, lang);
     }
 
     @Post(':dayId/content')

@@ -12,6 +12,7 @@ import { Step } from '../../steps/schemas/step.schema.js';
 import { CreateDayDto } from '../dtos/create-day.dto.js';
 import { UpdateDayDto } from '../dtos/update-day.dto.js';
 import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
+import { GetDayContentQueryDto } from '../dtos/get-day-content-query.dto.js';
 import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
@@ -220,9 +221,11 @@ export class DayService {
     /**
      * Returns saved day content grouped by phase (with `hasContent: true`) if steps exist in DB,
      * otherwise returns the ordered default phase/step/block layout blueprint for the day's pattern (`hasContent: false`).
+     * Supports optional `phaseType` query filtering.
      */
     async getDayContentTemplate(
         dayId: string,
+        query: GetDayContentQueryDto = {},
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
         const msg = getMessages(lang);
@@ -236,7 +239,12 @@ export class DayService {
             throw new NotFoundException(msg.dayNotFound);
         }
 
-        const savedSteps = await this.StepModel.find({ dayId: day._id })
+        const stepFilter: Record<string, unknown> = { dayId: day._id };
+        if (query.phaseType) {
+            stepFilter.phaseType = query.phaseType;
+        }
+
+        const savedSteps = await this.StepModel.find(stepFilter)
             .sort({ order: 1, createdAt: 1 })
             .lean()
             .exec();
@@ -286,7 +294,10 @@ export class DayService {
             };
         }
 
-        const templatePhases = DAY_PATTERN_TEMPLATES[day.pattern as DayPattern] ?? [];
+        const allTemplatePhases = DAY_PATTERN_TEMPLATES[day.pattern as DayPattern] ?? [];
+        const templatePhases = query.phaseType
+            ? allTemplatePhases.filter((phase) => phase.phaseType === query.phaseType)
+            : allTemplatePhases;
         const phases = templatePhases.map((phase) => ({
             order: phase.order,
             phaseType: phase.phaseType,

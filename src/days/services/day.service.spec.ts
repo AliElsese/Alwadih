@@ -490,7 +490,7 @@ describe('DayService & Day/Step integration', () => {
             }),
         });
 
-        const res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        const res = await dayService.getDayContentTemplate(dayId.toString(), {}, AppLanguage.EN);
         expect(res.dayId).toBe(dayId.toString());
         expect(res.pattern).toBe(DayPattern.PATTERN_1);
         expect(res.totalSteps).toBe(5);
@@ -543,7 +543,7 @@ describe('DayService & Day/Step integration', () => {
                 }),
             }),
         });
-        const p2Res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        const p2Res = await dayService.getDayContentTemplate(dayId.toString(), {}, AppLanguage.EN);
         expect(p2Res.totalSteps).toBe(3);
         expect(p2Res.phases).toHaveLength(2);
         expect(p2Res.phases[0].steps[0].blocks.map((b) => b.layoutType)).toEqual([
@@ -576,7 +576,7 @@ describe('DayService & Day/Step integration', () => {
                 }),
             }),
         });
-        const p3Res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        const p3Res = await dayService.getDayContentTemplate(dayId.toString(), {}, AppLanguage.EN);
         expect(p3Res.totalSteps).toBe(3);
         expect(p3Res.phases).toHaveLength(2);
         expect(p3Res.phases[0].stepsCount).toBe(2);
@@ -607,7 +607,7 @@ describe('DayService & Day/Step integration', () => {
                 }),
             }),
         });
-        const p4Res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        const p4Res = await dayService.getDayContentTemplate(dayId.toString(), {}, AppLanguage.EN);
         expect(p4Res.totalSteps).toBe(3);
         expect(p4Res.phases).toHaveLength(2);
         expect(p4Res.phases[0].steps[0].blocks.map((b) => b.layoutType)).toEqual([
@@ -642,7 +642,7 @@ describe('DayService & Day/Step integration', () => {
                 }),
             }),
         });
-        const p5Res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        const p5Res = await dayService.getDayContentTemplate(dayId.toString(), {}, AppLanguage.EN);
         expect(p5Res.totalSteps).toBe(2);
         expect(p5Res.phases).toHaveLength(2);
         expect(p5Res.phases[0].steps[0].blocks.map((b) => b.layoutType)).toEqual([
@@ -666,7 +666,7 @@ describe('DayService & Day/Step integration', () => {
                 }),
             }),
         });
-        const p6Res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        const p6Res = await dayService.getDayContentTemplate(dayId.toString(), {}, AppLanguage.EN);
         expect(p6Res.totalSteps).toBe(1);
         expect(p6Res.phases).toHaveLength(1);
         expect(p6Res.phases[0].phaseType).toBe(PhaseType.TRAINING);
@@ -686,7 +686,7 @@ describe('DayService & Day/Step integration', () => {
                 }),
             }),
         });
-        const p7Res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        const p7Res = await dayService.getDayContentTemplate(dayId.toString(), {}, AppLanguage.EN);
         expect(p7Res.hasContent).toBe(false);
         expect(p7Res.totalSteps).toBe(2);
         expect(p7Res.phases).toHaveLength(2);
@@ -755,7 +755,7 @@ describe('DayService & Day/Step integration', () => {
             }),
         });
 
-        const res = await dayService.getDayContentTemplate(dayId.toString(), AppLanguage.EN);
+        const res = await dayService.getDayContentTemplate(dayId.toString(), {}, AppLanguage.EN);
         expect(res.hasContent).toBe(true);
         expect(res.totalSteps).toBe(2);
         expect(res.phases).toHaveLength(2);
@@ -769,5 +769,34 @@ describe('DayService & Day/Step integration', () => {
         expect(res.phases[1]).toMatchObject({ order: 2, phaseType: PhaseType.EXAMPLES, stepsCount: 1 });
         expect((res.phases[1].steps[0] as any).tabNameAr).toBe('الكلمات');
         expect((res.phases[1].steps[0] as any).tabNameEn).toBe('Words');
+    });
+
+    it('getDayContentTemplate filters by optional phaseType query for both default template and saved DB steps', async () => {
+        dayModelMock.findById.mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        pattern: DayPattern.PATTERN_1,
+                    }),
+                }),
+            }),
+        });
+
+        // Default template filtered to TRAINING only (3 steps instead of 5)
+        const trainingOnly = await dayService.getDayContentTemplate(
+            dayId.toString(),
+            { phaseType: PhaseType.TRAINING },
+            AppLanguage.EN,
+        );
+        expect(stepModelForDayMock.find).toHaveBeenCalledWith({
+            dayId,
+            phaseType: PhaseType.TRAINING,
+        });
+        expect(trainingOnly.hasContent).toBe(false);
+        expect(trainingOnly.totalSteps).toBe(3);
+        expect(trainingOnly.phases).toHaveLength(1);
+        expect(trainingOnly.phases[0].phaseType).toBe(PhaseType.TRAINING);
+        expect(trainingOnly.phases[0].stepsCount).toBe(3);
     });
 });
