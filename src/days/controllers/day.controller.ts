@@ -56,8 +56,21 @@ export class DayController {
                     dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                     expectedTime: 15,
                     isPublished: true,
+                    partId: {
+                        id: '674123abc456def789012345',
+                        partNameAr: 'الجزء الأول',
+                        partNameEn: 'Part 1',
+                        order: 1,
+                    },
                     lessonId: '674123abc456def789012347',
                     order: 1,
+                    lesson: {
+                        id: '674123abc456def789012347',
+                        nameAr: 'قاعدة الفتح',
+                        nameEn: 'Al-Fath Rule',
+                        days: 7,
+                        unitId: '674123abc456def789012346',
+                    },
                 },
             },
         },
@@ -302,7 +315,7 @@ export class DayController {
     }
 
     @Get()
-    @ApiOperation({ summary: 'Get all days', description: 'Retrieves all days sorted by `order`, optionally filtered by `lessonId`.' })
+    @ApiOperation({ summary: 'Get all days', description: 'Retrieves all days sorted by `order`, optionally filtered by `lessonId`, including each day\'s populated `partId` object (`id`, `partNameAr`, `partNameEn`, `order`) and linked `lesson`.' })
     @ApiResponse({
         status: 200,
         description: 'Days retrieved successfully.',
@@ -324,11 +337,26 @@ export class DayController {
                         fromPage: 1,
                         toPage: 3,
                         pattern: 'PATTERN_1',
-                        allowedLayouts: [],
+                        allowedLayouts: ['BLOCKS'],
+                        allowedBlockLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4', 'BANNER'],
                         dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                         expectedTime: 15,
+                        isPublished: true,
+                        partId: {
+                            id: '674123abc456def789012345',
+                            partNameAr: 'الجزء الأول',
+                            partNameEn: 'Part 1',
+                            order: 1,
+                        },
                         lessonId: '674123abc456def789012347',
                         order: 1,
+                        lesson: {
+                            id: '674123abc456def789012347',
+                            nameAr: 'قاعدة الفتح',
+                            nameEn: 'Al-Fath Rule',
+                            days: 7,
+                            unitId: '674123abc456def789012346',
+                        },
                     },
                 ],
             },
@@ -370,8 +398,21 @@ export class DayController {
                     dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                     expectedTime: 15,
                     isPublished: true,
+                    partId: {
+                        id: '674123abc456def789012345',
+                        partNameAr: 'الجزء الأول',
+                        partNameEn: 'Part 1',
+                        order: 1,
+                    },
                     lessonId: '674123abc456def789012347',
                     order: 1,
+                    lesson: {
+                        id: '674123abc456def789012347',
+                        nameAr: 'قاعدة الفتح',
+                        nameEn: 'Al-Fath Rule',
+                        days: 7,
+                        unitId: '674123abc456def789012346',
+                    },
                 },
             },
         },
@@ -450,8 +491,21 @@ export class DayController {
                     dayPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                     expectedTime: 15,
                     isPublished: true,
+                    partId: {
+                        id: '674123abc456def789012345',
+                        partNameAr: 'الجزء الأول',
+                        partNameEn: 'Part 1',
+                        order: 1,
+                    },
                     lessonId: '674123abc456def789012347',
                     order: 1,
+                    lesson: {
+                        id: '674123abc456def789012347',
+                        nameAr: 'قاعدة الفتح',
+                        nameEn: 'Al-Fath Rule',
+                        days: 7,
+                        unitId: '674123abc456def789012346',
+                    },
                 },
                 deletedCounts: {
                     steps: 6,

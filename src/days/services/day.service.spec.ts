@@ -799,4 +799,70 @@ describe('DayService & Day/Step integration', () => {
         expect(trainingOnly.phases[0].phaseType).toBe(PhaseType.TRAINING);
         expect(trainingOnly.phases[0].stepsCount).toBe(3);
     });
+
+    it('getAllDays returns populated partId object (matching GET /units) alongside lesson details', async () => {
+        const partId = new Types.ObjectId();
+        const unitId = new Types.ObjectId();
+        dayModelMock.find = vi.fn().mockReturnValue({
+            sort: vi.fn().mockReturnValue({
+                populate: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue([
+                        {
+                            _id: dayId,
+                            nameAr: 'اليوم الأول',
+                            nameEn: 'Day 1',
+                            hintAr: 'تلميح',
+                            hintEn: 'Hint',
+                            headerTextAr: 'عنوان',
+                            headerTextEn: 'Header',
+                            purposeAr: 'هدف',
+                            purposeEn: 'Purpose',
+                            fromPage: 1,
+                            toPage: 2,
+                            pattern: DayPattern.PATTERN_1,
+                            dayPhases: [PhaseType.LEARNING],
+                            expectedTime: 15,
+                            isPublished: true,
+                            order: 1,
+                            lessonId: {
+                                _id: lessonId,
+                                nameAr: 'قاعدة الفتح',
+                                nameEn: 'Al-Fath Rule',
+                                days: 7,
+                                order: 1,
+                                unitId: {
+                                    _id: unitId,
+                                    nameAr: 'الحركات',
+                                    nameEn: 'Vowels',
+                                    order: 1,
+                                    partId: {
+                                        _id: partId,
+                                        partNameAr: 'الجزء الأول',
+                                        partNameEn: 'Part 1',
+                                        order: 1,
+                                    },
+                                },
+                            },
+                        },
+                    ]),
+                }),
+            }),
+        });
+
+        const res = await dayService.getAllDays({}, AppLanguage.EN);
+        expect(res.count).toBe(1);
+        expect(res.days[0].partId).toEqual({
+            id: partId.toString(),
+            partNameAr: 'الجزء الأول',
+            partNameEn: 'Part 1',
+            order: 1,
+        });
+        expect(res.days[0].lesson).toEqual({
+            id: lessonId.toString(),
+            nameAr: 'قاعدة الفتح',
+            nameEn: 'Al-Fath Rule',
+            days: 7,
+            unitId: unitId.toString(),
+        });
+    });
 });

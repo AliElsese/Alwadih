@@ -33,6 +33,19 @@ import { validateStepLayoutData } from '../../steps/layouts/step-layout.validato
 
 const LESSON_POPULATE_FIELDS = 'nameAr nameEn days unitId';
 
+const DAY_LESSON_POPULATE = {
+    path: 'lessonId',
+    select: 'nameAr nameEn days order unitId',
+    populate: {
+        path: 'unitId',
+        select: 'nameAr nameEn order partId',
+        populate: {
+            path: 'partId',
+            select: 'partNameAr partNameEn order',
+        },
+    },
+};
+
 @Injectable()
 export class DayService {
     constructor(
@@ -334,7 +347,7 @@ export class DayService {
 
         const days = await this.DayModel.find(filter)
             .sort({ order: 1, createdAt: 1 })
-            .populate('lessonId', LESSON_POPULATE_FIELDS)
+            .populate(DAY_LESSON_POPULATE)
             .exec();
 
         return {
@@ -355,7 +368,7 @@ export class DayService {
         this.validateDayId(id, msg);
 
         const day = await this.DayModel.findById(id)
-            .populate('lessonId', LESSON_POPULATE_FIELDS)
+            .populate(DAY_LESSON_POPULATE)
             .exec();
 
         if (!day) {
@@ -526,7 +539,7 @@ export class DayService {
         this.validateDayId(id, msg);
 
         const day = await this.DayModel.findById(id)
-            .populate('lessonId', LESSON_POPULATE_FIELDS)
+            .populate(DAY_LESSON_POPULATE)
             .exec();
 
         if (!day) {
@@ -630,7 +643,7 @@ export class DayService {
     }
 
     /**
-     * Formats sanitized day response object with linked lesson details when populated.
+     * Formats sanitized day response object with linked partId and lesson details when populated.
      */
     private formatDay(day: Day) {
         const lessonDoc = day.lessonId as unknown as {
@@ -638,9 +651,37 @@ export class DayService {
             nameAr?: string;
             nameEn?: string;
             days?: number;
-            unitId?: { toString(): string };
+            unitId?:
+                | {
+                    _id?: { toString(): string };
+                    nameAr?: string;
+                    nameEn?: string;
+                    order?: number;
+                    partId?:
+                        | {
+                            _id?: { toString(): string };
+                            partNameAr?: string;
+                            partNameEn?: string;
+                            order?: number;
+                        }
+                        | { toString(): string };
+                }
+                | { toString(): string };
         };
         const isPopulated = Boolean(lessonDoc && typeof lessonDoc === 'object' && lessonDoc.nameAr);
+        const unitDoc =
+            isPopulated && lessonDoc.unitId && typeof lessonDoc.unitId === 'object' && 'nameAr' in lessonDoc.unitId
+                ? lessonDoc.unitId
+                : undefined;
+        const partDoc =
+            unitDoc?.partId && typeof unitDoc.partId === 'object' && 'partNameAr' in unitDoc.partId
+                ? unitDoc.partId
+                : undefined;
+        const resolvedUnitId =
+            unitDoc?._id?.toString() ??
+            (isPopulated && lessonDoc.unitId && !('nameAr' in lessonDoc.unitId)
+                ? String(lessonDoc.unitId)
+                : undefined);
 
         return {
             id: day._id.toString(),
@@ -660,6 +701,14 @@ export class DayService {
             dayPhases: day.dayPhases ?? [],
             expectedTime: day.expectedTime ?? 15,
             isPublished: day.isPublished ?? true,
+            ...(partDoc && {
+                partId: {
+                    id: partDoc._id!.toString(),
+                    partNameAr: partDoc.partNameAr,
+                    partNameEn: partDoc.partNameEn,
+                    order: partDoc.order ?? 1,
+                },
+            }),
             lessonId: isPopulated ? lessonDoc._id!.toString() : day.lessonId.toString(),
             order: day.order ?? 1,
             ...(isPopulated && {
@@ -668,7 +717,7 @@ export class DayService {
                     nameAr: lessonDoc.nameAr,
                     nameEn: lessonDoc.nameEn,
                     days: lessonDoc.days,
-                    unitId: lessonDoc.unitId?.toString(),
+                    unitId: resolvedUnitId,
                 },
             }),
         };
