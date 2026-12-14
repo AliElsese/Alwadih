@@ -25,7 +25,7 @@ export class AdminAuthController {
     @Post('login')
     @ApiOperation({
         summary: 'Admin login (Step 1: Credentials & 2FA OTP)',
-        description: 'Validates admin email/password, generates a random 4-digit 2FA OTP valid for 5 minutes, and emails it to the admin. Proceed to `POST /auth/admin/verify-otp` to obtain the 1-day admin JWT.',
+        description: 'Validates admin email/password and stores a fixed 4-digit 2FA OTP (`1111`, email sending disabled temporarily) valid for 5 minutes. Proceed to `POST /auth/admin/verify-otp` to obtain the 1-day admin JWT.',
     })
     @ApiResponse({
         status: 201,
@@ -83,7 +83,7 @@ export class AdminAuthController {
     @Post('resend-otp')
     @ApiOperation({
         summary: 'Resend Admin 2FA login OTP',
-        description: 'Generates and emails a fresh random 4-digit 2FA login OTP with a 5-minute expiry for the admin account. Enforces a 2-minute cooldown between resends.',
+        description: 'Regenerates the fixed 4-digit 2FA login OTP (`1111`, email sending disabled temporarily) with a 5-minute expiry for the admin account. Enforces a 2-minute cooldown between resends.',
     })
     @ApiResponse({
         status: 201,
@@ -107,7 +107,7 @@ export class AdminAuthController {
     @Post('forgot-password')
     @ApiOperation({
         summary: 'Admin forgot password (Step 1: Send Reset OTP)',
-        description: 'Generates and emails a random 4-digit password reset OTP (valid 5 minutes) for an admin account.',
+        description: 'Generates the fixed 4-digit password reset OTP (`1111`, email sending disabled temporarily, valid 5 minutes) for an admin account.',
     })
     @ApiResponse({
         status: 201,
@@ -130,7 +130,7 @@ export class AdminAuthController {
     @Post('resend-reset-otp')
     @ApiOperation({
         summary: 'Resend Admin password reset OTP',
-        description: 'Generates and emails a fresh random 4-digit password reset OTP (valid 5 minutes) for the admin account. Enforces a 2-minute cooldown between resends.',
+        description: 'Regenerates the fixed 4-digit password reset OTP (`1111`, email sending disabled temporarily, valid 5 minutes) for the admin account. Enforces a 2-minute cooldown between resends.',
     })
     @ApiResponse({
         status: 201,
