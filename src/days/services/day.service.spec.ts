@@ -80,6 +80,7 @@ describe('DayService & Day/Step integration', () => {
         const res = dayService.getDayPatterns(AppLanguage.EN);
         expect(res.count).toBe(7);
         expect(res.patterns[0].pattern).toBe(DayPattern.PATTERN_1);
+        expect(res.patterns[0].defaultPhases).toEqual([PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING]);
         expect(res.patterns[0].allowedLayouts).toEqual([StepLayoutType.BLOCKS]);
         expect(res.patterns[0].allowedBlockLayouts).toEqual([
             StepLayoutType.GRID_5,
@@ -129,6 +130,7 @@ describe('DayService & Day/Step integration', () => {
         expect(res.patterns[4].blockLayouts).toHaveLength(4);
 
         expect(res.patterns[5].pattern).toBe(DayPattern.PATTERN_6);
+        expect(res.patterns[5].defaultPhases).toEqual([PhaseType.TRAINING]);
         expect(res.patterns[5].allowedLayouts).toEqual([StepLayoutType.BLOCKS]);
         expect(res.patterns[5].allowedBlockLayouts).toEqual([
             StepLayoutType.BANNER,
@@ -864,5 +866,45 @@ describe('DayService & Day/Step integration', () => {
             days: 7,
             unitId: unitId.toString(),
         });
+    });
+
+    it('getDayContentTemplate appends extra dayPhases not in pattern defaults as empty phases with order', async () => {
+        dayModelMock.findById.mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        pattern: DayPattern.PATTERN_2,
+                        dayPhases: [PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING],
+                    }),
+                }),
+            }),
+        });
+
+        const res = await dayService.getDayContentTemplate(dayId.toString(), {}, AppLanguage.EN);
+        expect(res.hasContent).toBe(false);
+        expect(res.totalSteps).toBe(3);
+        expect(res.phases).toHaveLength(3);
+        expect(res.phases[2]).toEqual({
+            order: 3,
+            phaseType: PhaseType.TRAINING,
+            stepsCount: 0,
+            steps: [],
+        });
+
+        const trainingFiltered = await dayService.getDayContentTemplate(
+            dayId.toString(),
+            { phaseType: PhaseType.TRAINING },
+            AppLanguage.EN,
+        );
+        expect(trainingFiltered.totalSteps).toBe(0);
+        expect(trainingFiltered.phases).toEqual([
+            {
+                order: 3,
+                phaseType: PhaseType.TRAINING,
+                stepsCount: 0,
+                steps: [],
+            },
+        ]);
     });
 });

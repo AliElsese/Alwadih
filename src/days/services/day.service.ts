@@ -26,7 +26,10 @@ import {
     getAllowedLayoutsForPattern,
 } from '../enums/day-pattern.enum.js';
 import { PhaseType } from '../enums/phase-type.enum.js';
-import { DAY_PATTERN_TEMPLATES } from '../patterns/day-pattern.templates.js';
+import {
+    DAY_PATTERN_DEFAULT_PHASES,
+    DAY_PATTERN_TEMPLATES,
+} from '../patterns/day-pattern.templates.js';
 import { StepLayoutType } from '../../steps/enums/step.enum.js';
 import { stepLayoutSamples } from '../../steps/layouts/step-layout.samples.js';
 import { validateStepLayoutData } from '../../steps/layouts/step-layout.validator.js';
@@ -119,6 +122,7 @@ export class DayService {
             const allowedBlockLayouts = DAY_PATTERN_BLOCK_LAYOUTS[pattern];
             return {
                 pattern,
+                defaultPhases: DAY_PATTERN_DEFAULT_PHASES[pattern] ?? [],
                 allowedLayouts,
                 allowedBlockLayouts,
                 layouts: allowedLayouts.map((layoutType) => ({
@@ -247,7 +251,7 @@ export class DayService {
             throw new BadRequestException(msg.invalidDayId);
         }
 
-        const day = await this.DayModel.findById(dayId).select('pattern').lean().exec();
+        const day = await this.DayModel.findById(dayId).select('pattern dayPhases').lean().exec();
         if (!day) {
             throw new NotFoundException(msg.dayNotFound);
         }
@@ -307,10 +311,22 @@ export class DayService {
             };
         }
 
-        const allTemplatePhases = DAY_PATTERN_TEMPLATES[day.pattern as DayPattern] ?? [];
+        const defaultTemplatePhases = DAY_PATTERN_TEMPLATES[day.pattern as DayPattern] ?? [];
+        const defaultPhaseSet = new Set(defaultTemplatePhases.map((p) => p.phaseType));
+
+        // Append any extra phases added to day.dayPhases that are not part of the pattern's default template
+        const extraPhases = (day.dayPhases ?? [])
+            .filter((phaseType) => !defaultPhaseSet.has(phaseType))
+            .map((phaseType, idx) => ({
+                order: defaultTemplatePhases.length + idx + 1,
+                phaseType,
+                steps: [],
+            }));
+
+        const combinedTemplatePhases = [...defaultTemplatePhases, ...extraPhases];
         const templatePhases = query.phaseType
-            ? allTemplatePhases.filter((phase) => phase.phaseType === query.phaseType)
-            : allTemplatePhases;
+            ? combinedTemplatePhases.filter((phase) => phase.phaseType === query.phaseType)
+            : combinedTemplatePhases;
         const phases = templatePhases.map((phase) => ({
             order: phase.order,
             phaseType: phase.phaseType,

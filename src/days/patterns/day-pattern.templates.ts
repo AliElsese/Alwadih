@@ -311,3 +311,16 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
         },
     ],
 };
+
+/**
+ * Default ordered phases for each DayPattern (derived from DAY_PATTERN_TEMPLATES).
+ */
+export const DAY_PATTERN_DEFAULT_PHASES: Record<DayPattern, PhaseType[]> = {
+    [DayPattern.PATTERN_1]: [PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING],
+    [DayPattern.PATTERN_2]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_3]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_4]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_5]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_6]: [PhaseType.TRAINING],
+    [DayPattern.PATTERN_7]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+};

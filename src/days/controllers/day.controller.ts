@@ -88,7 +88,7 @@ export class DayController {
     @Get(':dayId/content')
     @ApiOperation({
         summary: 'Get day content (saved data or default pattern template)',
-        description: 'If the day already has saved steps in the database, returns them grouped by `phaseType` in order with each step\'s `id` and each block\'s saved `data` (`hasContent: true`). Otherwise, returns the default ordered `phases`/`steps`/`blocks` blueprint for the day\'s configured `pattern` (`PATTERN_1`–`PATTERN_7`, `hasContent: false`). Optionally filter to a single phase via `?phaseType=LEARNING|EXAMPLES|TRAINING`.',
+        description: 'If the day already has saved steps in the database, returns them grouped by `phaseType` in order with each step\'s `id` and each block\'s saved `data` (`hasContent: true`). Otherwise, returns the default ordered `phases`/`steps`/`blocks` blueprint for the day\'s configured `pattern` (`PATTERN_1`–`PATTERN_7`, `hasContent: false`), plus any extra phases added in `dayPhases` appended as empty phases (`stepsCount: 0`, `steps: []`) with their `order`. Optionally filter to a single phase via `?phaseType=LEARNING|EXAMPLES|TRAINING`.',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiResponse({
@@ -259,6 +259,7 @@ export class DayController {
                 patterns: [
                     {
                         pattern: 'PATTERN_1',
+                        defaultPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
                         allowedLayouts: ['BLOCKS'],
                         allowedBlockLayouts: ['GRID-5', 'LETTER-FORMS-WORD-BUILDER', 'GRID-2', 'GRID-4', 'BANNER'],
                         layouts: [],
@@ -266,6 +267,7 @@ export class DayController {
                     },
                     {
                         pattern: 'PATTERN_2',
+                        defaultPhases: ['LEARNING', 'EXAMPLES'],
                         allowedLayouts: ['BLOCKS'],
                         allowedBlockLayouts: ['RULE-CARD', 'NUMBERED-NOTES', 'GRID-3', 'BANNER', 'TRANSFORM-TABLE', 'PARTS-TO-WORD', 'QURAN-EXAMPLES'],
                         layouts: [],
@@ -273,6 +275,7 @@ export class DayController {
                     },
                     {
                         pattern: 'PATTERN_3',
+                        defaultPhases: ['LEARNING', 'EXAMPLES'],
                         allowedLayouts: ['BLOCKS'],
                         allowedBlockLayouts: ['RULE-CARD', 'NUMBERED-NOTES', 'BANNER', 'TRANSFORM-TABLE', 'NOTEBOOK-PAIRS', 'PARTS-TO-WORD'],
                         layouts: [],
@@ -280,6 +283,7 @@ export class DayController {
                     },
                     {
                         pattern: 'PATTERN_4',
+                        defaultPhases: ['LEARNING', 'EXAMPLES'],
                         allowedLayouts: ['BLOCKS'],
                         allowedBlockLayouts: ['RULE-CARD', 'BANNER', 'NOTEBOOK-PAIRS', 'TRANSFORM-TABLE', 'QURAN-EXAMPLES'],
                         layouts: [],
@@ -287,6 +291,7 @@ export class DayController {
                     },
                     {
                         pattern: 'PATTERN_5',
+                        defaultPhases: ['LEARNING', 'EXAMPLES'],
                         allowedLayouts: ['BLOCKS'],
                         allowedBlockLayouts: ['NUMBERED-NOTES', 'GRID-3', 'GRID-2', 'BANNER'],
                         layouts: [],
@@ -294,6 +299,7 @@ export class DayController {
                     },
                     {
                         pattern: 'PATTERN_6',
+                        defaultPhases: ['TRAINING'],
                         allowedLayouts: ['BLOCKS'],
                         allowedBlockLayouts: ['BANNER', 'QURAN-EXAMPLES'],
                         layouts: [],
@@ -301,6 +307,7 @@ export class DayController {
                     },
                     {
                         pattern: 'PATTERN_7',
+                        defaultPhases: ['LEARNING', 'EXAMPLES'],
                         allowedLayouts: ['BLOCKS'],
                         allowedBlockLayouts: ['BANNER', 'QURAN-EXAMPLES', 'GRID-4', 'NOTE-COLUMNS'],
                         layouts: [],
