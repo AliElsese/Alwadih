@@ -115,18 +115,21 @@ const QURAN_EXAMPLES_SAMPLE_DATA: Record<string, unknown> = {
             surah: 25,
             ayah: 70,
             target: 'mushaf',
+            audioUrl: 'https://cdn.alwadih.org/audio/quran/furqan-70.mp3',
         },
         {
             text: 'وَثُلَٰثَ وَرُبَٰعَ',
             surah: 4,
             ayah: 3,
             target: 'mushaf',
+            audioUrl: 'https://cdn.alwadih.org/audio/quran/nisa-3.mp3',
         },
         {
             text: 'كَمَثَلِ ءَادَمَ',
             surah: 3,
             ayah: 59,
             target: 'mushaf',
+            audioUrl: 'https://cdn.alwadih.org/audio/quran/al-imran-59.mp3',
         },
     ],
 };

@@ -285,8 +285,20 @@ export const dayContentPatternExamples: Record<DayPattern, DayContentSwaggerExam
                                 layoutType: StepLayoutType.QURAN_EXAMPLES,
                                 data: {
                                     examples: [
-                                        { text: 'تَابَ وَءَامَنَ وَعَمِلَ', surah: 25, ayah: 70, target: 'mushaf' },
-                                        { text: 'كَمَثَلِ ءَادَمَ', surah: 3, ayah: 59, target: 'mushaf' },
+                                        {
+                                            text: 'تَابَ وَءَامَنَ وَعَمِلَ',
+                                            surah: 25,
+                                            ayah: 70,
+                                            target: 'mushaf',
+                                            audioUrl: 'https://cdn.alwadih.org/audio/quran/furqan-70.mp3',
+                                        },
+                                        {
+                                            text: 'كَمَثَلِ ءَادَمَ',
+                                            surah: 3,
+                                            ayah: 59,
+                                            target: 'mushaf',
+                                            audioUrl: 'https://cdn.alwadih.org/audio/quran/al-imran-59.mp3',
+                                        },
                                     ],
                                 },
                             },
@@ -507,8 +519,20 @@ export const dayContentPatternExamples: Record<DayPattern, DayContentSwaggerExam
                                 layoutType: StepLayoutType.QURAN_EXAMPLES,
                                 data: {
                                     examples: [
-                                        { text: 'قَالَ هَٰٓؤُلَآءِ بَنَاتِىٓ', surah: 15, ayah: 71, target: 'mushaf' },
-                                        { text: 'وَكَفَىٰ بِنَا حَٰسِبِينَ', surah: 21, ayah: 47, target: 'mushaf' },
+                                        {
+                                            text: 'قَالَ هَٰٓؤُلَآءِ بَنَاتِىٓ',
+                                            surah: 15,
+                                            ayah: 71,
+                                            target: 'mushaf',
+                                            audioUrl: 'https://cdn.alwadih.org/audio/quran/hijr-71.mp3',
+                                        },
+                                        {
+                                            text: 'وَكَفَىٰ بِنَا حَٰسِبِينَ',
+                                            surah: 21,
+                                            ayah: 47,
+                                            target: 'mushaf',
+                                            audioUrl: 'https://cdn.alwadih.org/audio/quran/anbiya-47.mp3',
+                                        },
                                     ],
                                 },
                             },
@@ -610,8 +634,20 @@ export const dayContentPatternExamples: Record<DayPattern, DayContentSwaggerExam
                                 data: {
                                     title: 'تدريب على **المد بالياء** في صورة جمل',
                                     examples: [
-                                        { text: '**فِي**هَا مَنَٰفِعُ وَمَشَارِبُۚ', surah: 36, ayah: 73, target: 'mushaf' },
-                                        { text: 'لَنَرَىٰكَ **فِي**نَا', surah: 11, ayah: 91, target: 'mushaf' },
+                                        {
+                                            text: '**فِي**هَا مَنَٰفِعُ وَمَشَارِبُۚ',
+                                            surah: 36,
+                                            ayah: 73,
+                                            target: 'mushaf',
+                                            audioUrl: 'https://cdn.alwadih.org/audio/quran/yasin-73.mp3',
+                                        },
+                                        {
+                                            text: 'لَنَرَىٰكَ **فِي**نَا',
+                                            surah: 11,
+                                            ayah: 91,
+                                            target: 'mushaf',
+                                            audioUrl: 'https://cdn.alwadih.org/audio/quran/hud-91.mp3',
+                                        },
                                     ],
                                 },
                             },
@@ -694,8 +730,20 @@ export const dayContentPatternExamples: Record<DayPattern, DayContentSwaggerExam
                                 data: {
                                     title: 'أمثلة قرآنية:',
                                     examples: [
-                                        { text: 'فَيُضَٰعِفَ**هُۥ** لَهُۥ', surah: 57, ayah: 11, target: 'mushaf' },
-                                        { text: 'وَقَتَلَ دَا**وُۥ**دُ جَالُوتَ', surah: 2, ayah: 251, target: 'mushaf' },
+                                        {
+                                            text: 'فَيُضَٰعِفَ**هُۥ** لَهُۥ',
+                                            surah: 57,
+                                            ayah: 11,
+                                            target: 'mushaf',
+                                            audioUrl: 'https://cdn.alwadih.org/audio/quran/hadid-11.mp3',
+                                        },
+                                        {
+                                            text: 'وَقَتَلَ دَا**وُۥ**دُ جَالُوتَ',
+                                            surah: 2,
+                                            ayah: 251,
+                                            target: 'mushaf',
+                                            audioUrl: 'https://cdn.alwadih.org/audio/quran/baqarah-251.mp3',
+                                        },
                                     ],
                                 },
                             },

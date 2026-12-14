@@ -281,6 +281,15 @@ function validateQuranExamplesData(data: Record<string, unknown>): ValidationRes
         if (typeof rec.target !== 'string' || rec.target.trim() === '') {
             return { valid: false, message: `data.examples[${i}].target is required and must be a non-empty string.` };
         }
+        if (
+            rec.audioUrl !== undefined &&
+            (typeof rec.audioUrl !== 'string' || rec.audioUrl.trim() === '')
+        ) {
+            return {
+                valid: false,
+                message: `data.examples[${i}].audioUrl must be a non-empty string when provided.`,
+            };
+        }
     }
     return { valid: true };
 }

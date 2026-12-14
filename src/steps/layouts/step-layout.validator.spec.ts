@@ -88,15 +88,35 @@ describe('validateStepLayoutData (14 StepLayoutType values)', () => {
         ).toBe(true);
     });
 
-    it('accepts PATTERN_6 variant: QURAN-EXAMPLES with optional title and without item id', () => {
+    it('accepts PATTERN_6 variant: QURAN-EXAMPLES with optional title and optional audioUrl', () => {
         expect(
             validateStepLayoutData(StepLayoutType.QURAN_EXAMPLES, {
                 title: 'تدريب على **المد بالياء** في صورة جمل',
                 examples: [
-                    { text: '**فِي**هَا مَنَٰفِعُ وَمَشَارِبُۚ', surah: 36, ayah: 73, target: 'mushaf' },
+                    {
+                        text: '**فِي**هَا مَنَٰفِعُ وَمَشَارِبُۚ',
+                        surah: 36,
+                        ayah: 73,
+                        target: 'mushaf',
+                        audioUrl: 'https://cdn.alwadih.org/audio/quran/yasin-73.mp3',
+                    },
+                    {
+                        text: 'لَنَرَىٰكَ **فِي**نَا',
+                        surah: 11,
+                        ayah: 91,
+                        target: 'mushaf',
+                    },
                 ],
             }).valid,
         ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.QURAN_EXAMPLES, {
+                examples: [
+                    { text: 'نص', surah: 36, ayah: 73, target: 'mushaf', audioUrl: '   ' },
+                ],
+            }).valid,
+        ).toBe(false);
     });
 
     it('accepts PATTERN_7 GRID-4 (description) and rejects deprecated QURAN-EXAMPLES subtitle', () => {

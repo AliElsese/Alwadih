@@ -123,6 +123,7 @@ export interface QuranExampleItem {
     surah: number;
     ayah: number;
     target: string;
+    audioUrl?: string;
 }
 
 export interface QuranExamplesData {
