@@ -186,7 +186,7 @@ export class DayController {
     @Post(':dayId/content')
     @ApiOperation({
         summary: 'Create day content (bulk add steps)',
-        description: 'Adds the ordered list of steps for a Day after validating each step\'s `phaseType` against `dayPhases`, `layoutType` and inner `blocks` against `day.pattern`, layout `data`, and unique required `order`. Select any pattern (`PATTERN_1`–`PATTERN_7`) from the request body Examples dropdown.',
+        description: 'Adds the ordered list of steps for a Day after validating each step\'s `phaseType` against `dayPhases`, top-level `layoutType`, inner `blocks` layout `data` (any valid inner block layout is accepted across all patterns), and unique required `order`. Select any pattern (`PATTERN_1`–`PATTERN_7`) from the request body Examples dropdown.',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiBody({

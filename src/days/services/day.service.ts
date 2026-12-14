@@ -161,7 +161,6 @@ export class DayService {
         }
 
         const allowedLayouts = getAllowedLayoutsForPattern(day.pattern);
-        const allowedBlockLayouts = getAllowedBlockLayoutsForPattern(day.pattern);
 
         const existingSteps = await this.StepModel.find({ dayId: day._id })
             .select('order')
@@ -183,17 +182,6 @@ export class DayService {
                 throw new BadRequestException(
                     `steps[${i}]: ${msg.layoutNotAllowedForDayPattern} (${day.pattern} allows: ${allowedLayouts.join(', ')})`,
                 );
-            }
-
-            if (layoutType === StepLayoutType.BLOCKS && Array.isArray(item.data?.blocks)) {
-                for (let j = 0; j < item.data.blocks.length; j++) {
-                    const blockLayout = (item.data.blocks[j] as { layoutType?: StepLayoutType })?.layoutType;
-                    if (!blockLayout || !allowedBlockLayouts.includes(blockLayout)) {
-                        throw new BadRequestException(
-                            `steps[${i}].data.blocks[${j}] (${String(blockLayout ?? 'unknown')}): ${msg.blockLayoutNotAllowedForDayPattern} (${day.pattern} allows: ${allowedBlockLayouts.join(', ')})`,
-                        );
-                    }
-                }
             }
 
             const layoutValidation = validateStepLayoutData(layoutType, item.data);

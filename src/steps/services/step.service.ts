@@ -7,10 +7,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
 import { Step } from '../schemas/step.schema.js';
 import { Day } from '../../days/schemas/day.schema.js';
-import {
-    getAllowedBlockLayoutsForPattern,
-    getAllowedLayoutsForPattern,
-} from '../../days/enums/day-pattern.enum.js';
+import { getAllowedLayoutsForPattern } from '../../days/enums/day-pattern.enum.js';
 import { PhaseType } from '../../days/enums/phase-type.enum.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 import { validateStepLayoutData } from '../layouts/step-layout.validator.js';
@@ -46,7 +43,7 @@ export class StepService {
 
         const day = await this.ensureDayExists(dayId, msg);
         this.ensurePhaseAllowedForDay(day.dayPhases, phaseType, msg);
-        this.ensureLayoutAllowedForDay(day.pattern, layoutType, data, msg);
+        this.ensureLayoutAllowedForDay(day.pattern, layoutType, msg);
         await ensureUniqueOrder(this.StepModel, order, msg.stepOrderAlreadyExists, { dayId });
 
         const layoutValidation = validateStepLayoutData(layoutType, data);
@@ -185,9 +182,8 @@ export class StepService {
             const targetDay = await this.ensureDayExists(targetDayId, msg);
             const finalPhaseType = updateData.phaseType ?? existingStep.phaseType;
             const finalLayoutType = updateData.layoutType ?? existingStep.layoutType;
-            const finalData = updateData.data ?? (existingStep.data as Record<string, unknown>);
             this.ensurePhaseAllowedForDay(targetDay.dayPhases, finalPhaseType, msg);
-            this.ensureLayoutAllowedForDay(targetDay.pattern, finalLayoutType, finalData, msg);
+            this.ensureLayoutAllowedForDay(targetDay.pattern, finalLayoutType, msg);
         }
 
         const targetOrder = updateData.order ?? existingStep.order;
@@ -300,13 +296,12 @@ export class StepService {
     }
 
     /**
-     * Validates that the step's layoutType (and inner BLOCKS layouts when applicable)
-     * are allowed by its parent Day's pattern.
+     * Validates that the step's top-level layoutType is allowed by its parent Day's pattern.
+     * Inner BLOCKS layouts may use any valid StepLayoutType validated by validateStepLayoutData.
      */
     private ensureLayoutAllowedForDay(
         pattern: Day['pattern'] | undefined,
         layoutType: StepLayoutType,
-        data: Record<string, unknown>,
         msg: ReturnType<typeof getMessages>,
     ) {
         if (!pattern) {
@@ -318,18 +313,6 @@ export class StepService {
             throw new BadRequestException(
                 `${msg.layoutNotAllowedForDayPattern} (${pattern} allows: ${allowedLayouts.join(', ')})`,
             );
-        }
-
-        if (layoutType === StepLayoutType.BLOCKS && Array.isArray(data?.blocks)) {
-            const allowedBlockLayouts = getAllowedBlockLayoutsForPattern(pattern);
-            for (let j = 0; j < data.blocks.length; j++) {
-                const blockLayout = (data.blocks[j] as { layoutType?: StepLayoutType })?.layoutType;
-                if (!blockLayout || !allowedBlockLayouts.includes(blockLayout)) {
-                    throw new BadRequestException(
-                        `data.blocks[${j}] (${String(blockLayout ?? 'unknown')}): ${msg.blockLayoutNotAllowedForDayPattern} (${pattern} allows: ${allowedBlockLayouts.join(', ')})`,
-                    );
-                }
-            }
         }
     }
 
