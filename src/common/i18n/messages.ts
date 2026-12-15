@@ -159,6 +159,15 @@ export const messages = {
     // Statistics
     statisticsRetrievedSuccess: 'Curriculum statistics retrieved successfully.',
 
+    // Storage (Cloudflare R2)
+    audioUploadedSuccess: 'Audio file uploaded successfully.',
+    audioDeletedSuccess: 'Audio file deleted successfully.',
+    audioFileRequired: 'Audio file is required.',
+    invalidAudioFileType: 'Unsupported audio file format. Allowed formats: mp3, wav, m4a, ogg, aac, webm.',
+    audioFileTooLarge: 'Audio file size exceeds the maximum allowed limit (4 MB).',
+    storageNotConfigured: 'Cloudflare R2 storage is not configured on the server.',
+    invalidAudioKey: 'A valid audio key or audioUrl is required.',
+
     // General
     helloWorld: 'Hello World!',
   },
@@ -319,6 +328,15 @@ export const messages = {
 
     // Statistics
     statisticsRetrievedSuccess: 'تم استرجاع إحصائيات المنهج بنجاح.',
+
+    // Storage (Cloudflare R2)
+    audioUploadedSuccess: 'تم رفع الملف الصوتي بنجاح.',
+    audioDeletedSuccess: 'تم حذف الملف الصوتي بنجاح.',
+    audioFileRequired: 'يرجى إرفاق ملف صوتي.',
+    invalidAudioFileType: 'صيغة الملف الصوتي غير مدعومة. الصيغ المسموحة: mp3, wav, m4a, ogg, aac, webm.',
+    audioFileTooLarge: 'حجم الملف الصوتي يتجاوز الحد الأقصى المسموح به (4 ميجابايت).',
+    storageNotConfigured: 'إعدادات تخزين Cloudflare R2 غير مكتملة على السيرفر.',
+    invalidAudioKey: 'يرجى إرسال مفتاح الملف (key) أو رابط الصوت (audioUrl) بشكل صحيح.',
 
     // General
     helloWorld: 'مرحباً بكم في منصة الواضح!',
