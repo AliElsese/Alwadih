@@ -5,7 +5,7 @@ import {
     NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, isValidObjectId } from 'mongoose';
+import { Model, Types, isValidObjectId } from 'mongoose';
 import { Day } from '../schemas/day.schema.js';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
 import { Step } from '../../steps/schemas/step.schema.js';
@@ -14,6 +14,7 @@ import { UpdateDayDto } from '../dtos/update-day.dto.js';
 import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
 import { GetDayContentQueryDto } from '../dtos/get-day-content-query.dto.js';
 import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
+import { UpdateDayContentDto } from '../dtos/update-day-content.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
@@ -224,6 +225,181 @@ export class DayService {
     }
 
     /**
+     * Whole-day bulk update/sync for an existing day's content:
+     * - Validates all incoming steps up front before modifying the database.
+     * - Updates existing steps matching `id` in-place (preserving their server IDs).
+     * - Inserts new steps without `id`.
+     * - Deletes previously saved steps omitted from `steps` (with UserProgress cleanup).
+     * - Handles order swaps safely without triggering unique-index collisions.
+     */
+    async updateDayContent(
+        dayId: string,
+        updateDayContentDto: UpdateDayContentDto,
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+    ) {
+        const msg = getMessages(lang);
+        this.validateDayId(dayId, msg);
+
+        const day = await this.DayModel.findById(dayId).lean().exec();
+        if (!day) {
+            throw new NotFoundException(msg.dayNotFound);
+        }
+
+        const allowedLayouts = getAllowedLayoutsForPattern(day.pattern);
+
+        const existingSteps = await this.StepModel.find({ dayId: day._id })
+            .select('_id order')
+            .lean()
+            .exec();
+        const existingIdSet = new Set(existingSteps.map((s) => s._id.toString()));
+
+        const seenOrders = new Set<number>();
+        const seenIds = new Set<string>();
+
+        const toUpdate: Array<{
+            id: string;
+            phaseType: PhaseType;
+            layoutType: StepLayoutType;
+            data: Record<string, unknown>;
+            order: number;
+            tabNameAr?: string;
+            tabNameEn?: string;
+        }> = [];
+        const toInsert: Array<Record<string, unknown>> = [];
+
+        for (let i = 0; i < updateDayContentDto.steps.length; i++) {
+            const item = updateDayContentDto.steps[i];
+            const layoutType = item.layoutType ?? StepLayoutType.BLOCKS;
+
+            if (Array.isArray(day.dayPhases) && day.dayPhases.length > 0 && !day.dayPhases.includes(item.phaseType)) {
+                throw new BadRequestException(`steps[${i}]: ${msg.phaseNotEnabledForDay}`);
+            }
+
+            if (!allowedLayouts.includes(layoutType)) {
+                throw new BadRequestException(
+                    `steps[${i}]: ${msg.layoutNotAllowedForDayPattern} (${day.pattern} allows: ${allowedLayouts.join(', ')})`,
+                );
+            }
+
+            const layoutValidation = validateStepLayoutData(layoutType, item.data);
+            if (!layoutValidation.valid) {
+                throw new BadRequestException(`steps[${i}]: ${layoutValidation.message ?? msg.invalidStepData}`);
+            }
+
+            if (seenOrders.has(item.order)) {
+                throw new ConflictException(`steps[${i}]: ${msg.stepOrderAlreadyExists}`);
+            }
+            seenOrders.add(item.order);
+
+            if (item.id) {
+                if (!existingIdSet.has(item.id)) {
+                    throw new BadRequestException(`steps[${i}].id (${item.id}): ${msg.stepNotFound}`);
+                }
+                if (seenIds.has(item.id)) {
+                    throw new BadRequestException(`steps[${i}].id (${item.id}): Duplicate step id in payload.`);
+                }
+                seenIds.add(item.id);
+                toUpdate.push({
+                    id: item.id,
+                    phaseType: item.phaseType,
+                    layoutType,
+                    data: item.data,
+                    order: item.order,
+                    tabNameAr: item.tabNameAr?.trim() || undefined,
+                    tabNameEn: item.tabNameEn?.trim() || undefined,
+                });
+            } else {
+                toInsert.push({
+                    dayId: day._id,
+                    phaseType: item.phaseType,
+                    layoutType,
+                    data: item.data,
+                    order: item.order,
+                    ...(item.tabNameAr?.trim() && { tabNameAr: item.tabNameAr.trim() }),
+                    ...(item.tabNameEn?.trim() && { tabNameEn: item.tabNameEn.trim() }),
+                });
+            }
+        }
+
+        // 1. Delete steps omitted from the payload (cleaning up UserProgress references)
+        const idsToDelete = existingSteps
+            .filter((s) => !seenIds.has(s._id.toString()))
+            .map((s) => new Types.ObjectId(s._id.toString()));
+
+        for (const stepObjId of idsToDelete) {
+            await this.curriculumCleanupService.deleteFromStep(stepObjId);
+        }
+
+        // 2. Temporarily offset orders of steps being updated to avoid { dayId, order } unique collisions during reorders
+        if (toUpdate.length > 0) {
+            const ORDER_TEMP_OFFSET = 100000;
+            await this.StepModel.bulkWrite(
+                toUpdate.map((s, idx) => ({
+                    updateOne: {
+                        filter: { _id: new Types.ObjectId(s.id), dayId: day._id },
+                        update: { $set: { order: ORDER_TEMP_OFFSET + idx + 1 } },
+                    },
+                })),
+            );
+
+            await this.StepModel.bulkWrite(
+                toUpdate.map((s) => {
+                    const $set: Record<string, unknown> = {
+                        phaseType: s.phaseType,
+                        layoutType: s.layoutType,
+                        data: s.data,
+                        order: s.order,
+                    };
+                    const $unset: Record<string, 1> = {};
+                    if (s.tabNameAr) {
+                        $set.tabNameAr = s.tabNameAr;
+                    } else {
+                        $unset.tabNameAr = 1;
+                    }
+                    if (s.tabNameEn) {
+                        $set.tabNameEn = s.tabNameEn;
+                    } else {
+                        $unset.tabNameEn = 1;
+                    }
+                    return {
+                        updateOne: {
+                            filter: { _id: new Types.ObjectId(s.id), dayId: day._id },
+                            update: Object.keys($unset).length > 0 ? { $set, $unset } : { $set },
+                        },
+                    };
+                }),
+            );
+        }
+
+        // 3. Insert newly added steps
+        if (toInsert.length > 0) {
+            await this.StepModel.insertMany(toInsert);
+        }
+
+        // 4. Return authoritative ordered steps from DB
+        const finalSteps = await this.StepModel.find({ dayId: day._id })
+            .sort({ order: 1, createdAt: 1 })
+            .lean()
+            .exec();
+
+        return {
+            message: msg.dayContentUpdatedSuccess,
+            dayId: day._id.toString(),
+            count: finalSteps.length,
+            deletedCount: idsToDelete.length,
+            steps: finalSteps.map((step) => ({
+                id: String(step._id),
+                phaseType: step.phaseType,
+                ...(step.tabNameAr ? { tabNameAr: step.tabNameAr } : {}),
+                ...(step.tabNameEn ? { tabNameEn: step.tabNameEn } : {}),
+                layoutType: step.layoutType,
+                order: step.order,
+                data: step.data,
+            })),
+        };
+    }
+
+    /**
      * Returns saved day content grouped by phase (with `hasContent: true`) if steps exist in DB,
      * otherwise returns the ordered default phase/step/block layout blueprint for the day's pattern (`hasContent: false`).
      * Supports optional `phaseType` query filtering.
@@ -294,10 +470,15 @@ export class DayService {
                 dayId: day._id.toString(),
                 pattern: day.pattern,
                 hasContent: true,
+                dayHasContent: true,
                 totalSteps: savedSteps.length,
                 phases,
             };
         }
+
+        const dayHasContent = query.phaseType
+            ? Boolean(await this.StepModel.exists({ dayId: day._id }))
+            : false;
 
         const defaultTemplatePhases = DAY_PATTERN_TEMPLATES[day.pattern as DayPattern] ?? [];
         const defaultPhaseSet = new Set(defaultTemplatePhases.map((p) => p.phaseType));
@@ -329,6 +510,7 @@ export class DayService {
             dayId: day._id.toString(),
             pattern: day.pattern,
             hasContent: false,
+            dayHasContent,
             totalSteps,
             phases,
         };

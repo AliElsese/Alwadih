@@ -174,4 +174,121 @@ describe('validateStepLayoutData (14 StepLayoutType values)', () => {
         });
         expect(result.valid).toBe(false);
     });
+
+    it('validates all 5 BANNER variants and preserves legacy BANNER compatibility', () => {
+        expect(
+            validateStepLayoutData(StepLayoutType.BANNER, {
+                type: 'INFO',
+                variant: 'DESCRIPTION_ONLY',
+                descriptionAr: 'اقرأ الأمثلة',
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.BANNER, {
+                type: 'INFO',
+                variant: 'DESCRIPTION_MESSAGE',
+                descriptionAr: 'اقرأ الأمثلة',
+                messageAr: 'اضغط للاستماع',
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.BANNER, {
+                type: 'INFO',
+                variant: 'MESSAGE_ONLY',
+                messageAr: 'تنبيه مهم',
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.BANNER, {
+                type: 'SOUND',
+                variant: 'SOUND_ONLY',
+                audioUrl: 'https://media.alwadih.org/audio/general/test.mp3',
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.BANNER, {
+                type: 'SOUND',
+                variant: 'SOUND_WITH_DESCRIPTION',
+                descriptionAr: 'استمع للنطق',
+                audioUrl: 'https://media.alwadih.org/audio/general/test.mp3',
+            }).valid,
+        ).toBe(true);
+
+        // Missing required fields for variants must fail
+        expect(
+            validateStepLayoutData(StepLayoutType.BANNER, {
+                type: 'SOUND',
+                variant: 'SOUND_ONLY',
+            }).valid,
+        ).toBe(false);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.BANNER, {
+                type: 'INFO',
+                variant: 'UNKNOWN_VARIANT',
+                descriptionAr: 'نص',
+            }).valid,
+        ).toBe(false);
+
+        // Legacy BANNER without variant remains valid
+        expect(validateStepLayoutData(StepLayoutType.BANNER, { type: 'SOUND' }).valid).toBe(true);
+        expect(
+            validateStepLayoutData(StepLayoutType.BANNER, { type: 'letters_grid', descriptionAr: 'قاعدة الكسر' }).valid,
+        ).toBe(true);
+    });
+
+    it('accepts optional audioUrl in GRID and LETTER-FORMS-WORD-BUILDER and optional target/headings per Contract v1', () => {
+        expect(
+            validateStepLayoutData(StepLayoutType.GRID_4, {
+                items: [{ text: 'بِ' }, { text: 'تِ', audioUrl: 'https://media.alwadih.org/audio/letters/t.mp3' }],
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.LETTER_FORMS_WORD_BUILDER, {
+                sections: [
+                    {
+                        letterForms: [{ text: 'بِـ' }],
+                        examples: [
+                            {
+                                firstLetter: { text: 'تَـ' },
+                                targetLetter: { text: 'ـبِـ' },
+                                blendedPart: { text: 'تَبِـ' },
+                                remainingLetter: { text: 'عَ' },
+                                fullWord: { text: 'تَبِعَ' },
+                            },
+                        ],
+                    },
+                ],
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.QURAN_EXAMPLES, {
+                examples: [{ text: 'كَمَثَلِ ءَادَمَ', surah: 3, ayah: 59 }],
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.RULE_CARD, {
+                letters: [{ text: 'ا' }],
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.NUMBERED_NOTES, {
+                items: ['ملاحظة أولى'],
+            }).valid,
+        ).toBe(true);
+
+        expect(
+            validateStepLayoutData(StepLayoutType.NOTE_COLUMNS, {
+                columns: [{ items: ['عنصر'] }],
+            }).valid,
+        ).toBe(true);
+    });
 });

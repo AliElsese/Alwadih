@@ -6,6 +6,7 @@ import { UpdateDayDto } from '../dtos/update-day.dto.js';
 import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
 import { GetDayContentQueryDto } from '../dtos/get-day-content-query.dto.js';
 import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
+import { UpdateDayContentDto } from '../dtos/update-day-content.dto.js';
 import { dayContentPatternExamples } from '../examples/day-content.examples.js';
 import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
@@ -100,6 +101,7 @@ export class DayController {
                 dayId: '674123abc456def789012348',
                 pattern: 'PATTERN_1',
                 hasContent: false,
+                dayHasContent: false,
                 totalSteps: 5,
                 phases: [
                     {
@@ -242,6 +244,58 @@ export class DayController {
         @Language() lang: AppLanguage,
     ) {
         return this.dayService.createDayContent(dayId, createDayContentDto, lang);
+    }
+
+    @Patch(':dayId/content')
+    @ApiOperation({
+        summary: 'Update day content (whole-day bulk sync)',
+        description:
+            'Atomically synchronizes all steps of an existing Day: steps with an existing `id` are updated in-place (preserving server IDs and safely handling `order` swaps), steps without `id` are created, and previously saved steps omitted from `steps` are deleted (with `UserProgress` cleanup). Does not modify `isPublished`.',
+    })
+    @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
+    @ApiResponse({
+        status: 200,
+        description: 'Day content updated successfully.',
+        schema: {
+            example: {
+                message: 'Day content updated successfully.',
+                dayId: '674123abc456def789012348',
+                count: 2,
+                deletedCount: 0,
+                steps: [
+                    {
+                        id: '674123abc456def789012350',
+                        phaseType: 'LEARNING',
+                        layoutType: 'BLOCKS',
+                        order: 1,
+                        data: {
+                            blocks: [
+                                {
+                                    layoutType: 'BANNER',
+                                    data: {
+                                        type: 'INFO',
+                                        variant: 'DESCRIPTION_MESSAGE',
+                                        descriptionAr: 'اقرأ الأمثلة التالية',
+                                        messageAr: 'اضغط للاستماع',
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                ],
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['steps must be an array.'])
+    @ApiErrorResponse(400, 'Invalid day ID, unknown step id, disabled phase, or invalid block data.', 'Invalid step data for the specified layout type.', 'Bad Request')
+    @ApiErrorResponse(404, 'Day not found.', 'Day not found.', 'Not Found')
+    @ApiErrorResponse(409, 'Duplicate step order in payload.', 'A step with this order already exists in this day.', 'Conflict')
+    async updateDayContent(
+        @Param('dayId') dayId: string,
+        @Body() updateDayContentDto: UpdateDayContentDto,
+        @Language() lang: AppLanguage,
+    ) {
+        return this.dayService.updateDayContent(dayId, updateDayContentDto, lang);
     }
 
     @Get('patterns')

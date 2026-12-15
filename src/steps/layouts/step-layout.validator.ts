@@ -1,4 +1,7 @@
 import { StepLayoutType } from '../enums/step.enum.js';
+import { BannerVariant } from './step-layout.types.js';
+
+const VALID_BANNER_VARIANTS: ReadonlySet<string> = new Set(Object.values(BannerVariant));
 
 /** Layouts that belong to the GRID family (share the same data shape). */
 const GRID_LAYOUTS: ReadonlySet<string> = new Set([
@@ -109,14 +112,14 @@ function validateBlocksData(data: Record<string, unknown>): ValidationResult {
 
 // ─── RULE-CARD validator ──────────────────────────────────────────────────────
 function validateRuleCardData(data: Record<string, unknown>): ValidationResult {
-    if (typeof data.tag !== 'string' || data.tag.trim() === '') {
-        return { valid: false, message: 'data.tag is required and must be a non-empty string.' };
+    if (data.tag !== undefined && (typeof data.tag !== 'string' || data.tag.trim() === '')) {
+        return { valid: false, message: 'data.tag must be a non-empty string when provided.' };
     }
-    if (typeof data.term !== 'string' || data.term.trim() === '') {
-        return { valid: false, message: 'data.term is required and must be a non-empty string.' };
+    if (data.term !== undefined && (typeof data.term !== 'string' || data.term.trim() === '')) {
+        return { valid: false, message: 'data.term must be a non-empty string when provided.' };
     }
-    if (typeof data.definition !== 'string' || data.definition.trim() === '') {
-        return { valid: false, message: 'data.definition is required and must be a non-empty string.' };
+    if (data.definition !== undefined && (typeof data.definition !== 'string' || data.definition.trim() === '')) {
+        return { valid: false, message: 'data.definition must be a non-empty string when provided.' };
     }
     if (!Array.isArray(data.letters) || data.letters.length === 0) {
         return { valid: false, message: 'data.letters is required and must be a non-empty array.' };
@@ -130,8 +133,8 @@ function validateRuleCardData(data: Record<string, unknown>): ValidationResult {
 
 // ─── NUMBERED-NOTES validator ─────────────────────────────────────────────────
 function validateNumberedNotesData(data: Record<string, unknown>): ValidationResult {
-    if (typeof data.heading !== 'string' || data.heading.trim() === '') {
-        return { valid: false, message: 'data.heading is required and must be a non-empty string.' };
+    if (data.heading !== undefined && (typeof data.heading !== 'string' || data.heading.trim() === '')) {
+        return { valid: false, message: 'data.heading must be a non-empty string when provided.' };
     }
     if (data.numbered !== undefined && typeof data.numbered !== 'boolean') {
         return { valid: false, message: 'data.numbered must be a boolean when provided.' };
@@ -149,12 +152,64 @@ function validateNumberedNotesData(data: Record<string, unknown>): ValidationRes
 
 // ─── BANNER validator ─────────────────────────────────────────────────────────
 function validateBannerData(data: Record<string, unknown>): ValidationResult {
-    if (data.descriptionAr !== undefined && (typeof data.descriptionAr !== 'string' || data.descriptionAr.trim() === '')) {
-        return { valid: false, message: 'data.descriptionAr must be a non-empty string when provided.' };
+    const optionalTextFields = ['descriptionAr', 'descriptionEn', 'messageAr', 'messageEn', 'audioUrl'] as const;
+    for (const field of optionalTextFields) {
+        if (data[field] !== undefined && (typeof data[field] !== 'string' || (data[field] as string).trim() === '')) {
+            return { valid: false, message: `data.${field} must be a non-empty string when provided.` };
+        }
     }
-    if (data.descriptionEn !== undefined && (typeof data.descriptionEn !== 'string' || data.descriptionEn.trim() === '')) {
-        return { valid: false, message: 'data.descriptionEn must be a non-empty string when provided.' };
+
+    if (data.type !== undefined && (typeof data.type !== 'string' || data.type.trim() === '')) {
+        return { valid: false, message: 'data.type must be a non-empty string when provided.' };
     }
+
+    if (data.variant !== undefined) {
+        if (typeof data.variant !== 'string' || !VALID_BANNER_VARIANTS.has(data.variant)) {
+            return {
+                valid: false,
+                message: `data.variant must be one of: ${Object.values(BannerVariant).join(', ')}.`,
+            };
+        }
+
+        const hasStr = (val: unknown) => typeof val === 'string' && val.trim() !== '';
+
+        switch (data.variant as BannerVariant) {
+            case BannerVariant.DESCRIPTION_ONLY:
+                if (!hasStr(data.descriptionAr)) {
+                    return { valid: false, message: 'data.descriptionAr is required for BANNER variant DESCRIPTION_ONLY.' };
+                }
+                break;
+            case BannerVariant.DESCRIPTION_MESSAGE:
+                if (!hasStr(data.descriptionAr)) {
+                    return { valid: false, message: 'data.descriptionAr is required for BANNER variant DESCRIPTION_MESSAGE.' };
+                }
+                if (!hasStr(data.messageAr)) {
+                    return { valid: false, message: 'data.messageAr is required for BANNER variant DESCRIPTION_MESSAGE.' };
+                }
+                break;
+            case BannerVariant.MESSAGE_ONLY:
+                if (!hasStr(data.messageAr)) {
+                    return { valid: false, message: 'data.messageAr is required for BANNER variant MESSAGE_ONLY.' };
+                }
+                break;
+            case BannerVariant.SOUND_ONLY:
+                if (!hasStr(data.audioUrl)) {
+                    return { valid: false, message: 'data.audioUrl is required for BANNER variant SOUND_ONLY.' };
+                }
+                break;
+            case BannerVariant.SOUND_WITH_DESCRIPTION:
+                if (!hasStr(data.audioUrl)) {
+                    return { valid: false, message: 'data.audioUrl is required for BANNER variant SOUND_WITH_DESCRIPTION.' };
+                }
+                if (!hasStr(data.descriptionAr)) {
+                    return { valid: false, message: 'data.descriptionAr is required for BANNER variant SOUND_WITH_DESCRIPTION.' };
+                }
+                break;
+        }
+        return { valid: true };
+    }
+
+    // Legacy BANNER without variant: require semantic `type` (e.g. INFO, SOUND, letters_grid, etc.)
     if (typeof data.type !== 'string' || data.type.trim() === '') {
         return { valid: false, message: 'data.type is required and must be a non-empty string.' };
     }
@@ -278,8 +333,8 @@ function validateQuranExamplesData(data: Record<string, unknown>): ValidationRes
         if (typeof rec.ayah !== 'number' || !Number.isInteger(rec.ayah) || rec.ayah < 1) {
             return { valid: false, message: `data.examples[${i}].ayah must be an integer >= 1.` };
         }
-        if (typeof rec.target !== 'string' || rec.target.trim() === '') {
-            return { valid: false, message: `data.examples[${i}].target is required and must be a non-empty string.` };
+        if (rec.target !== undefined && (typeof rec.target !== 'string' || rec.target.trim() === '')) {
+            return { valid: false, message: `data.examples[${i}].target must be a non-empty string when provided.` };
         }
         if (
             rec.audioUrl !== undefined &&
@@ -343,8 +398,8 @@ function validateNoteColumnsData(data: Record<string, unknown>): ValidationResul
     if (data.tag !== undefined && (typeof data.tag !== 'string' || data.tag.trim() === '')) {
         return { valid: false, message: 'data.tag must be a non-empty string when provided.' };
     }
-    if (typeof data.heading !== 'string' || data.heading.trim() === '') {
-        return { valid: false, message: 'data.heading is required and must be a non-empty string.' };
+    if (data.heading !== undefined && (typeof data.heading !== 'string' || data.heading.trim() === '')) {
+        return { valid: false, message: 'data.heading must be a non-empty string when provided.' };
     }
     if (!Array.isArray(data.columns) || data.columns.length === 0) {
         return { valid: false, message: 'data.columns is required and must be a non-empty array.' };
@@ -355,8 +410,8 @@ function validateNoteColumnsData(data: Record<string, unknown>): ValidationResul
             return { valid: false, message: `data.columns[${c}] must be an object.` };
         }
         const colRec = col as Record<string, unknown>;
-        if (typeof colRec.heading !== 'string' || colRec.heading.trim() === '') {
-            return { valid: false, message: `data.columns[${c}].heading is required and must be a non-empty string.` };
+        if (colRec.heading !== undefined && (typeof colRec.heading !== 'string' || colRec.heading.trim() === '')) {
+            return { valid: false, message: `data.columns[${c}].heading must be a non-empty string when provided.` };
         }
         if (colRec.numbered !== undefined && typeof colRec.numbered !== 'boolean') {
             return { valid: false, message: `data.columns[${c}].numbered must be a boolean when provided.` };
@@ -497,19 +552,19 @@ function validateExamplesList(examples: unknown, path: string): ValidationResult
         }
         const ex = example as Record<string, unknown>;
 
-        const firstLetterRes = validateAudioWordPart(ex.firstLetter, `${path}[${i}].firstLetter`, true);
+        const firstLetterRes = validateAudioWordPart(ex.firstLetter, `${path}[${i}].firstLetter`, false);
         if (!firstLetterRes.valid) return firstLetterRes;
 
         const targetLetterRes = validateAudioWordPart(ex.targetLetter, `${path}[${i}].targetLetter`, false);
         if (!targetLetterRes.valid) return targetLetterRes;
 
-        const blendedRes = validateAudioWordPart(ex.blendedPart, `${path}[${i}].blendedPart`, true);
+        const blendedRes = validateAudioWordPart(ex.blendedPart, `${path}[${i}].blendedPart`, false);
         if (!blendedRes.valid) return blendedRes;
 
         const remainingRes = validateAudioWordPart(ex.remainingLetter, `${path}[${i}].remainingLetter`, false);
         if (!remainingRes.valid) return remainingRes;
 
-        const fullWordRes = validateAudioWordPart(ex.fullWord, `${path}[${i}].fullWord`, true);
+        const fullWordRes = validateAudioWordPart(ex.fullWord, `${path}[${i}].fullWord`, false);
         if (!fullWordRes.valid) return fullWordRes;
     }
 
@@ -579,10 +634,10 @@ function validateGridData(data: Record<string, unknown>): ValidationResult {
             };
         }
 
-        if (typeof record.audioUrl !== 'string' || record.audioUrl.trim() === '') {
+        if (record.audioUrl !== undefined && (typeof record.audioUrl !== 'string' || record.audioUrl.trim() === '')) {
             return {
                 valid: false,
-                message: `data.items[${i}].audioUrl is required and must be a non-empty string (audio URL).`,
+                message: `data.items[${i}].audioUrl must be a non-empty string when provided.`,
             };
         }
     }

@@ -4,7 +4,7 @@ import { StepLayoutType } from '../enums/step.enum.js';
 // Used by: GRID-2 | GRID-3 | GRID-4 | GRID-5
 export interface GridItem {
     text: string;
-    audioUrl: string;
+    audioUrl?: string;
 }
 
 export type GridLayoutData = {
@@ -23,11 +23,11 @@ export interface LetterFormItem {
 }
 
 export interface WordBuilderExample {
-    firstLetter: { text: string; audioUrl: string };
+    firstLetter: { text: string; audioUrl?: string };
     targetLetter: { text: string; audioUrl?: string };
-    blendedPart: { text: string; audioUrl: string };
+    blendedPart: { text: string; audioUrl?: string };
     remainingLetter: { text: string; audioUrl?: string };
-    fullWord: { text: string; audioUrl: string };
+    fullWord: { text: string; audioUrl?: string };
 }
 
 export interface LetterFormsWordBuilderSection {
@@ -52,26 +52,38 @@ export interface RuleCardLetter {
 }
 
 export interface RuleCardData {
-    tag: string;
-    term: string;
-    definition: string;
+    tag?: string;
+    term?: string;
+    definition?: string;
     letters: RuleCardLetter[];
 }
 
 // ─── Numbered Notes ──────────────────────────────────────────────────────────
 // Used by: NUMBERED-NOTES
 export interface NumberedNotesData {
-    heading: string;
+    heading?: string;
     numbered?: boolean;
     items: string[];
 }
 
 // ─── Banner ──────────────────────────────────────────────────────────────────
 // Used by: BANNER
+export enum BannerVariant {
+    DESCRIPTION_ONLY = 'DESCRIPTION_ONLY',
+    DESCRIPTION_MESSAGE = 'DESCRIPTION_MESSAGE',
+    MESSAGE_ONLY = 'MESSAGE_ONLY',
+    SOUND_ONLY = 'SOUND_ONLY',
+    SOUND_WITH_DESCRIPTION = 'SOUND_WITH_DESCRIPTION',
+}
+
 export interface BannerData {
+    type?: string;
+    variant?: BannerVariant;
     descriptionAr?: string;
     descriptionEn?: string;
-    type: string;
+    messageAr?: string;
+    messageEn?: string;
+    audioUrl?: string;
 }
 
 // ─── Transform Table ─────────────────────────────────────────────────────────
@@ -122,7 +134,7 @@ export interface QuranExampleItem {
     text: string;
     surah: number;
     ayah: number;
-    target: string;
+    target?: string;
     audioUrl?: string;
 }
 
@@ -151,14 +163,14 @@ export interface NotebookPairsData {
 // ─── Note Columns ────────────────────────────────────────────────────────────
 // Used by: NOTE-COLUMNS
 export interface NoteColumnItem {
-    heading: string;
+    heading?: string;
     numbered?: boolean;
     items: string[];
 }
 
 export interface NoteColumnsData {
     tag?: string;
-    heading: string;
+    heading?: string;
     columns: NoteColumnItem[];
 }
 
