@@ -19,6 +19,8 @@ import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
+import { R2StorageService, type UploadedAudioFile } from '../../storage/services/r2-storage.service.js';
+import { AudioFolder } from '../../storage/enums/storage-folder.enum.js';
 import {
     DAY_PATTERN_BLOCK_LAYOUTS,
     DAY_PATTERN_LAYOUTS,
@@ -57,6 +59,7 @@ export class DayService {
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
         @InjectModel(Step.name) private StepModel: Model<Step>,
         private readonly curriculumCleanupService: CurriculumCleanupService,
+        private readonly r2StorageService?: R2StorageService,
     ) { }
 
     /**
@@ -152,6 +155,7 @@ export class DayService {
         dayId: string,
         createDayContentDto: CreateDayContentDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+        files: UploadedAudioFile[] = [],
     ) {
         const msg = getMessages(lang);
         this.validateDayId(dayId, msg);
@@ -169,7 +173,15 @@ export class DayService {
             .exec();
         const usedOrders = new Set<number>(existingSteps.map((s) => s.order));
 
-        const docsToInsert: Array<Record<string, unknown>> = [];
+        const docsToInsert: Array<{
+            dayId: unknown;
+            phaseType: PhaseType;
+            layoutType: StepLayoutType;
+            data: Record<string, unknown>;
+            order: number;
+            tabNameAr?: string;
+            tabNameEn?: string;
+        }> = [];
 
         for (let i = 0; i < createDayContentDto.steps.length; i++) {
             const item = createDayContentDto.steps[i];
@@ -206,7 +218,15 @@ export class DayService {
             });
         }
 
-        const createdSteps = await this.StepModel.insertMany(docsToInsert);
+        const uploadedKeys = await this.resolveAudioPlaceholdersForSteps(docsToInsert, files, lang);
+
+        let createdSteps: any[];
+        try {
+            createdSteps = await this.StepModel.insertMany(docsToInsert);
+        } catch (err) {
+            await this.rollbackUploadedAudioKeys(uploadedKeys, lang);
+            throw err;
+        }
 
         return {
             message: msg.dayContentCreatedSuccess,
@@ -227,6 +247,7 @@ export class DayService {
     /**
      * Whole-day bulk update/sync for an existing day's content:
      * - Validates all incoming steps up front before modifying the database.
+     * - Resolves any `file:<fieldName>` audio placeholders by uploading attached files to R2.
      * - Updates existing steps matching `id` in-place (preserving their server IDs).
      * - Inserts new steps without `id`.
      * - Deletes previously saved steps omitted from `steps` (with UserProgress cleanup).
@@ -236,6 +257,7 @@ export class DayService {
         dayId: string,
         updateDayContentDto: UpdateDayContentDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+        files: UploadedAudioFile[] = [],
     ) {
         const msg = getMessages(lang);
         this.validateDayId(dayId, msg);
@@ -265,7 +287,15 @@ export class DayService {
             tabNameAr?: string;
             tabNameEn?: string;
         }> = [];
-        const toInsert: Array<Record<string, unknown>> = [];
+        const toInsert: Array<{
+            dayId: unknown;
+            phaseType: PhaseType;
+            layoutType: StepLayoutType;
+            data: Record<string, unknown>;
+            order: number;
+            tabNameAr?: string;
+            tabNameEn?: string;
+        }> = [];
 
         for (let i = 0; i < updateDayContentDto.steps.length; i++) {
             const item = updateDayContentDto.steps[i];
@@ -321,82 +351,89 @@ export class DayService {
             }
         }
 
-        // 1. Delete steps omitted from the payload (cleaning up UserProgress references)
-        const idsToDelete = existingSteps
-            .filter((s) => !seenIds.has(s._id.toString()))
-            .map((s) => new Types.ObjectId(s._id.toString()));
+        const uploadedKeys = await this.resolveAudioPlaceholdersForSteps([...toUpdate, ...toInsert], files, lang);
 
-        for (const stepObjId of idsToDelete) {
-            await this.curriculumCleanupService.deleteFromStep(stepObjId);
-        }
+        try {
+            // 1. Delete steps omitted from the payload (cleaning up UserProgress references)
+            const idsToDelete = existingSteps
+                .filter((s) => !seenIds.has(s._id.toString()))
+                .map((s) => new Types.ObjectId(s._id.toString()));
 
-        // 2. Temporarily offset orders of steps being updated to avoid { dayId, order } unique collisions during reorders
-        if (toUpdate.length > 0) {
-            const ORDER_TEMP_OFFSET = 100000;
-            await this.StepModel.bulkWrite(
-                toUpdate.map((s, idx) => ({
-                    updateOne: {
-                        filter: { _id: new Types.ObjectId(s.id), dayId: day._id },
-                        update: { $set: { order: ORDER_TEMP_OFFSET + idx + 1 } },
-                    },
-                })),
-            );
+            for (const stepObjId of idsToDelete) {
+                await this.curriculumCleanupService.deleteFromStep(stepObjId);
+            }
 
-            await this.StepModel.bulkWrite(
-                toUpdate.map((s) => {
-                    const $set: Record<string, unknown> = {
-                        phaseType: s.phaseType,
-                        layoutType: s.layoutType,
-                        data: s.data,
-                        order: s.order,
-                    };
-                    const $unset: Record<string, 1> = {};
-                    if (s.tabNameAr) {
-                        $set.tabNameAr = s.tabNameAr;
-                    } else {
-                        $unset.tabNameAr = 1;
-                    }
-                    if (s.tabNameEn) {
-                        $set.tabNameEn = s.tabNameEn;
-                    } else {
-                        $unset.tabNameEn = 1;
-                    }
-                    return {
+            // 2. Temporarily offset orders of steps being updated to avoid { dayId, order } unique collisions during reorders
+            if (toUpdate.length > 0) {
+                const ORDER_TEMP_OFFSET = 100000;
+                await this.StepModel.bulkWrite(
+                    toUpdate.map((s, idx) => ({
                         updateOne: {
                             filter: { _id: new Types.ObjectId(s.id), dayId: day._id },
-                            update: Object.keys($unset).length > 0 ? { $set, $unset } : { $set },
+                            update: { $set: { order: ORDER_TEMP_OFFSET + idx + 1 } },
                         },
-                    };
-                }),
-            );
+                    })),
+                );
+
+                await this.StepModel.bulkWrite(
+                    toUpdate.map((s) => {
+                        const $set: Record<string, unknown> = {
+                            phaseType: s.phaseType,
+                            layoutType: s.layoutType,
+                            data: s.data,
+                            order: s.order,
+                        };
+                        const $unset: Record<string, 1> = {};
+                        if (s.tabNameAr) {
+                            $set.tabNameAr = s.tabNameAr;
+                        } else {
+                            $unset.tabNameAr = 1;
+                        }
+                        if (s.tabNameEn) {
+                            $set.tabNameEn = s.tabNameEn;
+                        } else {
+                            $unset.tabNameEn = 1;
+                        }
+                        return {
+                            updateOne: {
+                                filter: { _id: new Types.ObjectId(s.id), dayId: day._id },
+                                update: Object.keys($unset).length > 0 ? { $set, $unset } : { $set },
+                            },
+                        };
+                    }),
+                );
+            }
+
+            // 3. Insert newly added steps
+            if (toInsert.length > 0) {
+                await this.StepModel.insertMany(toInsert);
+            }
+
+            // 4. Return authoritative ordered steps from DB
+            const finalSteps = await this.StepModel.find({ dayId: day._id })
+                .sort({ order: 1, createdAt: 1 })
+                .lean()
+                .exec();
+
+            return {
+                message: msg.dayContentUpdatedSuccess,
+                dayId: day._id.toString(),
+                count: finalSteps.length,
+                deletedCount: idsToDelete.length,
+                steps: finalSteps.map((step) => ({
+                    id: String(step._id),
+                    phaseType: step.phaseType,
+                    ...(step.tabNameAr ? { tabNameAr: step.tabNameAr } : {}),
+                    ...(step.tabNameEn ? { tabNameEn: step.tabNameEn } : {}),
+                    layoutType: step.layoutType,
+                    order: step.order,
+                    data: step.data,
+                })),
+            };
+        } catch (err) {
+            await this.rollbackUploadedAudioKeys(uploadedKeys, lang);
+            throw err;
         }
-
-        // 3. Insert newly added steps
-        if (toInsert.length > 0) {
-            await this.StepModel.insertMany(toInsert);
-        }
-
-        // 4. Return authoritative ordered steps from DB
-        const finalSteps = await this.StepModel.find({ dayId: day._id })
-            .sort({ order: 1, createdAt: 1 })
-            .lean()
-            .exec();
-
-        return {
-            message: msg.dayContentUpdatedSuccess,
-            dayId: day._id.toString(),
-            count: finalSteps.length,
-            deletedCount: idsToDelete.length,
-            steps: finalSteps.map((step) => ({
-                id: String(step._id),
-                phaseType: step.phaseType,
-                ...(step.tabNameAr ? { tabNameAr: step.tabNameAr } : {}),
-                ...(step.tabNameEn ? { tabNameEn: step.tabNameEn } : {}),
-                layoutType: step.layoutType,
-                order: step.order,
-                data: step.data,
-            })),
-        };
     }
 
     /**
@@ -826,6 +863,148 @@ export class DayService {
         if (existing) {
             throw new ConflictException(msg.dayAlreadyExists);
         }
+    }
+
+    /**
+     * Scans step data objects for `file:<fieldName>` audioUrl placeholders, validates every
+     * referenced file up front, uploads each unique file to Cloudflare R2 in the appropriate
+     * folder, and replaces each placeholder with the public R2 URL.
+     */
+    private async resolveAudioPlaceholdersForSteps(
+        steps: Array<{ data: Record<string, unknown> }>,
+        files: UploadedAudioFile[],
+        lang: AppLanguage | 'ar' | 'en',
+    ): Promise<string[]> {
+        const FILE_PREFIX = 'file:';
+        const fileByField = new Map<string, UploadedAudioFile>();
+        for (const f of files ?? []) {
+            if (f.fieldname) {
+                fileByField.set(f.fieldname, f);
+            }
+        }
+
+        // 1. Collect all referenced placeholders and determine target R2 folder per fieldName
+        const fieldFolderMap = new Map<string, AudioFolder>();
+        const collectPlaceholders = (node: unknown, currentFolder: AudioFolder) => {
+            if (!node || typeof node !== 'object') return;
+            if (Array.isArray(node)) {
+                for (const el of node) collectPlaceholders(el, currentFolder);
+                return;
+            }
+            const rec = node as Record<string, unknown>;
+            const folder =
+                typeof rec.layoutType === 'string'
+                    ? this.resolveAudioFolderForLayout(rec.layoutType)
+                    : currentFolder;
+
+            for (const [k, v] of Object.entries(rec)) {
+                if (k === 'audioUrl' && typeof v === 'string' && v.startsWith(FILE_PREFIX)) {
+                    const fieldName = v.slice(FILE_PREFIX.length).trim();
+                    if (!fieldName) {
+                        throw new BadRequestException('Invalid empty audio file placeholder "file:".');
+                    }
+                    if (!fieldFolderMap.has(fieldName)) {
+                        fieldFolderMap.set(fieldName, folder);
+                    }
+                } else if (v && typeof v === 'object') {
+                    collectPlaceholders(v, folder);
+                }
+            }
+        };
+
+        for (const step of steps) {
+            collectPlaceholders(step.data, AudioFolder.GENERAL);
+        }
+
+        if (fieldFolderMap.size === 0) {
+            return [];
+        }
+
+        if (!this.r2StorageService) {
+            throw new BadRequestException('R2 storage service is unavailable.');
+        }
+
+        // 2. Fail-fast validation: ensure every placeholder has a valid attached audio file BEFORE uploading anything
+        for (const fieldName of fieldFolderMap.keys()) {
+            const file = fileByField.get(fieldName);
+            if (!file) {
+                throw new BadRequestException(
+                    `Missing uploaded audio file for placeholder "file:${fieldName}".`,
+                );
+            }
+            this.r2StorageService.validateAudioFile(file, lang);
+        }
+
+        // 3. Upload all unique referenced files to Cloudflare R2 in parallel
+        const entries = Array.from(fieldFolderMap.entries());
+        const uploadedUrlByField = new Map<string, string>();
+        const uploadedKeys: string[] = [];
+
+        try {
+            const results = await Promise.all(
+                entries.map(async ([fieldName, folder]) => {
+                    const file = fileByField.get(fieldName)!;
+                    const res = await this.r2StorageService!.uploadAudio(file, folder, lang);
+                    return { fieldName, key: res.key, audioUrl: res.audioUrl };
+                }),
+            );
+            for (const r of results) {
+                uploadedUrlByField.set(r.fieldName, r.audioUrl);
+                uploadedKeys.push(r.key);
+            }
+        } catch (err) {
+            await this.rollbackUploadedAudioKeys(uploadedKeys, lang);
+            throw err;
+        }
+
+        // 4. Replace every `file:<fieldName>` placeholder with its uploaded R2 audioUrl
+        const replacePlaceholders = (node: unknown): unknown => {
+            if (!node || typeof node !== 'object') return node;
+            if (Array.isArray(node)) return node.map((el) => replacePlaceholders(el));
+            const out: Record<string, unknown> = {};
+            for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+                if (k === 'audioUrl' && typeof v === 'string' && v.startsWith(FILE_PREFIX)) {
+                    const fieldName = v.slice(FILE_PREFIX.length).trim();
+                    out[k] = uploadedUrlByField.get(fieldName) ?? v;
+                } else {
+                    out[k] = replacePlaceholders(v);
+                }
+            }
+            return out;
+        };
+
+        for (const step of steps) {
+            step.data = replacePlaceholders(step.data) as Record<string, unknown>;
+        }
+
+        return uploadedKeys;
+    }
+
+    private resolveAudioFolderForLayout(layoutType: string): AudioFolder {
+        switch (layoutType) {
+            case StepLayoutType.QURAN_EXAMPLES:
+                return AudioFolder.QURAN;
+            case StepLayoutType.GRID_2:
+            case StepLayoutType.GRID_3:
+            case StepLayoutType.GRID_4:
+            case StepLayoutType.GRID_5:
+            case StepLayoutType.RULE_CARD:
+            case StepLayoutType.LETTER_FORMS_WORD_BUILDER:
+                return AudioFolder.LETTERS;
+            case StepLayoutType.PARTS_TO_WORD:
+            case StepLayoutType.TRANSFORM_TABLE:
+            case StepLayoutType.NOTEBOOK_PAIRS:
+                return AudioFolder.WORDS;
+            default:
+                return AudioFolder.GENERAL;
+        }
+    }
+
+    private async rollbackUploadedAudioKeys(keys: string[], lang: AppLanguage | 'ar' | 'en') {
+        if (!this.r2StorageService || keys.length === 0) return;
+        await Promise.allSettled(
+            keys.map((key) => this.r2StorageService!.deleteAudio({ key }, lang)),
+        );
     }
 
     /**

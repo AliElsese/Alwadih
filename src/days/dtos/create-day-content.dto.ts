@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type, plainToInstance } from 'class-transformer';
 import {
     ArrayNotEmpty,
     IsArray,
@@ -94,6 +94,17 @@ export class CreateDayContentDto {
     @ApiProperty({
         description: 'Ordered list of steps to add as the content of this day.',
         type: [DayContentStepItemDto],
+    })
+    @Transform(({ value }) => {
+        if (typeof value === 'string') {
+            try {
+                const parsed = JSON.parse(value);
+                return Array.isArray(parsed) ? plainToInstance(DayContentStepItemDto, parsed) : parsed;
+            } catch {
+                return value;
+            }
+        }
+        return value;
     })
     @IsArray({ message: 'steps must be an array.' })
     @ArrayNotEmpty({ message: 'steps must contain at least one step.' })

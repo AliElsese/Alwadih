@@ -18,6 +18,7 @@ describe('DayService & Day/Step integration', () => {
     let lessonModelMock: any;
     let stepModelForDayMock: any;
     let cleanupServiceMock: any;
+    let r2StorageMock: any;
     let dayService: DayService;
 
     beforeEach(() => {
@@ -72,11 +73,23 @@ describe('DayService & Day/Step integration', () => {
             deleteFromStep: vi.fn().mockResolvedValue(undefined),
         };
 
+        r2StorageMock = {
+            validateAudioFile: vi.fn().mockReturnValue({ ext: '.mp3', mimeType: 'audio/mpeg' }),
+            uploadAudio: vi.fn().mockImplementation((file: any, folder: string) =>
+                Promise.resolve({
+                    key: `audio/${folder}/${file.originalname}`,
+                    audioUrl: `https://media.alwadih.org/audio/${folder}/${file.originalname}`,
+                }),
+            ),
+            deleteAudio: vi.fn().mockResolvedValue({ key: 'deleted' }),
+        };
+
         dayService = new DayService(
             dayModelMock,
             lessonModelMock,
             stepModelForDayMock,
             cleanupServiceMock,
+            r2StorageMock,
         );
     });
 
@@ -1001,5 +1014,98 @@ describe('DayService & Day/Step integration', () => {
         expect(stepModelForDayMock.insertMany).toHaveBeenCalledTimes(1);
         expect(res.count).toBe(2);
         expect(res.deletedCount).toBe(1);
+    });
+
+    it('createDayContent resolves inline file:<fieldName> audio placeholders via R2, validates missing files, and rolls back on DB failure', async () => {
+        const files = [
+            { fieldname: 'audio_0', originalname: 'banner.mp3', mimetype: 'audio/mpeg', size: 500, buffer: Buffer.from('a') },
+            { fieldname: 'audio_1', originalname: 'alef.mp3', mimetype: 'audio/mpeg', size: 600, buffer: Buffer.from('b') },
+        ];
+
+        const res = await dayService.createDayContent(
+            dayId.toString(),
+            {
+                steps: [
+                    {
+                        phaseType: PhaseType.LEARNING,
+                        order: 1,
+                        data: {
+                            blocks: [
+                                {
+                                    layoutType: StepLayoutType.BANNER,
+                                    data: { type: 'SOUND', variant: 'SOUND_ONLY', audioUrl: 'file:audio_0' },
+                                },
+                                {
+                                    layoutType: StepLayoutType.GRID_5,
+                                    data: { items: [{ text: 'إِ', audioUrl: 'file:audio_1' }] },
+                                },
+                            ],
+                        },
+                    },
+                ],
+            },
+            AppLanguage.EN,
+            files,
+        );
+
+        expect(r2StorageMock.validateAudioFile).toHaveBeenCalledTimes(2);
+        expect(r2StorageMock.uploadAudio).toHaveBeenCalledTimes(2);
+        const blocks = (res.steps[0].data as any).blocks;
+        expect(blocks[0].data.audioUrl).toBe('https://media.alwadih.org/audio/general/banner.mp3');
+        expect(blocks[1].data.items[0].audioUrl).toBe('https://media.alwadih.org/audio/letters/alef.mp3');
+
+        // Missing file for placeholder fails before uploading anything
+        r2StorageMock.uploadAudio.mockClear();
+        await expect(
+            dayService.createDayContent(
+                dayId.toString(),
+                {
+                    steps: [
+                        {
+                            phaseType: PhaseType.LEARNING,
+                            order: 1,
+                            data: {
+                                blocks: [
+                                    {
+                                        layoutType: StepLayoutType.BANNER,
+                                        data: { type: 'SOUND', variant: 'SOUND_ONLY', audioUrl: 'file:missing_audio' },
+                                    },
+                                ],
+                            },
+                        },
+                    ],
+                },
+                AppLanguage.EN,
+                [],
+            ),
+        ).rejects.toThrow(/Missing uploaded audio file/);
+        expect(r2StorageMock.uploadAudio).not.toHaveBeenCalled();
+
+        // Rollback R2 uploads if MongoDB insertMany fails
+        stepModelForDayMock.insertMany.mockRejectedValueOnce(new Error('DB write error'));
+        await expect(
+            dayService.createDayContent(
+                dayId.toString(),
+                {
+                    steps: [
+                        {
+                            phaseType: PhaseType.LEARNING,
+                            order: 1,
+                            data: {
+                                blocks: [
+                                    {
+                                        layoutType: StepLayoutType.BANNER,
+                                        data: { type: 'SOUND', variant: 'SOUND_ONLY', audioUrl: 'file:audio_0' },
+                                    },
+                                ],
+                            },
+                        },
+                    ],
+                },
+                AppLanguage.EN,
+                files,
+            ),
+        ).rejects.toThrow('DB write error');
+        expect(r2StorageMock.deleteAudio).toHaveBeenCalledWith({ key: 'audio/general/banner.mp3' }, AppLanguage.EN);
     });
 });

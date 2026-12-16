@@ -6,10 +6,12 @@ import { Step, StepSchema } from '../steps/schemas/step.schema.js';
 import { DayService } from './services/day.service.js';
 import { DayController } from './controllers/day.controller.js';
 import { CurriculumCleanupModule } from '../common/curriculum/curriculum-cleanup.module.js';
+import { StorageModule } from '../storage/storage.module.js';
 
 @Module({
     imports: [
         CurriculumCleanupModule,
+        StorageModule,
         MongooseModule.forFeature([
             { name: Day.name, schema: DaySchema },
             { name: Lesson.name, schema: LessonSchema },

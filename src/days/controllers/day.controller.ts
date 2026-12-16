@@ -1,5 +1,7 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
+import { AnyFilesInterceptor } from '@nestjs/platform-express';
+import { ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { MAX_AUDIO_SIZE_BYTES, type UploadedAudioFile } from '../../storage/services/r2-storage.service.js';
 import { DayService } from '../services/day.service.js';
 import { CreateDayDto } from '../dtos/create-day.dto.js';
 import { UpdateDayDto } from '../dtos/update-day.dto.js';
@@ -186,9 +188,16 @@ export class DayController {
     }
 
     @Post(':dayId/content')
+    @UseInterceptors(
+        AnyFilesInterceptor({
+            limits: { fileSize: MAX_AUDIO_SIZE_BYTES, files: 50 },
+        }),
+    )
+    @ApiConsumes('application/json', 'multipart/form-data')
     @ApiOperation({
-        summary: 'Create day content (bulk add steps)',
-        description: 'Adds the ordered list of steps for a Day after validating each step\'s `phaseType` against `dayPhases`, top-level `layoutType`, inner `blocks` layout `data` (any valid inner block layout is accepted across all patterns), and unique required `order`. Select any pattern (`PATTERN_1`–`PATTERN_7`) from the request body Examples dropdown.',
+        summary: 'Create day content (bulk add steps + optional inline audio uploads)',
+        description:
+            'Adds the ordered list of steps for a Day. Supports both `application/json` (with existing `audioUrl` links) and `multipart/form-data` (send `steps` as a JSON string where new audio slots use `"audioUrl": "file:<fieldName>"` and attach the matching audio files under `<fieldName>`). Attached files (`mp3`, `wav`, `m4a`, `ogg`, `aac`, `webm`, max 4 MB each) are uploaded to Cloudflare R2 and only the resulting public URLs are stored in MongoDB.',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiBody({
@@ -241,16 +250,23 @@ export class DayController {
     async createDayContent(
         @Param('dayId') dayId: string,
         @Body() createDayContentDto: CreateDayContentDto,
+        @UploadedFiles() files: UploadedAudioFile[] | undefined,
         @Language() lang: AppLanguage,
     ) {
-        return this.dayService.createDayContent(dayId, createDayContentDto, lang);
+        return this.dayService.createDayContent(dayId, createDayContentDto, lang, files ?? []);
     }
 
     @Patch(':dayId/content')
+    @UseInterceptors(
+        AnyFilesInterceptor({
+            limits: { fileSize: MAX_AUDIO_SIZE_BYTES, files: 50 },
+        }),
+    )
+    @ApiConsumes('application/json', 'multipart/form-data')
     @ApiOperation({
-        summary: 'Update day content (whole-day bulk sync)',
+        summary: 'Update day content (whole-day bulk sync + optional inline audio uploads)',
         description:
-            'Atomically synchronizes all steps of an existing Day: steps with an existing `id` are updated in-place (preserving server IDs and safely handling `order` swaps), steps without `id` are created, and previously saved steps omitted from `steps` are deleted (with `UserProgress` cleanup). Does not modify `isPublished`.',
+            'Atomically synchronizes all steps of an existing Day. Supports both `application/json` and `multipart/form-data` (send `steps` as a JSON string with `"audioUrl": "file:<fieldName>"` placeholders and attach matching audio files to auto-upload to Cloudflare R2). Updates matching `id`s in-place, inserts new steps, deletes omitted steps, and never modifies `isPublished`.',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiResponse({
@@ -293,9 +309,10 @@ export class DayController {
     async updateDayContent(
         @Param('dayId') dayId: string,
         @Body() updateDayContentDto: UpdateDayContentDto,
+        @UploadedFiles() files: UploadedAudioFile[] | undefined,
         @Language() lang: AppLanguage,
     ) {
-        return this.dayService.updateDayContent(dayId, updateDayContentDto, lang);
+        return this.dayService.updateDayContent(dayId, updateDayContentDto, lang, files ?? []);
     }
 
     @Get('patterns')

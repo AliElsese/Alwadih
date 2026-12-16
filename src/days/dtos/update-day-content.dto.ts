@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type, plainToInstance } from 'class-transformer';
 import {
     IsArray,
     IsEnum,
@@ -93,6 +93,17 @@ export class UpdateDayContentDto {
     @ApiProperty({
         description: 'Complete ordered list of steps for the day. Existing steps matching `id` are updated in-place, steps without `id` are inserted, and previously saved steps omitted from this list are deleted.',
         type: [UpdateDayContentStepItemDto],
+    })
+    @Transform(({ value }) => {
+        if (typeof value === 'string') {
+            try {
+                const parsed = JSON.parse(value);
+                return Array.isArray(parsed) ? plainToInstance(UpdateDayContentStepItemDto, parsed) : parsed;
+            } catch {
+                return value;
+            }
+        }
+        return value;
     })
     @IsArray({ message: 'steps must be an array.' })
     @ValidateNested({ each: true })

@@ -31,6 +31,7 @@ const ALLOWED_AUDIO_MIME_TYPES: Record<string, string> = {
 const ALLOWED_EXTENSIONS = new Set(['.mp3', '.wav', '.m4a', '.ogg', '.aac', '.webm']);
 
 export interface UploadedAudioFile {
+    fieldname?: string;
     originalname: string;
     mimetype: string;
     size: number;
@@ -85,11 +86,14 @@ export class R2StorageService {
         return { client: this.s3Client, bucketName, publicUrl };
     }
 
-    async uploadAudio(
+    /**
+     * Validates an uploaded audio file's presence, size (<= 4 MB), and MIME type / extension.
+     * Throws BadRequestException on invalid input.
+     */
+    validateAudioFile(
         file: UploadedAudioFile | undefined,
-        folder: AudioFolder = AudioFolder.GENERAL,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
-    ) {
+    ): { ext: string; mimeType: string } {
         const msg = getMessages(lang);
 
         if (!file || !file.buffer || file.size === 0) {
@@ -108,6 +112,18 @@ export class R2StorageService {
             throw new BadRequestException(msg.invalidAudioFileType);
         }
 
+        return { ext, mimeType: normalizedMime || 'audio/mpeg' };
+    }
+
+    async uploadAudio(
+        file: UploadedAudioFile | undefined,
+        folder: AudioFolder = AudioFolder.GENERAL,
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+    ) {
+        const msg = getMessages(lang);
+        const { ext, mimeType } = this.validateAudioFile(file, lang);
+        const safeFile = file!;
+
         const safeFolder = Object.values(AudioFolder).includes(folder) ? folder : AudioFolder.GENERAL;
         const key = `audio/${safeFolder}/${Date.now()}-${randomUUID()}${ext}`;
 
@@ -117,21 +133,21 @@ export class R2StorageService {
             new PutObjectCommand({
                 Bucket: bucketName,
                 Key: key,
-                Body: file.buffer,
-                ContentType: normalizedMime || 'audio/mpeg',
+                Body: safeFile.buffer,
+                ContentType: mimeType,
                 CacheControl: 'public, max-age=31536000, immutable',
             }),
         );
 
         const audioUrl = `${publicUrl}/${key}`;
-        this.logger.log(`Uploaded audio to R2: ${key} (${file.size} bytes)`);
+        this.logger.log(`Uploaded audio to R2: ${key} (${safeFile.size} bytes)`);
 
         return {
             message: msg.audioUploadedSuccess,
             key,
             audioUrl,
-            size: file.size,
-            mimeType: normalizedMime || 'audio/mpeg',
+            size: safeFile.size,
+            mimeType,
             folder: safeFolder,
         };
     }
