@@ -19,7 +19,11 @@ import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { ensureUniqueOrder } from '../../common/utils/order.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
-import { R2StorageService, type UploadedAudioFile } from '../../storage/services/r2-storage.service.js';
+import {
+    R2StorageService,
+    type UploadedAudioFile,
+    type UploadedAudioMetadata,
+} from '../../storage/services/r2-storage.service.js';
 import { AudioFolder } from '../../storage/enums/storage-folder.enum.js';
 import {
     DAY_PATTERN_BLOCK_LAYOUTS,
@@ -937,7 +941,7 @@ export class DayService {
 
         // 3. Upload all unique referenced files to Cloudflare R2 in parallel
         const entries = Array.from(fieldFolderMap.entries());
-        const uploadedUrlByField = new Map<string, string>();
+        const uploadedByField = new Map<string, UploadedAudioMetadata>();
         const uploadedKeys: string[] = [];
 
         try {
@@ -945,11 +949,16 @@ export class DayService {
                 entries.map(async ([fieldName, folder]) => {
                     const file = fileByField.get(fieldName)!;
                     const res = await this.r2StorageService!.uploadAudio(file, folder, lang);
-                    return { fieldName, key: res.key, audioUrl: res.audioUrl };
+                    const audioMeta: UploadedAudioMetadata = res.audio ?? {
+                        url: res.audioUrl,
+                        name: file.originalname,
+                        duration: null,
+                    };
+                    return { fieldName, key: res.key, audio: audioMeta };
                 }),
             );
             for (const r of results) {
-                uploadedUrlByField.set(r.fieldName, r.audioUrl);
+                uploadedByField.set(r.fieldName, r.audio);
                 uploadedKeys.push(r.key);
             }
         } catch (err) {
@@ -957,7 +966,7 @@ export class DayService {
             throw err;
         }
 
-        // 4. Replace every `file:<fieldName>` placeholder with its uploaded R2 audioUrl
+        // 4. Replace every `file:<fieldName>` placeholder with its uploaded R2 audioUrl + audio metadata object
         const replacePlaceholders = (node: unknown): unknown => {
             if (!node || typeof node !== 'object') return node;
             if (Array.isArray(node)) return node.map((el) => replacePlaceholders(el));
@@ -965,7 +974,13 @@ export class DayService {
             for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
                 if (k === 'audioUrl' && typeof v === 'string' && v.startsWith(FILE_PREFIX)) {
                     const fieldName = v.slice(FILE_PREFIX.length).trim();
-                    out[k] = uploadedUrlByField.get(fieldName) ?? v;
+                    const uploaded = uploadedByField.get(fieldName);
+                    if (uploaded) {
+                        out.audioUrl = uploaded.url;
+                        out.audio = uploaded;
+                    } else {
+                        out[k] = v;
+                    }
                 } else {
                     out[k] = replacePlaceholders(v);
                 }

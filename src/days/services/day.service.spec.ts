@@ -79,6 +79,11 @@ describe('DayService & Day/Step integration', () => {
                 Promise.resolve({
                     key: `audio/${folder}/${file.originalname}`,
                     audioUrl: `https://media.alwadih.org/audio/${folder}/${file.originalname}`,
+                    audio: {
+                        url: `https://media.alwadih.org/audio/${folder}/${file.originalname}`,
+                        name: file.originalname,
+                        duration: 1.75,
+                    },
                 }),
             ),
             deleteAudio: vi.fn().mockResolvedValue({ key: 'deleted' }),
@@ -1052,7 +1057,17 @@ describe('DayService & Day/Step integration', () => {
         expect(r2StorageMock.uploadAudio).toHaveBeenCalledTimes(2);
         const blocks = (res.steps[0].data as any).blocks;
         expect(blocks[0].data.audioUrl).toBe('https://media.alwadih.org/audio/general/banner.mp3');
+        expect(blocks[0].data.audio).toEqual({
+            url: 'https://media.alwadih.org/audio/general/banner.mp3',
+            name: 'banner.mp3',
+            duration: 1.75,
+        });
         expect(blocks[1].data.items[0].audioUrl).toBe('https://media.alwadih.org/audio/letters/alef.mp3');
+        expect(blocks[1].data.items[0].audio).toEqual({
+            url: 'https://media.alwadih.org/audio/letters/alef.mp3',
+            name: 'alef.mp3',
+            duration: 1.75,
+        });
 
         // Missing file for placeholder fails before uploading anything
         r2StorageMock.uploadAudio.mockClear();

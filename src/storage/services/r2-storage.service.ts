@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { parseBuffer } from 'music-metadata';
 import { randomUUID } from 'crypto';
 import path from 'node:path';
 import { AudioFolder } from '../enums/storage-folder.enum.js';
@@ -36,6 +37,12 @@ export interface UploadedAudioFile {
     mimetype: string;
     size: number;
     buffer: Buffer;
+}
+
+export interface UploadedAudioMetadata {
+    url: string;
+    name: string;
+    duration: number | null;
 }
 
 @Injectable()
@@ -115,6 +122,18 @@ export class R2StorageService {
         return { ext, mimeType: normalizedMime || 'audio/mpeg' };
     }
 
+    private async extractAudioDuration(file: UploadedAudioFile, mimeType: string): Promise<number | null> {
+        try {
+            const metadata = await parseBuffer(file.buffer, { mimeType });
+            if (typeof metadata.format.duration === 'number' && Number.isFinite(metadata.format.duration)) {
+                return Math.round(metadata.format.duration * 100) / 100;
+            }
+            return null;
+        } catch {
+            return null;
+        }
+    }
+
     async uploadAudio(
         file: UploadedAudioFile | undefined,
         folder: AudioFolder = AudioFolder.GENERAL,
@@ -128,6 +147,7 @@ export class R2StorageService {
         const key = `audio/${safeFolder}/${Date.now()}-${randomUUID()}${ext}`;
 
         const { client, bucketName, publicUrl } = this.getClient(msg);
+        const duration = await this.extractAudioDuration(safeFile, mimeType);
 
         await client.send(
             new PutObjectCommand({
@@ -140,11 +160,17 @@ export class R2StorageService {
         );
 
         const audioUrl = `${publicUrl}/${key}`;
-        this.logger.log(`Uploaded audio to R2: ${key} (${safeFile.size} bytes)`);
+        const audio: UploadedAudioMetadata = {
+            url: audioUrl,
+            name: safeFile.originalname,
+            duration,
+        };
+        this.logger.log(`Uploaded audio to R2: ${key} (${safeFile.size} bytes, duration=${duration ?? 'unknown'}s)`);
 
         return {
             message: msg.audioUploadedSuccess,
             key,
+            audio,
             audioUrl,
             size: safeFile.size,
             mimeType,

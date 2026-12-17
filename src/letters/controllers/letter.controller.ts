@@ -5,9 +5,13 @@ import {
     Param,
     Patch,
     Query,
+    UploadedFile,
     UseGuards,
+    UseInterceptors,
 } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBody, ApiConsumes, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { MAX_AUDIO_SIZE_BYTES, type UploadedAudioFile } from '../../storage/services/r2-storage.service.js';
 import { LetterService } from '../services/letter.service.js';
 import { GetLettersQueryDto } from '../dtos/get-letters-query.dto.js';
 import { UpdateLetterAudioDto } from '../dtos/update-letter-audio.dto.js';
@@ -103,17 +107,41 @@ export class LetterController {
     @Roles(UserRole.ADMIN)
     @UseGuards(RolesGuard)
     @Patch(':id/audio')
+    @UseInterceptors(
+        FileInterceptor('file', {
+            limits: { fileSize: MAX_AUDIO_SIZE_BYTES },
+        }),
+    )
+    @ApiConsumes('multipart/form-data', 'application/json')
     @ApiOperation({
-        summary: 'Attach or update letter audio URL (Admin)',
-        description: 'Admin-only endpoint to set or update the pronunciation audio clip URL for a specific Arabic letter.',
+        summary: 'Upload or update letter audio clip (Admin)',
+        description:
+            'Admin-only endpoint to upload a pronunciation audio file (`file` via `multipart/form-data`, uploaded directly to Cloudflare R2 under `audio/letters/`) or set an `audioUrl` via `application/json`. Stores and returns both `audioUrl` and `audio: { url, name, duration }`.',
     })
-    @ApiParam({ name: 'id', description: 'Letter MongoDB ObjectId or Arabic character', example: '674123abc456def789012360' })
+    @ApiParam({ name: 'id', description: 'Letter MongoDB ObjectId', example: '674123abc456def789012360' })
+    @ApiBody({
+        schema: {
+            type: 'object',
+            properties: {
+                file: {
+                    type: 'string',
+                    format: 'binary',
+                    description: 'Audio file to upload to Cloudflare R2 (`mp3`, `wav`, `m4a`, `ogg`, `aac`, `webm`, max 4 MB).',
+                },
+                audioUrl: {
+                    type: 'string',
+                    description: 'Optional existing remote audio URL (alternative to uploading `file`).',
+                    example: 'https://media.alwadih.org/audio/letters/alif.mp3',
+                },
+            },
+        },
+    })
     @ApiResponse({
         status: 200,
         description: 'Letter audio updated successfully.',
         schema: {
             example: {
-                message: 'Letter audio URL updated successfully.',
+                message: 'Letter audio clip updated successfully.',
                 letter: {
                     id: '674123abc456def789012360',
                     letter: 'أ',
@@ -121,7 +149,12 @@ export class LetterController {
                     nameEn: 'Alif',
                     order: 1,
                     type: 'TARQEEQ_WA_TAFKHEEM',
-                    audioUrl: 'https://cdn.alwadih.com/audio/letters/alif.mp3',
+                    audioUrl: 'https://media.alwadih.org/audio/letters/1797348052542-uuid.mp3',
+                    audio: {
+                        url: 'https://media.alwadih.org/audio/letters/1797348052542-uuid.mp3',
+                        name: 'alif.mp3',
+                        duration: 1.85,
+                    },
                 },
             },
         },
@@ -131,8 +164,9 @@ export class LetterController {
     async updateLetterAudio(
         @Param('id') id: string,
         @Body() dto: UpdateLetterAudioDto,
+        @UploadedFile() file: UploadedAudioFile | undefined,
         @Language() lang: AppLanguage,
     ) {
-        return this.letterService.updateLetterAudio(id, dto, lang);
+        return this.letterService.updateLetterAudio(id, dto, lang, file);
     }
 }

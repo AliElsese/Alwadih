@@ -21,6 +21,22 @@ export class Letter {
     @Prop({ type: String, required: false, default: null, trim: true })
     audioUrl?: string | null;
 
+    @Prop({
+        type: {
+            url: { type: String, required: true },
+            name: { type: String, required: true },
+            duration: { type: Number, default: null },
+        },
+        _id: false,
+        required: false,
+        default: null,
+    })
+    audio?: {
+        url: string;
+        name: string;
+        duration: number | null;
+    } | null;
+
     @Prop({ required: true, default: 0 })
     order: number;
 }

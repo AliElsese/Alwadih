@@ -6,12 +6,19 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
+import path from 'node:path';
 import { Letter, LetterDocument } from '../schemas/letter.schema.js';
 import { LetterType, LETTER_TYPE_LABELS } from '../enums/letter.enum.js';
 import { GetLettersQueryDto } from '../dtos/get-letters-query.dto.js';
 import { UpdateLetterAudioDto } from '../dtos/update-letter-audio.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
+import {
+    R2StorageService,
+    type UploadedAudioFile,
+    type UploadedAudioMetadata,
+} from '../../storage/services/r2-storage.service.js';
+import { AudioFolder } from '../../storage/enums/storage-folder.enum.js';
 
 export const INITIAL_ARABIC_LETTERS: Array<{
     letter: string;
@@ -54,6 +61,7 @@ export const INITIAL_ARABIC_LETTERS: Array<{
 export class LetterService implements OnModuleInit {
     constructor(
         @InjectModel(Letter.name) private letterModel: Model<LetterDocument>,
+        private readonly r2StorageService?: R2StorageService,
     ) { }
 
     /**
@@ -123,32 +131,76 @@ export class LetterService implements OnModuleInit {
     }
 
     /**
-     * Admin-only API: Updates or sets the audio clip URL for an Arabic letter.
+     * Admin-only API: Updates or sets the pronunciation audio clip for an Arabic letter.
+     * Supports uploading an audio file directly to Cloudflare R2 (`file`) or passing a remote `audioUrl`.
+     * Stores and returns both `audioUrl` (backward compatible) and `audio: { url, name, duration }`.
      */
     async updateLetterAudio(
         id: string,
         dto: UpdateLetterAudioDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+        file?: UploadedAudioFile,
     ) {
         const msg = getMessages(lang);
         if (!isValidObjectId(id)) {
             throw new BadRequestException(msg.invalidLetterId);
         }
 
-        const updatedLetter = await this.letterModel.findByIdAndUpdate(
-            id,
-            { $set: { audioUrl: dto.audioUrl.trim() } },
-            { new: true },
-        ).exec();
+        let nextAudioUrl: string;
+        let nextAudio: UploadedAudioMetadata;
+        let uploadedKey: string | undefined;
 
-        if (!updatedLetter) {
-            throw new NotFoundException(msg.letterNotFound);
+        if (file) {
+            const existing = await this.letterModel.findById(id).select('_id').lean().exec();
+            if (!existing) {
+                throw new NotFoundException(msg.letterNotFound);
+            }
+            if (!this.r2StorageService) {
+                throw new BadRequestException(msg.storageNotConfigured);
+            }
+            const uploaded = await this.r2StorageService.uploadAudio(file, AudioFolder.LETTERS, lang);
+            nextAudio = uploaded.audio ?? {
+                url: uploaded.audioUrl,
+                name: file.originalname,
+                duration: null,
+            };
+            nextAudioUrl = nextAudio.url;
+            uploadedKey = uploaded.key;
+        } else if (dto?.audioUrl?.trim()) {
+            nextAudioUrl = dto.audioUrl.trim();
+            nextAudio = {
+                url: nextAudioUrl,
+                name: path.basename(nextAudioUrl),
+                duration: null,
+            };
+        } else {
+            throw new BadRequestException(msg.audioFileRequired);
         }
 
-        return {
-            message: msg.letterAudioUpdatedSuccess,
-            letter: this.formatLetter(updatedLetter, lang),
-        };
+        try {
+            const updatedLetter = await this.letterModel.findByIdAndUpdate(
+                id,
+                { $set: { audioUrl: nextAudioUrl, audio: nextAudio } },
+                { new: true },
+            ).exec();
+
+            if (!updatedLetter) {
+                if (uploadedKey && this.r2StorageService) {
+                    await this.r2StorageService.deleteAudio({ key: uploadedKey }, lang).catch(() => undefined);
+                }
+                throw new NotFoundException(msg.letterNotFound);
+            }
+
+            return {
+                message: msg.letterAudioUpdatedSuccess,
+                letter: this.formatLetter(updatedLetter, lang),
+            };
+        } catch (err) {
+            if (uploadedKey && this.r2StorageService) {
+                await this.r2StorageService.deleteAudio({ key: uploadedKey }, lang).catch(() => undefined);
+            }
+            throw err;
+        }
     }
 
     /**
@@ -169,6 +221,7 @@ export class LetterService implements OnModuleInit {
             typeLabelEn: typeMeta?.en ?? null,
             typeLabel: typeMeta ? (lang === 'ar' ? typeMeta.ar : typeMeta.en) : null,
             audioUrl: letter.audioUrl ?? null,
+            audio: letter.audio ?? null,
             order: letter.order,
         };
     }

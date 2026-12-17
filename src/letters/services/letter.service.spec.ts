@@ -140,4 +140,59 @@ describe('LetterService', () => {
             ),
         ).rejects.toThrow();
     });
+
+    it('should upload letter audio file to R2 and return audio object { url, name, duration } alongside audioUrl', async () => {
+        const r2Mock: any = {
+            uploadAudio: vi.fn().mockResolvedValue({
+                key: 'audio/letters/1797-thaa.mp3',
+                audioUrl: 'https://media.alwadih.org/audio/letters/1797-thaa.mp3',
+                audio: {
+                    url: 'https://media.alwadih.org/audio/letters/1797-thaa.mp3',
+                    name: 'thaa.mp3',
+                    duration: 1.42,
+                },
+            }),
+            deleteAudio: vi.fn().mockResolvedValue({ key: 'audio/letters/1797-thaa.mp3' }),
+        };
+        const serviceWithR2 = new LetterService(mockLetterModel, r2Mock);
+
+        mockLetterModel.findById.mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({ _id: mockId }),
+                }),
+            }),
+        });
+        mockLetterModel.findByIdAndUpdate.mockReturnValue({
+            exec: vi.fn().mockResolvedValue({
+                ...sampleLetterDoc,
+                audioUrl: 'https://media.alwadih.org/audio/letters/1797-thaa.mp3',
+                audio: {
+                    url: 'https://media.alwadih.org/audio/letters/1797-thaa.mp3',
+                    name: 'thaa.mp3',
+                    duration: 1.42,
+                },
+            }),
+        });
+
+        const res = await serviceWithR2.updateLetterAudio(
+            mockId.toString(),
+            {},
+            AppLanguage.EN,
+            {
+                originalname: 'thaa.mp3',
+                mimetype: 'audio/mpeg',
+                size: 1200,
+                buffer: Buffer.from('mp3'),
+            },
+        );
+
+        expect(r2Mock.uploadAudio).toHaveBeenCalledTimes(1);
+        expect(res.letter.audioUrl).toBe('https://media.alwadih.org/audio/letters/1797-thaa.mp3');
+        expect(res.letter.audio).toEqual({
+            url: 'https://media.alwadih.org/audio/letters/1797-thaa.mp3',
+            name: 'thaa.mp3',
+            duration: 1.42,
+        });
+    });
 });

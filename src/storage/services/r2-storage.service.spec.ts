@@ -42,6 +42,11 @@ describe('R2StorageService', () => {
         expect(sendMock).toHaveBeenCalledTimes(1);
         expect(res.key).toMatch(/^audio\/letters\/\d+-[0-9a-f-]+\.mp3$/);
         expect(res.audioUrl).toBe(`https://media.alwadih.org/${res.key}`);
+        expect(res.audio).toEqual({
+            url: `https://media.alwadih.org/${res.key}`,
+            name: 'alef.mp3',
+            duration: null,
+        });
         expect(res.size).toBe(1024);
         expect(res.folder).toBe(AudioFolder.LETTERS);
     });

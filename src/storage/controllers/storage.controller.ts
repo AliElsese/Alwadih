@@ -78,6 +78,11 @@ export class StorageController {
             example: {
                 message: 'Audio file uploaded successfully.',
                 key: 'audio/letters/1734270000000-a1b2c3d4.mp3',
+                audio: {
+                    url: 'https://media.alwadih.org/audio/letters/1734270000000-a1b2c3d4.mp3',
+                    name: 'alef.mp3',
+                    duration: 2.45,
+                },
                 audioUrl: 'https://media.alwadih.org/audio/letters/1734270000000-a1b2c3d4.mp3',
                 size: 48120,
                 mimeType: 'audio/mpeg',
