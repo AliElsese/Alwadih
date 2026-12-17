@@ -24,9 +24,17 @@ export class UpdateUnitDto {
     @IsBoolean({ message: 'isPublished must be a boolean value.' })
     isPublished?: boolean;
 
-    @ApiPropertyOptional({ description: 'Updated display order of the unit (starts at 1).', example: 2, minimum: 1 })
+    @ApiPropertyOptional({ description: 'Updated display order of the unit (starts at 1). Shifts sibling items automatically.', example: 2, minimum: 1 })
     @IsOptional()
     @IsInt({ message: 'Order must be an integer.' })
     @Min(1, { message: 'Order must be at least 1.' })
     order?: number;
+
+    @ApiPropertyOptional({
+        description: 'Set to `true` to confirm an out-of-sequence `order` after receiving an `ORDER_GAP_WARNING`.',
+        example: false,
+    })
+    @IsOptional()
+    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
+    confirmOrder?: boolean;
 }

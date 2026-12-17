@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDefined, IsEnum, IsInt, IsMongoId, IsNotEmpty, IsObject, IsOptional, IsString, Min } from 'class-validator';
+import { IsBoolean, IsDefined, IsEnum, IsInt, IsMongoId, IsNotEmpty, IsObject, IsOptional, IsString, Min } from 'class-validator';
 import { PhaseType } from '../../days/enums/phase-type.enum.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 
@@ -55,9 +55,17 @@ export class UpdateStepDto {
     @IsEnum(PhaseType, { message: 'Phase type must be LEARNING, EXAMPLES, or TRAINING.' })
     phaseType?: PhaseType;
 
-    @ApiPropertyOptional({ description: 'Updated display order of the step (starts at 1).', example: 2, minimum: 1 })
+    @ApiPropertyOptional({ description: 'Updated display order of the step (starts at 1). Shifts sibling steps automatically.', example: 2, minimum: 1 })
     @IsOptional()
     @IsInt({ message: 'Order must be an integer.' })
     @Min(1, { message: 'Order must be at least 1.' })
     order?: number;
+
+    @ApiPropertyOptional({
+        description: 'Set to `true` to confirm an out-of-sequence `order` after receiving an `ORDER_GAP_WARNING`.',
+        example: false,
+    })
+    @IsOptional()
+    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
+    confirmOrder?: boolean;
 }

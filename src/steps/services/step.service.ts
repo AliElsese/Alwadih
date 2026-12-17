@@ -16,7 +16,11 @@ import { UpdateStepDto } from '../dtos/update-step.dto.js';
 import { GetStepsQueryDto } from '../dtos/get-steps-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
-import { ensureUniqueOrder } from '../../common/utils/order.util.js';
+import {
+    resolveOrderForCreate,
+    shiftOrdersAfterDelete,
+    shiftOrdersForUpdate,
+} from '../../common/utils/order.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
 const DAY_POPULATE_FIELDS = 'nameAr nameEn pattern dayPhases lessonId';
@@ -39,17 +43,22 @@ export class StepService {
         const msg = getMessages(lang);
         const tabNameAr = createStepDto.tabNameAr?.trim();
         const tabNameEn = createStepDto.tabNameEn?.trim();
-        const { layoutType, data, dayId, phaseType, order } = createStepDto;
+        const { layoutType, data, dayId, phaseType } = createStepDto;
 
         const day = await this.ensureDayExists(dayId, msg);
         this.ensurePhaseAllowedForDay(day.dayPhases, phaseType, msg);
         this.ensureLayoutAllowedForDay(day.pattern, layoutType, msg);
-        await ensureUniqueOrder(this.StepModel, order, msg.stepOrderAlreadyExists, { dayId });
 
         const layoutValidation = validateStepLayoutData(layoutType, data);
         if (!layoutValidation.valid) {
             throw new BadRequestException(layoutValidation.message ?? msg.invalidStepData);
         }
+
+        const order = await resolveOrderForCreate(this.StepModel, createStepDto.order, {
+            parentFilter: { dayId },
+            confirmOrder: createStepDto.confirmOrder,
+            lang,
+        });
 
         const createdStep = await this.StepModel.create({
             ...(tabNameAr !== undefined && { tabNameAr }),
@@ -186,20 +195,6 @@ export class StepService {
             this.ensureLayoutAllowedForDay(targetDay.pattern, finalLayoutType, msg);
         }
 
-        const targetOrder = updateData.order ?? existingStep.order;
-        if (
-            (updateData.order !== undefined || updateData.dayId !== undefined) &&
-            targetOrder !== undefined
-        ) {
-            await ensureUniqueOrder(
-                this.StepModel,
-                targetOrder,
-                msg.stepOrderAlreadyExists,
-                { dayId: targetDayId },
-                id,
-            );
-        }
-
         if (updateData.layoutType !== undefined || updateData.data !== undefined) {
             const finalLayoutType = updateData.layoutType ?? existingStep.layoutType;
             const finalData = updateData.data ?? (existingStep.data as Record<string, unknown>);
@@ -207,6 +202,33 @@ export class StepService {
             if (!layoutValidation.valid) {
                 throw new BadRequestException(layoutValidation.message ?? msg.invalidStepData);
             }
+        }
+
+        const oldDayId = existingStep.dayId.toString();
+        const movingParent = targetDayId !== oldDayId;
+
+        if (movingParent) {
+            updateData.order = await resolveOrderForCreate(
+                this.StepModel,
+                updateStepDto.order,
+                {
+                    parentFilter: { dayId: targetDayId },
+                    confirmOrder: updateStepDto.confirmOrder,
+                    lang,
+                },
+            );
+        } else if (updateData.order !== undefined && updateData.order !== existingStep.order) {
+            await shiftOrdersForUpdate(
+                this.StepModel,
+                existingStep._id,
+                existingStep.order,
+                updateData.order,
+                {
+                    parentFilter: { dayId: targetDayId },
+                    confirmOrder: updateStepDto.confirmOrder,
+                    lang,
+                },
+            );
         }
 
         const updatedStep = Object.keys(updateData).length > 0
@@ -218,6 +240,10 @@ export class StepService {
                 .populate('dayId', DAY_POPULATE_FIELDS)
                 .exec()
             : await existingStep.populate('dayId', DAY_POPULATE_FIELDS);
+
+        if (movingParent) {
+            await shiftOrdersAfterDelete(this.StepModel, existingStep.order, { dayId: oldDayId });
+        }
 
         return {
             message: msg.stepUpdatedSuccess,
@@ -243,7 +269,9 @@ export class StepService {
             throw new NotFoundException(msg.stepNotFound);
         }
 
+        const dayId = (step.dayId as unknown as { _id?: unknown })?._id ?? step.dayId;
         await this.curriculumCleanupService.deleteFromStep(step._id);
+        await shiftOrdersAfterDelete(this.StepModel, step.order, { dayId });
 
         return {
             message: msg.stepDeletedSuccess,

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { DayService } from './day.service.js';
 import { DayPattern } from '../enums/day-pattern.enum.js';
@@ -38,6 +38,13 @@ describe('DayService & Day/Step integration', () => {
                 select: vi.fn().mockReturnValue({
                     lean: vi.fn().mockReturnValue({
                         exec: vi.fn().mockResolvedValue(null),
+                    }),
+                }),
+                sort: vi.fn().mockReturnValue({
+                    select: vi.fn().mockReturnValue({
+                        lean: vi.fn().mockReturnValue({
+                            exec: vi.fn().mockResolvedValue(null),
+                        }),
                     }),
                 }),
             }),
@@ -270,6 +277,13 @@ describe('DayService & Day/Step integration', () => {
                 populate: vi.fn().mockResolvedValue(undefined),
             }),
             findOne: vi.fn().mockReturnValue({
+                sort: vi.fn().mockReturnValue({
+                    select: vi.fn().mockReturnValue({
+                        lean: vi.fn().mockReturnValue({
+                            exec: vi.fn().mockResolvedValue(null),
+                        }),
+                    }),
+                }),
                 select: vi.fn().mockReturnValue({
                     lean: vi.fn().mockReturnValue({
                         exec: vi.fn().mockResolvedValue(null),
@@ -364,7 +378,7 @@ describe('DayService & Day/Step integration', () => {
         expect(validRes.step.phaseType).toBe(PhaseType.LEARNING);
     });
 
-    it('createDayContent bulk-inserts valid steps and rejects duplicate order with ConflictException', async () => {
+    it('createDayContent bulk-inserts valid steps, shifts colliding orders, and warns on out-of-sequence gaps', async () => {
         const res = await dayService.createDayContent(
             dayId.toString(),
             {
@@ -413,7 +427,29 @@ describe('DayService & Day/Step integration', () => {
             duration: null,
         });
 
-        // Duplicate order inside the same payload must throw ConflictException
+        // Colliding order inside the same payload shifts previous step down (+1)
+        const shiftedRes = await dayService.createDayContent(
+            dayId.toString(),
+            {
+                steps: [
+                    {
+                        phaseType: PhaseType.LEARNING,
+                        order: 1,
+                        data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO' } }] },
+                    },
+                    {
+                        phaseType: PhaseType.TRAINING,
+                        order: 1,
+                        data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO' } }] },
+                    },
+                ],
+            },
+            AppLanguage.EN,
+        );
+        expect(shiftedRes.steps[0].order).toBe(2);
+        expect(shiftedRes.steps[1].order).toBe(1);
+
+        // Out-of-sequence order without confirmOrder throws ORDER_GAP_WARNING
         await expect(
             dayService.createDayContent(
                 dayId.toString(),
@@ -421,19 +457,31 @@ describe('DayService & Day/Step integration', () => {
                     steps: [
                         {
                             phaseType: PhaseType.LEARNING,
-                            order: 1,
-                            data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO' } }] },
-                        },
-                        {
-                            phaseType: PhaseType.TRAINING,
-                            order: 1,
+                            order: 5,
                             data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO' } }] },
                         },
                     ],
                 },
                 AppLanguage.EN,
             ),
-        ).rejects.toThrow(ConflictException);
+        ).rejects.toThrow(BadRequestException);
+
+        // Out-of-sequence order with confirmOrder: true succeeds
+        const confirmedGapRes = await dayService.createDayContent(
+            dayId.toString(),
+            {
+                confirmOrder: true,
+                steps: [
+                    {
+                        phaseType: PhaseType.LEARNING,
+                        order: 5,
+                        data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO' } }] },
+                    },
+                ],
+            },
+            AppLanguage.EN,
+        );
+        expect(confirmedGapRes.steps[0].order).toBe(5);
 
         // Any valid inner block layout (e.g. RULE-CARD on PATTERN_1) is accepted when its data is valid
         const customLayoutRes = await dayService.createDayContent(

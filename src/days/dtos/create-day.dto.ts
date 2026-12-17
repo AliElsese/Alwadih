@@ -106,8 +106,21 @@ export class CreateDayDto {
     @IsNotEmpty({ message: 'Lesson ID is required.' })
     lessonId: string;
 
-    @ApiProperty({ description: 'Display order of the day inside its lesson (starts at 1).', example: 1, minimum: 1 })
+    @ApiPropertyOptional({
+        description: 'Display order of the day inside its lesson (starts at 1). Omit to auto-increment; if already taken, shifts existing items down.',
+        example: 1,
+        minimum: 1,
+    })
+    @IsOptional()
     @IsInt({ message: 'Order must be an integer.' })
     @Min(1, { message: 'Order must be at least 1.' })
-    order: number;
+    order?: number;
+
+    @ApiPropertyOptional({
+        description: 'Set to `true` to confirm an out-of-sequence `order` after receiving an `ORDER_GAP_WARNING`.',
+        example: false,
+    })
+    @IsOptional()
+    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
+    confirmOrder?: boolean;
 }

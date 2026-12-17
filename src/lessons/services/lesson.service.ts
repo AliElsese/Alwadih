@@ -17,7 +17,11 @@ import { UpdateLessonDto } from '../dtos/update-lesson.dto.js';
 import { GetLessonsQueryDto } from '../dtos/get-lessons-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
-import { ensureUniqueOrder } from '../../common/utils/order.util.js';
+import {
+    resolveOrderForCreate,
+    shiftOrdersAfterDelete,
+    shiftOrdersForUpdate,
+} from '../../common/utils/order.util.js';
 import { syncUnitLabels } from '../../common/utils/unit-label.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
@@ -43,13 +47,17 @@ export class LessonService {
         const msg = getMessages(lang);
         const nameAr = createLessonDto.nameAr.trim();
         const nameEn = createLessonDto.nameEn.trim();
-        const { partId, unitId, fromPage, toPage, order } = createLessonDto;
+        const { partId, unitId, fromPage, toPage } = createLessonDto;
 
         this.validatePageRange(fromPage, toPage, msg);
         await this.ensurePartExists(partId, msg);
         await this.ensureUnitExists(unitId, msg, partId);
         await this.ensureUniqueNamesInUnit(msg, unitId, nameAr, nameEn);
-        await ensureUniqueOrder(this.LessonModel, order, msg.lessonOrderAlreadyExists, { unitId });
+        const order = await resolveOrderForCreate(this.LessonModel, createLessonDto.order, {
+            parentFilter: { unitId },
+            confirmOrder: createLessonDto.confirmOrder,
+            lang,
+        });
 
         const isPublished = createLessonDto.isPublished !== undefined ? createLessonDto.isPublished : true;
 
@@ -217,17 +225,30 @@ export class LessonService {
             );
         }
 
-        const targetOrder = updateData.order ?? existingLesson.order;
-        if (
-            (updateData.order !== undefined || updateData.unitId !== undefined) &&
-            targetOrder !== undefined
-        ) {
-            await ensureUniqueOrder(
+        const oldUnitId = existingLesson.unitId.toString();
+        const movingParent = targetUnitId !== oldUnitId;
+
+        if (movingParent) {
+            updateData.order = await resolveOrderForCreate(
                 this.LessonModel,
-                targetOrder,
-                msg.lessonOrderAlreadyExists,
-                { unitId: targetUnitId },
-                id,
+                updateLessonDto.order,
+                {
+                    parentFilter: { unitId: targetUnitId },
+                    confirmOrder: updateLessonDto.confirmOrder,
+                    lang,
+                },
+            );
+        } else if (updateData.order !== undefined && updateData.order !== existingLesson.order) {
+            await shiftOrdersForUpdate(
+                this.LessonModel,
+                existingLesson._id,
+                existingLesson.order,
+                updateData.order,
+                {
+                    parentFilter: { unitId: targetUnitId },
+                    confirmOrder: updateLessonDto.confirmOrder,
+                    lang,
+                },
             );
         }
 
@@ -239,10 +260,11 @@ export class LessonService {
             ).exec()
             : existingLesson;
 
-        if (updateData.unitId && updateData.unitId !== existingLesson.unitId.toString()) {
+        if (movingParent) {
+            await shiftOrdersAfterDelete(this.LessonModel, existingLesson.order, { unitId: oldUnitId });
             await Promise.all([
                 syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, existingLesson.unitId),
-                syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, updateData.unitId),
+                syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, updateData.unitId!),
             ]);
         }
 
@@ -271,6 +293,7 @@ export class LessonService {
 
         const unitId = lesson.unitId;
         const deletedCounts = await this.curriculumCleanupService.deleteFromLesson(lesson._id);
+        await shiftOrdersAfterDelete(this.LessonModel, lesson.order, { unitId });
         await syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, unitId);
         await lesson.populate('unitId', UNIT_POPULATE_FIELDS);
 

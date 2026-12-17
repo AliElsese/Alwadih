@@ -18,7 +18,12 @@ import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
 import { UpdateDayContentDto } from '../dtos/update-day-content.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
-import { ensureUniqueOrder } from '../../common/utils/order.util.js';
+import {
+    buildOrderGapWarning,
+    resolveOrderForCreate,
+    shiftOrdersAfterDelete,
+    shiftOrdersForUpdate,
+} from '../../common/utils/order.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 import {
     R2StorageService,
@@ -83,14 +88,18 @@ export class DayService {
         const headerTextEn = createDayDto.headerTextEn.trim();
         const purposeAr = createDayDto.purposeAr.trim();
         const purposeEn = createDayDto.purposeEn.trim();
-        const { fromPage, toPage, pattern, dayPhases, lessonId, order } = createDayDto;
+        const { fromPage, toPage, pattern, dayPhases, lessonId } = createDayDto;
         const expectedTime = createDayDto.expectedTime ?? 15;
         const isPublished = createDayDto.isPublished ?? true;
 
         this.validatePageRange(fromPage, toPage, msg);
         await this.ensureLessonExists(lessonId, msg);
         await this.ensureUniqueNamesInLesson(msg, lessonId, nameAr, nameEn);
-        await ensureUniqueOrder(this.DayModel, order, msg.dayOrderAlreadyExists, { lessonId });
+        const order = await resolveOrderForCreate(this.DayModel, createDayDto.order, {
+            parentFilter: { lessonId },
+            confirmOrder: createDayDto.confirmOrder,
+            lang,
+        });
 
         const createdDay = await this.DayModel.create({
             nameAr,
@@ -173,10 +182,16 @@ export class DayService {
         const allowedLayouts = getAllowedLayoutsForPattern(day.pattern);
 
         const existingSteps = await this.StepModel.find({ dayId: day._id })
-            .select('order')
-            .lean()
+            .select('_id order')
+            .lean<Array<{ _id: Types.ObjectId; order: number }>>()
             .exec();
-        const usedOrders = new Set<number>(existingSteps.map((s) => s.order));
+
+        // Simulate dynamic order resolution across existing DB steps + incoming batch (fail-fast before uploads/writes)
+        const virtualExisting = existingSteps.map((s) => ({
+            _id: s._id,
+            originalOrder: s.order,
+            order: s.order,
+        }));
 
         const docsToInsert: Array<{
             dayId: unknown;
@@ -207,17 +222,41 @@ export class DayService {
                 throw new BadRequestException(`steps[${i}]: ${layoutValidation.message ?? msg.invalidStepData}`);
             }
 
-            if (usedOrders.has(item.order)) {
-                throw new ConflictException(`steps[${i}]: ${msg.stepOrderAlreadyExists}`);
+            const occupied = new Set<number>([
+                ...virtualExisting.map((s) => s.order),
+                ...docsToInsert.map((d) => d.order),
+            ]);
+            const expectedOrder = occupied.size > 0 ? Math.max(...occupied) + 1 : 1;
+
+            let resolvedOrder: number;
+            if (item.order === undefined) {
+                resolvedOrder = expectedOrder;
+            } else if (occupied.has(item.order)) {
+                for (const ex of virtualExisting) {
+                    if (ex.order >= item.order) {
+                        ex.order += 1;
+                    }
+                }
+                for (const doc of docsToInsert) {
+                    if (doc.order >= item.order) {
+                        doc.order += 1;
+                    }
+                }
+                resolvedOrder = item.order;
+            } else {
+                const confirmed = Boolean(item.confirmOrder ?? createDayContentDto.confirmOrder);
+                if (item.order !== expectedOrder && !confirmed) {
+                    throw buildOrderGapWarning(item.order, expectedOrder, lang, `steps[${i}]`);
+                }
+                resolvedOrder = item.order;
             }
-            usedOrders.add(item.order);
 
             docsToInsert.push({
                 dayId: day._id,
                 phaseType: item.phaseType,
                 layoutType,
                 data: item.data,
-                order: item.order,
+                order: resolvedOrder,
                 ...(item.tabNameAr?.trim() && { tabNameAr: item.tabNameAr.trim() }),
                 ...(item.tabNameEn?.trim() && { tabNameEn: item.tabNameEn.trim() }),
             });
@@ -228,8 +267,24 @@ export class DayService {
             doc.data = this.ensureAudioMetadata(doc.data) as Record<string, unknown>;
         }
 
+        // Shift any existing DB steps that moved up (descending by originalOrder to avoid unique index collisions)
+        const shiftedExisting = virtualExisting
+            .filter((s) => s.order !== s.originalOrder)
+            .sort((a, b) => b.originalOrder - a.originalOrder);
+
         let createdSteps: any[];
         try {
+            if (shiftedExisting.length > 0) {
+                await this.StepModel.bulkWrite(
+                    shiftedExisting.map((s) => ({
+                        updateOne: {
+                            filter: { _id: s._id },
+                            update: { $set: { order: s.order } },
+                        },
+                    })),
+                    { ordered: true },
+                );
+            }
             createdSteps = await this.StepModel.insertMany(docsToInsert);
         } catch (err) {
             await this.rollbackUploadedAudioKeys(uploadedKeys, lang);
@@ -725,17 +780,30 @@ export class DayService {
             );
         }
 
-        const targetOrder = updateData.order ?? existingDay.order;
-        if (
-            (updateData.order !== undefined || updateData.lessonId !== undefined) &&
-            targetOrder !== undefined
-        ) {
-            await ensureUniqueOrder(
+        const oldLessonId = existingDay.lessonId.toString();
+        const movingParent = targetLessonId !== oldLessonId;
+
+        if (movingParent) {
+            updateData.order = await resolveOrderForCreate(
                 this.DayModel,
-                targetOrder,
-                msg.dayOrderAlreadyExists,
-                { lessonId: targetLessonId },
-                id,
+                updateDayDto.order,
+                {
+                    parentFilter: { lessonId: targetLessonId },
+                    confirmOrder: updateDayDto.confirmOrder,
+                    lang,
+                },
+            );
+        } else if (updateData.order !== undefined && updateData.order !== existingDay.order) {
+            await shiftOrdersForUpdate(
+                this.DayModel,
+                existingDay._id,
+                existingDay.order,
+                updateData.order,
+                {
+                    parentFilter: { lessonId: targetLessonId },
+                    confirmOrder: updateDayDto.confirmOrder,
+                    lang,
+                },
             );
         }
 
@@ -747,10 +815,11 @@ export class DayService {
             ).exec()
             : existingDay;
 
-        if (updateData.lessonId && updateData.lessonId !== existingDay.lessonId.toString()) {
+        if (movingParent) {
+            await shiftOrdersAfterDelete(this.DayModel, existingDay.order, { lessonId: oldLessonId });
             await Promise.all([
-                this.syncLessonDaysCount(existingDay.lessonId.toString()),
-                this.syncLessonDaysCount(updateData.lessonId),
+                this.syncLessonDaysCount(oldLessonId),
+                this.syncLessonDaysCount(targetLessonId),
             ]);
         }
 
@@ -782,6 +851,7 @@ export class DayService {
 
         const lessonId = day.lessonId?._id?.toString() ?? day.lessonId.toString();
         const deletedCounts = await this.curriculumCleanupService.deleteFromDay(day._id);
+        await shiftOrdersAfterDelete(this.DayModel, day.order, { lessonId });
         await this.syncLessonDaysCount(lessonId);
 
         return {

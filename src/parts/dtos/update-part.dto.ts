@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
+import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
 
 export class UpdatePartDto {
     @ApiPropertyOptional({
@@ -21,7 +21,7 @@ export class UpdatePartDto {
     partNameEn?: string;
 
     @ApiPropertyOptional({
-        description: 'Updated display order of the part (starts at 1).',
+        description: 'Updated display order of the part (starts at 1). Shifts sibling items automatically.',
         example: 2,
         minimum: 1,
     })
@@ -29,5 +29,13 @@ export class UpdatePartDto {
     @IsInt({ message: 'Order must be an integer.' })
     @Min(1, { message: 'Order must be at least 1.' })
     order?: number;
+
+    @ApiPropertyOptional({
+        description: 'Set to `true` to confirm an out-of-sequence `order` after receiving an `ORDER_GAP_WARNING`.',
+        example: false,
+    })
+    @IsOptional()
+    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
+    confirmOrder?: boolean;
 }
 

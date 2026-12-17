@@ -24,6 +24,13 @@ describe('LessonService', () => {
             find: vi.fn(),
             findOne: vi.fn().mockReturnValue({
                 exec: vi.fn().mockResolvedValue(null),
+                sort: vi.fn().mockReturnValue({
+                    select: vi.fn().mockReturnValue({
+                        lean: vi.fn().mockReturnValue({
+                            exec: vi.fn().mockResolvedValue(null),
+                        }),
+                    }),
+                }),
                 select: vi.fn().mockReturnValue({
                     lean: vi.fn().mockReturnValue({
                         exec: vi.fn().mockResolvedValue(null),

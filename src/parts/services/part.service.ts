@@ -8,7 +8,11 @@ import { AddPartDto } from '../dtos/add-part.dto.js';
 import { UpdatePartDto } from '../dtos/update-part.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
-import { ensureUniqueOrder } from '../../common/utils/order.util.js';
+import {
+    resolveOrderForCreate,
+    shiftOrdersAfterDelete,
+    shiftOrdersForUpdate,
+} from '../../common/utils/order.util.js';
 import { syncUnitLabels } from '../../common/utils/unit-label.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
@@ -31,10 +35,12 @@ export class PartService {
         const msg = getMessages(lang);
         const partNameAr = addPartDto.partNameAr.trim();
         const partNameEn = addPartDto.partNameEn.trim();
-        const { order } = addPartDto;
 
         await this.ensureUniquePartNames(msg, partNameAr, partNameEn);
-        await ensureUniqueOrder(this.PartModel, order, msg.partOrderAlreadyExists);
+        const order = await resolveOrderForCreate(this.PartModel, addPartDto.order, {
+            confirmOrder: addPartDto.confirmOrder,
+            lang,
+        });
 
         const createdPart = await this.PartModel.create({
             partNameAr,
@@ -95,6 +101,11 @@ export class PartService {
         const msg = getMessages(lang);
         this.validatePartId(id, msg);
 
+        const existingPart = await this.PartModel.findById(id).exec();
+        if (!existingPart) {
+            throw new NotFoundException(msg.partNotFound);
+        }
+
         const updateData: Partial<{ partNameAr: string; partNameEn: string; order: number }> = {};
 
         if (updatePartDto.partNameAr !== undefined) {
@@ -114,8 +125,14 @@ export class PartService {
             id,
         );
 
-        if (updateData.order !== undefined) {
-            await ensureUniqueOrder(this.PartModel, updateData.order, msg.partOrderAlreadyExists, {}, id);
+        if (updateData.order !== undefined && updateData.order !== existingPart.order) {
+            await shiftOrdersForUpdate(
+                this.PartModel,
+                existingPart._id,
+                existingPart.order,
+                updateData.order,
+                { confirmOrder: updatePartDto.confirmOrder, lang },
+            );
         }
 
         const updatedPart = Object.keys(updateData).length > 0
@@ -124,7 +141,7 @@ export class PartService {
                 { $set: updateData },
                 { new: true },
             ).exec()
-            : await this.PartModel.findById(id).exec();
+            : existingPart;
 
         if (!updatedPart) {
             throw new NotFoundException(msg.partNotFound);
@@ -159,6 +176,7 @@ export class PartService {
         }
 
         const deletedCounts = await this.curriculumCleanupService.deleteFromPart(part._id);
+        await shiftOrdersAfterDelete(this.PartModel, part.order);
 
         return {
             message: msg.partDeletedSuccess,
