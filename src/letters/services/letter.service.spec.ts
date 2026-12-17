@@ -129,6 +129,11 @@ describe('LetterService', () => {
         );
 
         expect(res.letter.audioUrl).toBe('https://cdn.alwadih.com/audio/letters/thaa_new.mp3');
+        expect(res.letter.audio).toEqual({
+            url: 'https://cdn.alwadih.com/audio/letters/thaa_new.mp3',
+            name: 'thaa_new.mp3',
+            duration: null,
+        });
     });
 
     it('should throw BadRequestException when updating audio with invalid ObjectId', async () => {

@@ -1,3 +1,4 @@
+import path from 'node:path';
 import {
     BadRequestException,
     ConflictException,
@@ -223,6 +224,9 @@ export class DayService {
         }
 
         const uploadedKeys = await this.resolveAudioPlaceholdersForSteps(docsToInsert, files, lang);
+        for (const doc of docsToInsert) {
+            doc.data = this.ensureAudioMetadata(doc.data) as Record<string, unknown>;
+        }
 
         let createdSteps: any[];
         try {
@@ -356,6 +360,9 @@ export class DayService {
         }
 
         const uploadedKeys = await this.resolveAudioPlaceholdersForSteps([...toUpdate, ...toInsert], files, lang);
+        for (const doc of [...toUpdate, ...toInsert]) {
+            doc.data = this.ensureAudioMetadata(doc.data) as Record<string, unknown>;
+        }
 
         try {
             // 1. Delete steps omitted from the payload (cleaning up UserProgress references)
@@ -494,7 +501,7 @@ export class DayService {
                     blocks: rawBlocks.map((block, idx) => ({
                         order: idx + 1,
                         layoutType: block.layoutType,
-                        data: block.data,
+                        data: this.ensureAudioMetadata(block.data) as Record<string, unknown>,
                     })),
                 });
             }
@@ -1013,6 +1020,32 @@ export class DayService {
             default:
                 return AudioFolder.GENERAL;
         }
+    }
+
+    /**
+     * Recursively guarantees that any object carrying a non-empty `audioUrl` string also has a
+     * structured `audio: { url, name, duration }` metadata object (for JSON-only URLs and legacy DB rows).
+     */
+    private ensureAudioMetadata(node: unknown): unknown {
+        if (!node || typeof node !== 'object') return node;
+        if (Array.isArray(node)) return node.map((el) => this.ensureAudioMetadata(el));
+
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+            out[k] = this.ensureAudioMetadata(v);
+        }
+
+        if (typeof out.audioUrl === 'string' && out.audioUrl.trim() && !out.audio) {
+            const cleanUrl = out.audioUrl.trim();
+            const urlPath = cleanUrl.split('?')[0];
+            out.audio = {
+                url: cleanUrl,
+                name: path.basename(urlPath) || cleanUrl,
+                duration: null,
+            };
+        }
+
+        return out;
     }
 
     private async rollbackUploadedAudioKeys(keys: string[], lang: AppLanguage | 'ar' | 'en') {

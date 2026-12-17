@@ -407,6 +407,11 @@ describe('DayService & Day/Step integration', () => {
         expect(res.count).toBe(2);
         expect(res.steps[0].order).toBe(1);
         expect(res.steps[1].order).toBe(2);
+        expect(((res.steps[0].data as any).blocks[1].data.items[0]).audio).toEqual({
+            url: 'asset:a.mp3',
+            name: 'asset:a.mp3',
+            duration: null,
+        });
 
         // Duplicate order inside the same payload must throw ConflictException
         await expect(
