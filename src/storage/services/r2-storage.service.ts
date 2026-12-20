@@ -13,7 +13,7 @@ import { AudioFolder } from '../enums/storage-folder.enum.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 
-export const MAX_AUDIO_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB (within Vercel 4.5 MB serverless limit)
+export const MAX_AUDIO_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB max audio file size
 
 const ALLOWED_AUDIO_MIME_TYPES: Record<string, string> = {
     'audio/mpeg': '.mp3',

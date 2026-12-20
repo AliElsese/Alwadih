@@ -2,7 +2,7 @@
  * Quran Fonts V2 - Cloudflare Worker
  * 
  * Serves Quran font files and manifest directly from Cloudflare R2
- * behind Cloudflare CDN as static URLs (independent of Vercel backend).
+ * behind Cloudflare CDN as static URLs (independent of the Railway backend).
  */
 
 export default {

@@ -4,11 +4,11 @@ This setup hosts the Quran fonts as pure static files directly behind Cloudflare
 
 ---
 
-## 1. Why this is decoupled from Vercel Backend
+## 1. Why this is decoupled from the Railway Backend
 
-- **No API / No Serverless Overhead**: The main backend (`Alwadih`) runs NestJS on Vercel. Font files are large (~60MB across 604 files) and require long-term immutable caching.
+- **No API Overhead**: The main backend (`Alwadih`) runs NestJS on Railway. Font files are large (~60MB across 604 files) and require long-term immutable caching.
 - **Edge CDN URL**: Cloudflare serves `https://<your-host>/quran/fonts/v2/*` directly from edge memory and Cloudflare R2 object storage.
-- **Vercel Bypassed**: Requests for `/quran/fonts/v2/*` are intercepted by Cloudflare before reaching Vercel. Vercel backend handles normal API endpoints (`/api/*`, etc.) with zero impact on serverless execution or bandwidth limits.
+- **Backend Bypassed**: Requests for `/quran/fonts/v2/*` are intercepted by Cloudflare before reaching Railway. The Railway backend handles normal API endpoints (`/api/*`, etc.) with zero impact on server load or bandwidth limits.
 
 ---
 

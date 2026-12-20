@@ -98,7 +98,7 @@ export function setupSwagger(app: INestApplication, server: Express): void {
 
     const document = SwaggerModule.createDocument(app, swaggerConfig);
 
-    // Register /docs-json and /docs-yaml in memory without local swagger-ui-dist filesystem lookups (Vercel-safe)
+    // Register /docs-json and /docs-yaml in memory without local swagger-ui-dist filesystem lookups
     SwaggerModule.setup('docs', app, document, {
         ui: false,
         raw: true,
