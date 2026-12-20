@@ -12,6 +12,7 @@ async function bootstrap() {
   if (!isAppInitialized) {
     const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
     app.enableCors();
+    app.enableShutdownHooks();
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -32,11 +33,16 @@ export default async function handler(req: Request, res: Response) {
   server(req, res);
 }
 
-if (process.env.NODE_ENV !== 'production') {
-  void bootstrap().then(() => {
-    const port = process.env.PORT || 3000;
-    server.listen(port, () => {
-      console.log(`Server ready on port ${port}`);
+if (!process.env.VERCEL) {
+  void bootstrap()
+    .then(() => {
+      const port = Number(process.env.PORT) || 3000;
+      server.listen(port, '0.0.0.0', () => {
+        console.log(`Server ready on port ${port}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start server:', err);
+      process.exit(1);
     });
-  });
 }
