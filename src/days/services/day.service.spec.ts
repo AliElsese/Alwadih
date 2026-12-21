@@ -1282,4 +1282,158 @@ describe('DayService & Day/Step integration', () => {
             { $set: { isPublished: true } },
         );
     });
+
+    it('updateDayPhaseContent syncs only the target phase, shifts colliding other-phase orders, rejects cross-phase IDs, and warns on gaps', async () => {
+        const learningStep1Id = new Types.ObjectId();
+        const learningStep2Id = new Types.ObjectId();
+        const examplesStepId = new Types.ObjectId();
+
+        dayModelMock.findById = vi.fn().mockReturnValue({
+            lean: vi.fn().mockReturnValue({
+                exec: vi.fn().mockResolvedValue({
+                    _id: dayId,
+                    pattern: DayPattern.PATTERN_1,
+                    dayPhases: [PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING],
+                    isPublished: false,
+                }),
+            }),
+        });
+
+        const existingStepsInDb = [
+            { _id: learningStep1Id, phaseType: PhaseType.LEARNING, order: 1 },
+            { _id: learningStep2Id, phaseType: PhaseType.LEARNING, order: 2 },
+            { _id: examplesStepId, phaseType: PhaseType.EXAMPLES, order: 3 },
+        ];
+
+        // Reject cross-phase step id (EXAMPLES id passed when patching LEARNING)
+        stepModelForDayMock.find = vi.fn().mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue(existingStepsInDb),
+                }),
+            }),
+        });
+
+        await expect(
+            dayService.updateDayPhaseContent(
+                dayId.toString(),
+                PhaseType.LEARNING,
+                {
+                    steps: [
+                        {
+                            id: examplesStepId.toString(),
+                            order: 1,
+                            data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO' } }] },
+                        },
+                    ],
+                },
+                AppLanguage.EN,
+            ),
+        ).rejects.toThrow(BadRequestException);
+
+        // Reject out-of-sequence order without confirmOrder
+        await expect(
+            dayService.updateDayPhaseContent(
+                dayId.toString(),
+                PhaseType.LEARNING,
+                {
+                    steps: [
+                        {
+                            id: learningStep1Id.toString(),
+                            order: 10,
+                            data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO' } }] },
+                        },
+                    ],
+                },
+                AppLanguage.EN,
+            ),
+        ).rejects.toThrow(BadRequestException);
+
+        // Valid sync: keep learningStep1 at 1, insert new step at 3 (shifts EXAMPLES 3 -> 4), omit learningStep2 (deleted)
+        stepModelForDayMock.find = vi
+            .fn()
+            .mockReturnValueOnce({
+                // 1. allExistingSteps
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue(existingStepsInDb),
+                    }),
+                }),
+            })
+            .mockReturnValueOnce({
+                // 2. shiftOrdersAfterDelete for unused deleted order 2
+                sort: vi.fn().mockReturnValue({
+                    select: vi.fn().mockReturnValue({
+                        lean: vi.fn().mockReturnValue({
+                            exec: vi.fn().mockResolvedValue([]),
+                        }),
+                    }),
+                }),
+            })
+            .mockReturnValueOnce({
+                // 3. finalPhaseSteps (LEARNING)
+                sort: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([
+                            {
+                                _id: learningStep1Id,
+                                phaseType: PhaseType.LEARNING,
+                                layoutType: StepLayoutType.BLOCKS,
+                                order: 1,
+                                data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'محدث' } }] },
+                            },
+                            {
+                                _id: new Types.ObjectId(),
+                                phaseType: PhaseType.LEARNING,
+                                layoutType: StepLayoutType.BLOCKS,
+                                order: 3,
+                                data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'جديد' } }] },
+                            },
+                        ]),
+                    }),
+                }),
+            })
+            .mockReturnValueOnce({
+                // 4. allFinalSteps summary
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([
+                            { phaseType: PhaseType.LEARNING },
+                            { phaseType: PhaseType.LEARNING },
+                            { phaseType: PhaseType.EXAMPLES },
+                        ]),
+                    }),
+                }),
+            });
+
+        const res = await dayService.updateDayPhaseContent(
+            dayId.toString(),
+            PhaseType.LEARNING,
+            {
+                steps: [
+                    {
+                        id: learningStep1Id.toString(),
+                        order: 1,
+                        data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'محدث' } }] },
+                    },
+                    {
+                        order: 3,
+                        data: { blocks: [{ layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'جديد' } }] },
+                    },
+                ],
+            },
+            AppLanguage.EN,
+        );
+
+        expect(res.phaseType).toBe(PhaseType.LEARNING);
+        expect(res.isPublished).toBe(false);
+        expect(res.count).toBe(2);
+        expect(res.deletedCount).toBe(1);
+        expect(res.totalDaySteps).toBe(3);
+        expect(res.savedPhases).toEqual([PhaseType.LEARNING, PhaseType.EXAMPLES]);
+        expect(res.remainingPhases).toEqual([PhaseType.TRAINING]);
+        expect(cleanupServiceMock.deleteFromStep).toHaveBeenCalledWith(learningStep2Id);
+        expect(stepModelForDayMock.bulkWrite).toHaveBeenCalled();
+        expect(stepModelForDayMock.insertMany).toHaveBeenCalled();
+    });
 });

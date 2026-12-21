@@ -10,6 +10,7 @@ import { GetDayContentQueryDto } from '../dtos/get-day-content-query.dto.js';
 import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
 import { CreateDayPhaseContentDto } from '../dtos/create-day-phase-content.dto.js';
 import { UpdateDayContentDto } from '../dtos/update-day-content.dto.js';
+import { UpdateDayPhaseContentDto } from '../dtos/update-day-phase-content.dto.js';
 import { PhaseType } from '../enums/phase-type.enum.js';
 import { dayContentPatternExamples } from '../examples/day-content.examples.js';
 import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
@@ -321,6 +322,72 @@ export class DayController {
         @Language() lang: AppLanguage,
     ) {
         return this.dayService.createDayPhaseContent(dayId, phaseType, dto, lang, files ?? []);
+    }
+
+    @Patch(':dayId/content/phases/:phaseType')
+    @UseInterceptors(
+        AnyFilesInterceptor({
+            limits: { fileSize: MAX_AUDIO_SIZE_BYTES, files: 50 },
+        }),
+    )
+    @ApiConsumes('application/json', 'multipart/form-data')
+    @ApiOperation({
+        summary: 'Update steps for a single phase (phase-scoped sync + optional inline audio uploads)',
+        description:
+            'Synchronizes all steps of one phase (`LEARNING`, `EXAMPLES`, or `TRAINING`) inside a Day without affecting other phases or changing `isPublished`. Updates matching `id`s in-place, inserts steps without `id`, deletes omitted steps of this phase (and compacts remaining orders), handles dynamic order shifting across the day, and supports `multipart/form-data` inline audio uploads (`file:<fieldName>`).',
+    })
+    @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
+    @ApiParam({ name: 'phaseType', enum: PhaseType, description: 'Phase whose steps are being updated', example: PhaseType.LEARNING })
+    @ApiBody({ type: UpdateDayPhaseContentDto })
+    @ApiResponse({
+        status: 200,
+        description: 'Phase steps updated successfully.',
+        schema: {
+            example: {
+                message: 'Day content updated successfully.',
+                dayId: '674123abc456def789012348',
+                phaseType: 'LEARNING',
+                isPublished: false,
+                count: 2,
+                deletedCount: 0,
+                totalDaySteps: 4,
+                savedPhases: ['LEARNING', 'EXAMPLES'],
+                remainingPhases: ['TRAINING'],
+                steps: [
+                    {
+                        id: '674123abc456def789012350',
+                        phaseType: 'LEARNING',
+                        layoutType: 'BLOCKS',
+                        order: 1,
+                        data: {
+                            blocks: [
+                                {
+                                    layoutType: 'BANNER',
+                                    data: {
+                                        type: 'INFO',
+                                        variant: 'DESCRIPTION_ONLY',
+                                        descriptionAr: 'قاعدة الكسر - محدثة',
+                                        descriptionEn: 'Kasrah Rule - Updated',
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                ],
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['steps must be an array.'])
+    @ApiErrorResponse(400, 'Invalid day ID, phaseType, unknown step id, block data, or ORDER_GAP_WARNING.', 'Invalid step data for the specified layout type.', 'Bad Request')
+    @ApiErrorResponse(404, 'Day not found.', 'Day not found.', 'Not Found')
+    async updateDayPhaseContent(
+        @Param('dayId') dayId: string,
+        @Param('phaseType') phaseType: PhaseType,
+        @Body() dto: UpdateDayPhaseContentDto,
+        @UploadedFiles() files: UploadedAudioFile[] | undefined,
+        @Language() lang: AppLanguage,
+    ) {
+        return this.dayService.updateDayPhaseContent(dayId, phaseType, dto, lang, files ?? []);
     }
 
     @Patch(':dayId/content/publish')

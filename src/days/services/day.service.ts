@@ -17,6 +17,7 @@ import { GetDayContentQueryDto } from '../dtos/get-day-content-query.dto.js';
 import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
 import { CreateDayPhaseContentDto } from '../dtos/create-day-phase-content.dto.js';
 import { UpdateDayContentDto } from '../dtos/update-day-content.dto.js';
+import { UpdateDayPhaseContentDto } from '../dtos/update-day-phase-content.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import {
@@ -611,6 +612,294 @@ export class DayService {
                     layoutType: step.layoutType,
                     order: step.order,
                     data: step.data,
+                })),
+            };
+        } catch (err) {
+            await this.rollbackUploadedAudioKeys(uploadedKeys, lang);
+            throw err;
+        }
+    }
+
+    /**
+     * Phase-scoped bulk update/sync for a single phase of an existing day's content:
+     * - Operates only on steps belonging to `(dayId, phaseType)`; preserves all other phases.
+     * - Updates matching `id`s in-place, inserts steps without `id`, deletes omitted steps of this phase.
+     * - Supports dynamic ordering (auto-increment, collision shifting across the day, ORDER_GAP_WARNING + confirmOrder),
+     *   delete compaction, inline R2 audio uploads (`file:<fieldName>`), and `audio` metadata normalization.
+     * - Never modifies `day.isPublished`.
+     */
+    async updateDayPhaseContent(
+        dayId: string,
+        phaseType: PhaseType,
+        dto: UpdateDayPhaseContentDto,
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+        files: UploadedAudioFile[] = [],
+    ) {
+        const msg = getMessages(lang);
+        this.validateDayId(dayId, msg);
+
+        if (!Object.values(PhaseType).includes(phaseType)) {
+            throw new BadRequestException(
+                lang === AppLanguage.AR
+                    ? 'نوع المرحلة يجب أن يكون LEARNING أو EXAMPLES أو TRAINING.'
+                    : 'phaseType must be LEARNING, EXAMPLES, or TRAINING.',
+            );
+        }
+
+        const day = await this.DayModel.findById(dayId).lean().exec();
+        if (!day) {
+            throw new NotFoundException(msg.dayNotFound);
+        }
+
+        if (Array.isArray(day.dayPhases) && day.dayPhases.length > 0 && !day.dayPhases.includes(phaseType)) {
+            throw new BadRequestException(msg.phaseNotEnabledForDay);
+        }
+
+        const allowedLayouts = getAllowedLayoutsForPattern(day.pattern);
+
+        const allExistingSteps = await this.StepModel.find({ dayId: day._id })
+            .select('_id phaseType order')
+            .lean<Array<{ _id: Types.ObjectId; phaseType: PhaseType; order: number }>>()
+            .exec();
+
+        const phaseExistingSteps = allExistingSteps.filter((s) => s.phaseType === phaseType);
+        const otherExistingSteps = allExistingSteps.filter((s) => s.phaseType !== phaseType);
+
+        const phaseExistingIdSet = new Set(phaseExistingSteps.map((s) => s._id.toString()));
+        const virtualOthers = otherExistingSteps.map((s) => ({
+            _id: s._id,
+            originalOrder: s.order,
+            order: s.order,
+        }));
+
+        const seenIds = new Set<string>();
+        const plannedPhaseSteps: Array<{
+            id?: string;
+            layoutType: StepLayoutType;
+            data: Record<string, unknown>;
+            order: number;
+            tabNameAr?: string;
+            tabNameEn?: string;
+        }> = [];
+
+        for (let i = 0; i < dto.steps.length; i++) {
+            const item = dto.steps[i];
+            const layoutType = item.layoutType ?? StepLayoutType.BLOCKS;
+
+            if (!allowedLayouts.includes(layoutType)) {
+                throw new BadRequestException(
+                    `steps[${i}]: ${msg.layoutNotAllowedForDayPattern} (${day.pattern} allows: ${allowedLayouts.join(', ')})`,
+                );
+            }
+
+            const layoutValidation = validateStepLayoutData(layoutType, item.data);
+            if (!layoutValidation.valid) {
+                throw new BadRequestException(`steps[${i}]: ${layoutValidation.message ?? msg.invalidStepData}`);
+            }
+
+            if (item.id) {
+                if (!phaseExistingIdSet.has(item.id)) {
+                    throw new BadRequestException(`steps[${i}].id (${item.id}): ${msg.stepNotFound}`);
+                }
+                if (seenIds.has(item.id)) {
+                    throw new BadRequestException(`steps[${i}].id (${item.id}): Duplicate step id in payload.`);
+                }
+                seenIds.add(item.id);
+            }
+
+            const occupied = new Set<number>([
+                ...virtualOthers.map((s) => s.order),
+                ...plannedPhaseSteps.map((p) => p.order),
+            ]);
+            const expectedOrder = occupied.size > 0 ? Math.max(...occupied) + 1 : 1;
+
+            let resolvedOrder: number;
+            if (item.order === undefined) {
+                resolvedOrder = expectedOrder;
+            } else if (occupied.has(item.order)) {
+                for (const other of virtualOthers) {
+                    if (other.order >= item.order) {
+                        other.order += 1;
+                    }
+                }
+                for (const planned of plannedPhaseSteps) {
+                    if (planned.order >= item.order) {
+                        planned.order += 1;
+                    }
+                }
+                resolvedOrder = item.order;
+            } else {
+                const confirmed = Boolean(item.confirmOrder ?? dto.confirmOrder);
+                if (item.order > expectedOrder && !confirmed) {
+                    throw buildOrderGapWarning(item.order, expectedOrder, lang, `steps[${i}]`);
+                }
+                resolvedOrder = item.order;
+            }
+
+            plannedPhaseSteps.push({
+                id: item.id,
+                layoutType,
+                data: item.data,
+                order: resolvedOrder,
+                tabNameAr: item.tabNameAr?.trim() || undefined,
+                tabNameEn: item.tabNameEn?.trim() || undefined,
+            });
+        }
+
+        const toUpdate = plannedPhaseSteps
+            .filter((p): p is typeof p & { id: string } => Boolean(p.id))
+            .map((p) => ({
+                id: p.id,
+                phaseType,
+                layoutType: p.layoutType,
+                data: p.data,
+                order: p.order,
+                tabNameAr: p.tabNameAr,
+                tabNameEn: p.tabNameEn,
+            }));
+
+        const toInsert = plannedPhaseSteps
+            .filter((p) => !p.id)
+            .map((p) => ({
+                dayId: day._id,
+                phaseType,
+                layoutType: p.layoutType,
+                data: p.data,
+                order: p.order,
+                ...(p.tabNameAr ? { tabNameAr: p.tabNameAr } : {}),
+                ...(p.tabNameEn ? { tabNameEn: p.tabNameEn } : {}),
+            }));
+
+        const uploadedKeys = await this.resolveAudioPlaceholdersForSteps([...toUpdate, ...toInsert], files, lang);
+        for (const doc of [...toUpdate, ...toInsert]) {
+            doc.data = this.ensureAudioMetadata(doc.data) as Record<string, unknown>;
+        }
+
+        const omittedPhaseSteps = phaseExistingSteps.filter((s) => !seenIds.has(s._id.toString()));
+        const shiftedOthers = virtualOthers.filter((s) => s.order !== s.originalOrder);
+
+        try {
+            // 1. Delete omitted steps from THIS phase (with UserProgress cleanup)
+            for (const omitted of omittedPhaseSteps) {
+                await this.curriculumCleanupService.deleteFromStep(omitted._id);
+            }
+
+            // 2. Temporarily offset all modified docs (updated phase steps + shifted other-phase steps) to prevent unique index collisions
+            const ORDER_TEMP_OFFSET = 1_000_000;
+            const tempOffsetOps = [
+                ...toUpdate.map((s, idx) => ({
+                    updateOne: {
+                        filter: { _id: new Types.ObjectId(s.id), dayId: day._id },
+                        update: { $set: { order: ORDER_TEMP_OFFSET + idx + 1 } },
+                    },
+                })),
+                ...shiftedOthers.map((s, idx) => ({
+                    updateOne: {
+                        filter: { _id: s._id, dayId: day._id },
+                        update: { $set: { order: ORDER_TEMP_OFFSET + toUpdate.length + idx + 1 } },
+                    },
+                })),
+            ];
+
+            if (tempOffsetOps.length > 0) {
+                await this.StepModel.bulkWrite(tempOffsetOps, { ordered: true });
+            }
+
+            // 3. Apply final orders to shifted other-phase steps and updated phase steps
+            const finalUpdateOps = [
+                ...shiftedOthers.map((s) => ({
+                    updateOne: {
+                        filter: { _id: s._id, dayId: day._id },
+                        update: { $set: { order: s.order } },
+                    },
+                })),
+                ...toUpdate.map((s) => {
+                    const $set: Record<string, unknown> = {
+                        phaseType: s.phaseType,
+                        layoutType: s.layoutType,
+                        data: s.data,
+                        order: s.order,
+                    };
+                    const $unset: Record<string, 1> = {};
+                    if (s.tabNameAr) {
+                        $set.tabNameAr = s.tabNameAr;
+                    } else {
+                        $unset.tabNameAr = 1;
+                    }
+                    if (s.tabNameEn) {
+                        $set.tabNameEn = s.tabNameEn;
+                    } else {
+                        $unset.tabNameEn = 1;
+                    }
+                    return {
+                        updateOne: {
+                            filter: { _id: new Types.ObjectId(s.id), dayId: day._id },
+                            update: Object.keys($unset).length > 0 ? { $set, $unset } : { $set },
+                        },
+                    };
+                }),
+            ];
+
+            if (finalUpdateOps.length > 0) {
+                await this.StepModel.bulkWrite(finalUpdateOps, { ordered: true });
+            }
+
+            // 4. Insert newly added steps for this phase
+            if (toInsert.length > 0) {
+                await this.StepModel.insertMany(toInsert);
+            }
+
+            // 5. Compact any unused deleted orders from this phase so remaining day steps stay contiguous
+            if (omittedPhaseSteps.length > 0) {
+                const usedOrdersAfterWrite = new Set<number>([
+                    ...virtualOthers.map((s) => s.order),
+                    ...plannedPhaseSteps.map((p) => p.order),
+                ]);
+                const unusedDeletedOrders = omittedPhaseSteps
+                    .map((s) => s.order)
+                    .filter((ord) => !usedOrdersAfterWrite.has(ord))
+                    .sort((a, b) => b - a);
+
+                for (const deletedOrder of unusedDeletedOrders) {
+                    await shiftOrdersAfterDelete(this.StepModel, deletedOrder, { dayId: day._id });
+                }
+            }
+
+            // 6. Return authoritative ordered steps of THIS phase + day summary
+            const [finalPhaseSteps, allFinalSteps] = await Promise.all([
+                this.StepModel.find({ dayId: day._id, phaseType })
+                    .sort({ order: 1, createdAt: 1 })
+                    .lean()
+                    .exec(),
+                this.StepModel.find({ dayId: day._id })
+                    .select('phaseType')
+                    .lean()
+                    .exec(),
+            ]);
+
+            const savedPhasesSet = new Set(allFinalSteps.map((s) => s.phaseType as PhaseType));
+            const configuredPhases = (day.dayPhases ?? []) as PhaseType[];
+            const savedPhases = configuredPhases.filter((p) => savedPhasesSet.has(p));
+            const remainingPhases = configuredPhases.filter((p) => !savedPhasesSet.has(p));
+
+            return {
+                message: msg.dayContentUpdatedSuccess,
+                dayId: day._id.toString(),
+                phaseType,
+                isPublished: day.isPublished !== false,
+                count: finalPhaseSteps.length,
+                deletedCount: omittedPhaseSteps.length,
+                totalDaySteps: allFinalSteps.length,
+                savedPhases,
+                remainingPhases,
+                steps: finalPhaseSteps.map((step) => ({
+                    id: String(step._id),
+                    phaseType: step.phaseType,
+                    ...(step.tabNameAr ? { tabNameAr: step.tabNameAr } : {}),
+                    ...(step.tabNameEn ? { tabNameEn: step.tabNameEn } : {}),
+                    layoutType: step.layoutType,
+                    order: step.order,
+                    data: this.ensureAudioMetadata(step.data) as Record<string, unknown>,
                 })),
             };
         } catch (err) {
