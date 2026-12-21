@@ -15,6 +15,7 @@ import { UpdateDayDto } from '../dtos/update-day.dto.js';
 import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
 import { GetDayContentQueryDto } from '../dtos/get-day-content-query.dto.js';
 import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
+import { CreateDayPhaseContentDto } from '../dtos/create-day-phase-content.dto.js';
 import { UpdateDayContentDto } from '../dtos/update-day-content.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
@@ -308,6 +309,122 @@ export class DayService {
     }
 
     /**
+     * Staged day content creation: appends steps for a single phase of a day,
+     * marks the day as draft (`isPublished: false`), and returns accumulation progress.
+     */
+    async createDayPhaseContent(
+        dayId: string,
+        phaseType: PhaseType,
+        dto: CreateDayPhaseContentDto,
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+        files: UploadedAudioFile[] = [],
+    ) {
+        if (!Object.values(PhaseType).includes(phaseType)) {
+            throw new BadRequestException(
+                lang === AppLanguage.AR
+                    ? 'نوع المرحلة يجب أن يكون LEARNING أو EXAMPLES أو TRAINING.'
+                    : 'phaseType must be LEARNING, EXAMPLES, or TRAINING.',
+            );
+        }
+
+        const mappedDto: CreateDayContentDto = {
+            confirmOrder: dto.confirmOrder,
+            steps: dto.steps.map((s) => ({
+                phaseType,
+                layoutType: s.layoutType,
+                tabNameAr: s.tabNameAr,
+                tabNameEn: s.tabNameEn,
+                order: s.order,
+                confirmOrder: s.confirmOrder,
+                data: s.data,
+            })),
+        };
+
+        const result = await this.createDayContent(dayId, mappedDto, lang, files);
+
+        // Keep day unpublished (draft) while building content phase-by-phase
+        const day = await this.DayModel.findByIdAndUpdate(
+            dayId,
+            { $set: { isPublished: false } },
+            { new: true },
+        )
+            .select('dayPhases isPublished')
+            .lean()
+            .exec();
+
+        const allDaySteps = await this.StepModel.find({ dayId: day?._id ?? dayId })
+            .select('phaseType')
+            .lean()
+            .exec();
+
+        const savedPhasesSet = new Set(allDaySteps.map((s) => s.phaseType as PhaseType));
+        const configuredPhases = (day?.dayPhases ?? []) as PhaseType[];
+        const savedPhases = configuredPhases.filter((p) => savedPhasesSet.has(p));
+        const remainingPhases = configuredPhases.filter((p) => !savedPhasesSet.has(p));
+
+        return {
+            message: result.message,
+            dayId: result.dayId,
+            phaseType,
+            isPublished: false,
+            count: result.count,
+            totalDaySteps: allDaySteps.length,
+            savedPhases,
+            remainingPhases,
+            steps: result.steps,
+        };
+    }
+
+    /**
+     * Publishes a day's content (`isPublished: true`) after ensuring at least one step exists.
+     */
+    async publishDayContent(
+        dayId: string,
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+    ) {
+        const msg = getMessages(lang);
+        this.validateDayId(dayId, msg);
+
+        const day = await this.DayModel.findById(dayId)
+            .select('dayPhases isPublished')
+            .lean()
+            .exec();
+        if (!day) {
+            throw new NotFoundException(msg.dayNotFound);
+        }
+
+        const totalSteps = await this.StepModel.countDocuments({ dayId: day._id }).exec();
+        if (totalSteps === 0) {
+            throw new BadRequestException(
+                lang === AppLanguage.AR
+                    ? 'لا يمكن نشر محتوى اليوم قبل إضافة خطوة واحدة على الأقل.'
+                    : 'Cannot publish day content before adding at least one step.',
+            );
+        }
+
+        await this.DayModel.updateOne({ _id: day._id }, { $set: { isPublished: true } }).exec();
+
+        const allDaySteps = await this.StepModel.find({ dayId: day._id })
+            .select('phaseType')
+            .lean()
+            .exec();
+        const savedPhasesSet = new Set(allDaySteps.map((s) => s.phaseType as PhaseType));
+        const configuredPhases = (day.dayPhases ?? []) as PhaseType[];
+        const savedPhases = configuredPhases.filter((p) => savedPhasesSet.has(p));
+
+        return {
+            message:
+                lang === AppLanguage.AR
+                    ? 'تم نشر محتوى اليوم بنجاح.'
+                    : 'Day content published successfully.',
+            dayId: day._id.toString(),
+            isPublished: true,
+            totalSteps,
+            savedPhases,
+        };
+    }
+
+    /**
      * Whole-day bulk update/sync for an existing day's content:
      * - Validates all incoming steps up front before modifying the database.
      * - Resolves any `file:<fieldName>` audio placeholders by uploading attached files to R2.
@@ -518,7 +635,7 @@ export class DayService {
             throw new BadRequestException(msg.invalidDayId);
         }
 
-        const day = await this.DayModel.findById(dayId).select('pattern dayPhases').lean().exec();
+        const day = await this.DayModel.findById(dayId).select('pattern dayPhases isPublished').lean().exec();
         if (!day) {
             throw new NotFoundException(msg.dayNotFound);
         }
@@ -572,6 +689,7 @@ export class DayService {
                 message: msg.dayContentTemplateRetrievedSuccess,
                 dayId: day._id.toString(),
                 pattern: day.pattern,
+                isPublished: day.isPublished !== false,
                 hasContent: true,
                 dayHasContent: true,
                 totalSteps: savedSteps.length,
@@ -612,6 +730,7 @@ export class DayService {
             message: msg.dayContentTemplateRetrievedSuccess,
             dayId: day._id.toString(),
             pattern: day.pattern,
+            isPublished: day.isPublished !== false,
             hasContent: false,
             dayHasContent,
             totalSteps,

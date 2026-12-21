@@ -1176,4 +1176,110 @@ describe('DayService & Day/Step integration', () => {
         ).rejects.toThrow('DB write error');
         expect(r2StorageMock.deleteAudio).toHaveBeenCalledWith({ key: 'audio/general/banner.mp3' }, AppLanguage.EN);
     });
+
+    it('createDayPhaseContent appends steps for a single phase as draft (isPublished=false) and publishDayContent flips isPublished=true', async () => {
+        dayModelMock.findByIdAndUpdate = vi.fn().mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        dayPhases: [PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING],
+                        isPublished: false,
+                    }),
+                }),
+            }),
+        });
+        dayModelMock.updateOne = vi.fn().mockReturnValue({ exec: vi.fn().mockResolvedValue({}) });
+
+        // First call to StepModel.find (inside createDayContent) -> [], second call (allDaySteps summary) -> [{ phaseType: LEARNING }]
+        stepModelForDayMock.find = vi
+            .fn()
+            .mockReturnValueOnce({
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([]),
+                    }),
+                }),
+            })
+            .mockReturnValueOnce({
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([{ phaseType: PhaseType.LEARNING }]),
+                    }),
+                }),
+            })
+            .mockReturnValueOnce({
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([
+                            { phaseType: PhaseType.LEARNING },
+                            { phaseType: PhaseType.EXAMPLES },
+                        ]),
+                    }),
+                }),
+            });
+
+        const phaseRes = await dayService.createDayPhaseContent(
+            dayId.toString(),
+            PhaseType.LEARNING,
+            {
+                steps: [
+                    {
+                        data: {
+                            blocks: [
+                                {
+                                    layoutType: StepLayoutType.BANNER,
+                                    data: { variant: 'DESCRIPTION_ONLY', descriptionAr: 'شرح القاعدة' },
+                                },
+                            ],
+                        },
+                    },
+                ],
+            },
+            AppLanguage.EN,
+        );
+
+        expect(phaseRes.isPublished).toBe(false);
+        expect(phaseRes.phaseType).toBe(PhaseType.LEARNING);
+        expect(phaseRes.savedPhases).toEqual([PhaseType.LEARNING]);
+        expect(phaseRes.remainingPhases).toEqual([PhaseType.EXAMPLES, PhaseType.TRAINING]);
+        expect(phaseRes.steps[0].order).toBe(1);
+        expect(dayModelMock.findByIdAndUpdate).toHaveBeenCalledWith(
+            dayId.toString(),
+            { $set: { isPublished: false } },
+            { new: true },
+        );
+
+        // Publishing when 0 steps exist must fail
+        dayModelMock.findById = vi.fn().mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({
+                        _id: dayId,
+                        dayPhases: [PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING],
+                        isPublished: false,
+                    }),
+                }),
+            }),
+        });
+        stepModelForDayMock.countDocuments = vi.fn().mockReturnValueOnce({
+            exec: vi.fn().mockResolvedValue(0),
+        });
+        await expect(dayService.publishDayContent(dayId.toString(), AppLanguage.EN)).rejects.toThrow(
+            BadRequestException,
+        );
+
+        // Publishing when steps exist succeeds and sets isPublished: true
+        stepModelForDayMock.countDocuments = vi.fn().mockReturnValueOnce({
+            exec: vi.fn().mockResolvedValue(2),
+        });
+        const pubRes = await dayService.publishDayContent(dayId.toString(), AppLanguage.EN);
+        expect(pubRes.isPublished).toBe(true);
+        expect(pubRes.totalSteps).toBe(2);
+        expect(pubRes.savedPhases).toEqual([PhaseType.LEARNING, PhaseType.EXAMPLES]);
+        expect(dayModelMock.updateOne).toHaveBeenCalledWith(
+            { _id: dayId },
+            { $set: { isPublished: true } },
+        );
+    });
 });

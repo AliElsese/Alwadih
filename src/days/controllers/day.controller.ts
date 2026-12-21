@@ -8,7 +8,9 @@ import { UpdateDayDto } from '../dtos/update-day.dto.js';
 import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
 import { GetDayContentQueryDto } from '../dtos/get-day-content-query.dto.js';
 import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
+import { CreateDayPhaseContentDto } from '../dtos/create-day-phase-content.dto.js';
 import { UpdateDayContentDto } from '../dtos/update-day-content.dto.js';
+import { PhaseType } from '../enums/phase-type.enum.js';
 import { dayContentPatternExamples } from '../examples/day-content.examples.js';
 import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
@@ -102,6 +104,7 @@ export class DayController {
                 message: 'Day content structure retrieved successfully.',
                 dayId: '674123abc456def789012348',
                 pattern: 'PATTERN_1',
+                isPublished: false,
                 hasContent: false,
                 dayHasContent: false,
                 totalSteps: 5,
@@ -254,6 +257,99 @@ export class DayController {
         @Language() lang: AppLanguage,
     ) {
         return this.dayService.createDayContent(dayId, createDayContentDto, lang, files ?? []);
+    }
+
+    @Post(':dayId/content/phases/:phaseType')
+    @UseInterceptors(
+        AnyFilesInterceptor({
+            limits: { fileSize: MAX_AUDIO_SIZE_BYTES, files: 50 },
+        }),
+    )
+    @ApiConsumes('application/json', 'multipart/form-data')
+    @ApiOperation({
+        summary: 'Add steps for a single phase (staged day content creation)',
+        description:
+            'Appends steps for one phase (`LEARNING`, `EXAMPLES`, or `TRAINING`) inside a Day, accumulates them with previously saved phases, and marks the Day as draft (`isPublished: false`) until published via `PATCH /days/{dayId}/content/publish`. Supports both `application/json` and `multipart/form-data` inline audio uploads (`file:<fieldName>`).',
+    })
+    @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
+    @ApiParam({ name: 'phaseType', enum: PhaseType, description: 'Phase to append steps to', example: PhaseType.LEARNING })
+    @ApiBody({ type: CreateDayPhaseContentDto })
+    @ApiResponse({
+        status: 201,
+        description: 'Phase steps appended and day marked as draft (`isPublished: false`).',
+        schema: {
+            example: {
+                message: 'Day content created successfully.',
+                dayId: '674123abc456def789012348',
+                phaseType: 'LEARNING',
+                isPublished: false,
+                count: 1,
+                totalDaySteps: 1,
+                savedPhases: ['LEARNING'],
+                remainingPhases: ['EXAMPLES', 'TRAINING'],
+                steps: [
+                    {
+                        id: '674123abc456def789012350',
+                        phaseType: 'LEARNING',
+                        layoutType: 'BLOCKS',
+                        order: 1,
+                        data: {
+                            blocks: [
+                                {
+                                    layoutType: 'BANNER',
+                                    data: {
+                                        variant: 'DESCRIPTION_ONLY',
+                                        descriptionAr: 'قاعدة الكسر - الحروف الهجائية بحركة الكسر',
+                                        descriptionEn: 'Kasrah Rule - Arabic Alphabet with Kasrah',
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                ],
+            },
+        },
+    })
+    @ApiValidationErrorResponse(['steps must contain at least one step.'])
+    @ApiErrorResponse(400, 'Invalid day ID, phaseType, block data, or out-of-sequence order warning.', 'phaseType must be LEARNING, EXAMPLES, or TRAINING.', 'Bad Request')
+    @ApiErrorResponse(404, 'Day not found.', 'Day not found.', 'Not Found')
+    async createDayPhaseContent(
+        @Param('dayId') dayId: string,
+        @Param('phaseType') phaseType: PhaseType,
+        @Body() dto: CreateDayPhaseContentDto,
+        @UploadedFiles() files: UploadedAudioFile[] | undefined,
+        @Language() lang: AppLanguage,
+    ) {
+        return this.dayService.createDayPhaseContent(dayId, phaseType, dto, lang, files ?? []);
+    }
+
+    @Patch(':dayId/content/publish')
+    @ApiOperation({
+        summary: 'Publish day content (set isPublished = true)',
+        description:
+            'Publishes a day whose content was built phase-by-phase by flipping `isPublished` from `false` to `true`, making it visible in the user learning journey. Requires at least one saved step.',
+    })
+    @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
+    @ApiResponse({
+        status: 200,
+        description: 'Day content published successfully.',
+        schema: {
+            example: {
+                message: 'Day content published successfully.',
+                dayId: '674123abc456def789012348',
+                isPublished: true,
+                totalSteps: 5,
+                savedPhases: ['LEARNING', 'EXAMPLES', 'TRAINING'],
+            },
+        },
+    })
+    @ApiErrorResponse(400, 'Invalid day ID or day has no steps yet.', 'Cannot publish day content before adding at least one step.', 'Bad Request')
+    @ApiErrorResponse(404, 'Day not found.', 'Day not found.', 'Not Found')
+    async publishDayContent(
+        @Param('dayId') dayId: string,
+        @Language() lang: AppLanguage,
+    ) {
+        return this.dayService.publishDayContent(dayId, lang);
     }
 
     @Patch(':dayId/content')
