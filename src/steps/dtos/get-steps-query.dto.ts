@@ -1,8 +1,9 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEnum, IsMongoId, IsOptional } from 'class-validator';
 import { PhaseType } from '../../days/enums/phase-type.enum.js';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 
-export class GetStepsQueryDto {
+export class GetStepsQueryDto extends PaginationQueryDto {
     @ApiPropertyOptional({ description: 'Optional Day MongoDB ObjectId to filter steps.', example: '674123abc456def789012348' })
     @IsOptional()
     @IsMongoId({ message: 'Day ID must be a valid MongoDB ObjectId.' })

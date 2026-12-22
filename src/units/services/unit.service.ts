@@ -20,6 +20,7 @@ import {
     shiftOrdersAfterDelete,
     shiftOrdersForUpdate,
 } from '../../common/utils/order.util.js';
+import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { buildUnitLabels } from '../../common/utils/unit-label.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
@@ -89,16 +90,28 @@ export class UnitService {
             filter.partId = query.partId;
         }
 
-        const units = await this.UnitModel.find(filter)
+        const pagination = resolvePagination(query);
+        const dbQuery = this.UnitModel.find(filter)
             .sort({ order: 1, createdAt: 1 })
-            .populate('partId', 'partNameAr partNameEn order')
-            .exec();
+            .populate('partId', 'partNameAr partNameEn order');
+
+        if (pagination.enabled) {
+            dbQuery.skip(pagination.skip).limit(pagination.limit);
+        }
+
+        const [units, totalItems] = await Promise.all([
+            dbQuery.exec(),
+            pagination.enabled ? this.UnitModel.countDocuments(filter).exec() : Promise.resolve(0),
+        ]);
 
         const enrichedUnits = await this.attachLessonsToUnits(units);
 
         return {
             message: msg.unitsRetrievedSuccess,
             count: enrichedUnits.length,
+            ...(pagination.enabled
+                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                : {}),
             units: enrichedUnits,
         };
     }

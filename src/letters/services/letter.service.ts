@@ -19,6 +19,7 @@ import {
     type UploadedAudioMetadata,
 } from '../../storage/services/r2-storage.service.js';
 import { AudioFolder } from '../../storage/enums/storage-folder.enum.js';
+import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 
 export const INITIAL_ARABIC_LETTERS: Array<{
     letter: string;
@@ -92,14 +93,23 @@ export class LetterService implements OnModuleInit {
             filter.type = query.type;
         }
 
-        const letters = await this.letterModel
-            .find(filter)
-            .sort({ order: 1 })
-            .exec();
+        const pagination = resolvePagination(query);
+        const dbQuery = this.letterModel.find(filter).sort({ order: 1 });
+        if (pagination.enabled) {
+            dbQuery.skip(pagination.skip).limit(pagination.limit);
+        }
+
+        const [letters, totalItems] = await Promise.all([
+            dbQuery.exec(),
+            pagination.enabled ? this.letterModel.countDocuments(filter).exec() : Promise.resolve(0),
+        ]);
 
         return {
             message: msg.lettersRetrievedSuccess,
             count: letters.length,
+            ...(pagination.enabled
+                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                : {}),
             letters: letters.map((l) => this.formatLetter(l, lang)),
         };
     }

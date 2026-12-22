@@ -7,6 +7,8 @@ import { ContentStatus } from '../enums/content.enum.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { sanitizeLinks, sanitizeText } from '../utils/content-sanitizer.js';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
+import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 
 @Injectable()
 export class ContentService implements OnModuleInit {
@@ -31,18 +33,30 @@ export class ContentService implements OnModuleInit {
     /**
      * Retrieves published FAQ entries for the specified locale, ordered by displayOrder.
      */
-    async getFaqs(locale: AppLanguage = AppLanguage.AR) {
+    async getFaqs(
+        locale: AppLanguage = AppLanguage.AR,
+        query?: PaginationQueryDto,
+    ) {
         const msg = getMessages(locale);
+        const filter = {
+            locale,
+            status: ContentStatus.PUBLISHED,
+        };
+        const pagination = resolvePagination(query);
 
         // Retrieve only published content, ordered by displayOrder then creation date
-        const faqs = await this.faqModel
-            .find({
-                locale,
-                status: ContentStatus.PUBLISHED,
-            })
-            .sort({ displayOrder: 1, createdAt: 1 })
-            .lean()
-            .exec();
+        const dbQuery = this.faqModel
+            .find(filter)
+            .sort({ displayOrder: 1, createdAt: 1 });
+
+        if (pagination.enabled) {
+            dbQuery.skip(pagination.skip).limit(pagination.limit);
+        }
+
+        const [faqs, totalItems] = await Promise.all([
+            dbQuery.lean().exec(),
+            pagination.enabled ? this.faqModel.countDocuments(filter).exec() : Promise.resolve(0),
+        ]);
 
         const formattedItems = faqs.map((faq) => ({
             id: faq.faqId,
@@ -56,6 +70,9 @@ export class ContentService implements OnModuleInit {
             message: formattedItems.length > 0 ? msg.faqRetrievedSuccess : msg.faqEmpty,
             locale,
             count: formattedItems.length,
+            ...(pagination.enabled
+                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                : {}),
             items: formattedItems,
         };
     }

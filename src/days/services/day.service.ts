@@ -26,6 +26,7 @@ import {
     shiftOrdersAfterDelete,
     shiftOrdersForUpdate,
 } from '../../common/utils/order.util.js';
+import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 import {
     R2StorageService,
@@ -1042,14 +1043,26 @@ export class DayService {
             filter.lessonId = query.lessonId;
         }
 
-        const days = await this.DayModel.find(filter)
+        const pagination = resolvePagination(query);
+        const dbQuery = this.DayModel.find(filter)
             .sort({ order: 1, createdAt: 1 })
-            .populate(DAY_LESSON_POPULATE)
-            .exec();
+            .populate(DAY_LESSON_POPULATE);
+
+        if (pagination.enabled) {
+            dbQuery.skip(pagination.skip).limit(pagination.limit);
+        }
+
+        const [days, totalItems] = await Promise.all([
+            dbQuery.exec(),
+            pagination.enabled ? this.DayModel.countDocuments(filter).exec() : Promise.resolve(0),
+        ]);
 
         return {
             message: msg.daysRetrievedSuccess,
             count: days.length,
+            ...(pagination.enabled
+                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                : {}),
             days: days.map((day) => this.formatDay(day)),
         };
     }

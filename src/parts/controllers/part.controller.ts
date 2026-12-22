@@ -1,8 +1,9 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PartService } from '../services/part.service.js';
 import { AddPartDto } from '../dtos/add-part.dto.js';
 import { UpdatePartDto } from '../dtos/update-part.dto.js';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { UserRole } from '../../auth/enums/auth.enum.js';
@@ -75,8 +76,11 @@ export class PartController {
             },
         },
     })
-    async getAllParts(@Language() lang: AppLanguage) {
-        return this.partService.getAllParts(lang);
+    async getAllParts(
+        @Query() query: PaginationQueryDto,
+        @Language() lang: AppLanguage,
+    ) {
+        return this.partService.getAllParts(lang, query);
     }
 
     @Get(':id')

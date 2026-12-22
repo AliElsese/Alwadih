@@ -21,6 +21,7 @@ import {
     shiftOrdersAfterDelete,
     shiftOrdersForUpdate,
 } from '../../common/utils/order.util.js';
+import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
 const DAY_POPULATE_FIELDS = 'nameAr nameEn pattern dayPhases lessonId';
@@ -96,14 +97,26 @@ export class StepService {
             filter.phaseType = query.phaseType;
         }
 
-        const steps = await this.StepModel.find(filter)
+        const pagination = resolvePagination(query);
+        const dbQuery = this.StepModel.find(filter)
             .sort({ order: 1, createdAt: 1 })
-            .populate('dayId', DAY_POPULATE_FIELDS)
-            .exec();
+            .populate('dayId', DAY_POPULATE_FIELDS);
+
+        if (pagination.enabled) {
+            dbQuery.skip(pagination.skip).limit(pagination.limit);
+        }
+
+        const [steps, totalItems] = await Promise.all([
+            dbQuery.exec(),
+            pagination.enabled ? this.StepModel.countDocuments(filter).exec() : Promise.resolve(0),
+        ]);
 
         return {
             message: msg.stepsRetrievedSuccess,
             count: steps.length,
+            ...(pagination.enabled
+                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                : {}),
             steps: steps.map((step) => this.formatStep(step)),
         };
     }

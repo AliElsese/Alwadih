@@ -13,6 +13,8 @@ import {
     shiftOrdersAfterDelete,
     shiftOrdersForUpdate,
 } from '../../common/utils/order.util.js';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
+import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { syncUnitLabels } from '../../common/utils/unit-label.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
@@ -57,14 +59,29 @@ export class PartService {
     /**
         * Retrieves all parts ordered by display order, then creation date.
     */
-    async getAllParts(lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
+    async getAllParts(
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+        query?: PaginationQueryDto,
+    ) {
         const msg = getMessages(lang);
+        const pagination = resolvePagination(query);
 
-        const parts = await this.PartModel.find().sort({ order: 1, createdAt: 1 }).exec();
+        const dbQuery = this.PartModel.find().sort({ order: 1, createdAt: 1 });
+        if (pagination.enabled) {
+            dbQuery.skip(pagination.skip).limit(pagination.limit);
+        }
+
+        const [parts, totalItems] = await Promise.all([
+            dbQuery.exec(),
+            pagination.enabled ? this.PartModel.countDocuments().exec() : Promise.resolve(0),
+        ]);
 
         return {
             message: msg.partsRetrievedSuccess,
             count: parts.length,
+            ...(pagination.enabled
+                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                : {}),
             parts: parts.map((part) => this.formatPart(part)),
         };
     }

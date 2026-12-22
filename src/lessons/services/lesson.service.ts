@@ -22,6 +22,7 @@ import {
     shiftOrdersAfterDelete,
     shiftOrdersForUpdate,
 } from '../../common/utils/order.util.js';
+import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { syncUnitLabels } from '../../common/utils/unit-label.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
 
@@ -107,16 +108,28 @@ export class LessonService {
             filter.unitId = { $in: unitIds };
         }
 
-        const lessons = await this.LessonModel.find(filter)
+        const pagination = resolvePagination(query);
+        const dbQuery = this.LessonModel.find(filter)
             .sort({ order: 1, createdAt: 1 })
-            .populate('unitId', UNIT_POPULATE_FIELDS)
-            .exec();
+            .populate('unitId', UNIT_POPULATE_FIELDS);
+
+        if (pagination.enabled) {
+            dbQuery.skip(pagination.skip).limit(pagination.limit);
+        }
+
+        const [lessons, totalItems] = await Promise.all([
+            dbQuery.exec(),
+            pagination.enabled ? this.LessonModel.countDocuments(filter).exec() : Promise.resolve(0),
+        ]);
 
         const enrichedLessons = await this.attachDaysToLessons(lessons);
 
         return {
             message: msg.lessonsRetrievedSuccess,
             count: enrichedLessons.length,
+            ...(pagination.enabled
+                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                : {}),
             lessons: enrichedLessons,
         };
     }

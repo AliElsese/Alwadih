@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ContentService } from '../services/content.service.js';
-import { ContentQueryDto } from '../dtos/content-query.dto.js';
+import { ContentQueryDto, FaqQueryDto } from '../dtos/content-query.dto.js';
 import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import { Public } from '../../auth/decorators/public.decorator.js';
 import {
@@ -44,11 +44,11 @@ export class ContentController {
     })
     @ApiValidationErrorResponse(['Unsupported locale. Supported locales are "ar" and "en".'])
     async getFaqs(
-        @Query() query: ContentQueryDto,
+        @Query() query: FaqQueryDto,
         @Language() headerLang: AppLanguage,
     ) {
         const locale = query.locale ?? headerLang ?? AppLanguage.AR;
-        return this.contentService.getFaqs(locale);
+        return this.contentService.getFaqs(locale, query);
     }
 
     @Get('privacy-policy')
