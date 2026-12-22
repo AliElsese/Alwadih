@@ -47,4 +47,28 @@ describe('arabic-digits.util', () => {
         expect(formatted.units[0].blocks[0].data.descriptionEn).toBe('Day 2 of 7 days');
         expect(formatted.units[0].blocks[0].data.audioUrl).toBe('https://media.alwadih.org/audio/letters/alef1.mp3');
     });
+
+    it('safely unwraps Mongoose-like subdocuments with circular references without overflowing the stack', () => {
+        const subdoc: Record<string, unknown> = {
+            url: 'https://media.alwadih.org/audio/letters/alef.mp3',
+            name: 'alef.mp3',
+            duration: 1.5,
+            toObject() {
+                return { url: this.url, name: this.name, duration: this.duration };
+            },
+        };
+        subdoc.$parent = subdoc; // circular ref like Mongoose subdocuments
+
+        const formatted = formatArabicDigitsInPayload({
+            nameAr: 'حرف 1',
+            audio: subdoc,
+        }) as { nameAr: string; audio: { url: string; name: string; duration: number } };
+
+        expect(formatted.nameAr).toBe('حرف ١');
+        expect(formatted.audio).toEqual({
+            url: 'https://media.alwadih.org/audio/letters/alef.mp3',
+            name: 'alef.mp3',
+            duration: 1.5,
+        });
+    });
 });

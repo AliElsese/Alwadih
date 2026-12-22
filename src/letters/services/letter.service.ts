@@ -219,15 +219,19 @@ export class LetterService implements OnModuleInit {
     formatLetter(letter: LetterDocument, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const type = letter.type as LetterType | null;
         const typeMeta = type ? LETTER_TYPE_LABELS[type] : null;
-        const resolvedAudio =
-            letter.audio ??
-            (letter.audioUrl
+        const resolvedAudio = letter.audio
+            ? {
+                url: letter.audio.url,
+                name: letter.audio.name,
+                duration: letter.audio.duration ?? null,
+            }
+            : letter.audioUrl
                 ? {
                     url: letter.audioUrl,
                     name: path.basename(letter.audioUrl.split('?')[0]),
                     duration: null,
                 }
-                : null);
+                : null;
 
         return {
             id: letter._id.toString(),
