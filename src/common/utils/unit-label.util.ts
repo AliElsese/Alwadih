@@ -2,6 +2,7 @@ import { Model, Types } from 'mongoose';
 import { Part } from '../../parts/schemas/part.schema.js';
 import { Unit } from '../../units/schemas/unit.schema.js';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
+import { toArabicDigits } from './arabic-digits.util.js';
 
 /**
  * Formats bilingual unit labels from the parent part name and current lesson count.
@@ -15,7 +16,7 @@ export function buildUnitLabels(
     const enWord = lessonsCount === 1 ? 'lesson' : 'lessons';
 
     return {
-        labelAr: `${partNameAr} - ${lessonsCount} ${arWord}`,
+        labelAr: `${toArabicDigits(partNameAr)} - ${toArabicDigits(lessonsCount)} ${arWord}`,
         labelEn: `${partNameEn} - ${lessonsCount} ${enWord}`,
     };
 }

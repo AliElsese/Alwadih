@@ -19,8 +19,9 @@ import { JourneyModule } from './journey/journey.module.js';
 import { LetterModule } from './letters/letter.module.js';
 import { StatisticsModule } from './statistics/statistics.module.js';
 import { StorageModule } from './storage/storage.module.js';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwtAuth.guard.js';
+import { ArabicDigitsInterceptor } from './common/interceptors/arabic-digits.interceptor.js';
 
 @Module({
   imports: [
@@ -60,6 +61,10 @@ import { JwtAuthGuard } from './auth/guards/jwtAuth.guard.js';
     StorageModule,
   ],
   controllers: [AppController],
-  providers: [AppService, { provide: APP_GUARD, useClass: JwtAuthGuard }],
+  providers: [
+    AppService,
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_INTERCEPTOR, useClass: ArabicDigitsInterceptor },
+  ],
 })
 export class AppModule { }

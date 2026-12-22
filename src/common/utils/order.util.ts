@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Model } from 'mongoose';
 import { AppLanguage } from '../i18n/language.decorator.js';
+import { toArabicDigits } from './arabic-digits.util.js';
 
 const TEMP_ORDER_OFFSET = 1_000_000;
 
@@ -24,7 +25,7 @@ export function buildOrderGapWarning(
     const prefix = errorPrefix ? `${errorPrefix}: ` : '';
     const message =
         lang === AppLanguage.AR
-            ? `${prefix}تنبيه: الترتيب المدخل (${requestedOrder}) غير متسلسل؛ الترتيب المتوقع هو (${expectedOrder}). أعد الإرسال مع confirmOrder: true للتأكيد أو عدّل الترتيب إلى ${expectedOrder}.`
+            ? `${prefix}تنبيه: الترتيب المدخل (${toArabicDigits(requestedOrder)}) غير متسلسل؛ الترتيب المتوقع هو (${toArabicDigits(expectedOrder)}). أعد الإرسال مع confirmOrder: true للتأكيد أو عدّل الترتيب إلى ${toArabicDigits(expectedOrder)}.`
             : `${prefix}Warning: requested order (${requestedOrder}) is out of sequence; expected order is (${expectedOrder}). Resend with confirmOrder: true to confirm or set order to ${expectedOrder}.`;
 
     return new BadRequestException({
