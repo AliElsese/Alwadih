@@ -45,6 +45,7 @@ import { PhaseType } from '../enums/phase-type.enum.js';
 import {
     DAY_PATTERN_DEFAULT_PHASES,
     DAY_PATTERN_TEMPLATES,
+    getPatternStepPreviewImageUrl,
 } from '../patterns/day-pattern.templates.js';
 import { StepLayoutType } from '../../steps/enums/step.enum.js';
 import { stepLayoutSamples } from '../../steps/layouts/step-layout.samples.js';
@@ -973,13 +974,21 @@ export class DayService {
                     ? ((step.data as { blocks: Array<{ layoutType: StepLayoutType; data: Record<string, unknown> }> }).blocks)
                     : [];
 
-                phasesMap.get(phaseType)!.push({
+                const phaseStepsList = phasesMap.get(phaseType)!;
+                const stepIndexInPhase = phaseStepsList.length;
+
+                phaseStepsList.push({
                     id: String(step._id),
                     order: step.order,
                     phaseType,
                     ...(step.tabNameAr ? { tabNameAr: step.tabNameAr } : {}),
                     ...(step.tabNameEn ? { tabNameEn: step.tabNameEn } : {}),
                     layoutType: step.layoutType,
+                    previewImageUrl: getPatternStepPreviewImageUrl(
+                        day.pattern as DayPattern,
+                        phaseType,
+                        stepIndexInPhase,
+                    ),
                     blocks: rawBlocks.map((block, idx) => ({
                         order: idx + 1,
                         layoutType: block.layoutType,

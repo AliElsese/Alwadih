@@ -12,6 +12,7 @@ export interface PatternStepTemplate {
     phaseType: PhaseType;
     layoutType: StepLayoutType;
     hasTab?: boolean;
+    previewImageUrl: string;
     blocks: PatternBlockTemplate[];
 }
 
@@ -21,9 +22,17 @@ export interface PatternPhaseTemplate {
     steps: PatternStepTemplate[];
 }
 
+const PATTERN_PREVIEW_BASE_URL = (
+    process.env.R2_PUBLIC_URL?.trim() || 'https://media.alwadih.org'
+).replace(/\/+$/, '');
+
+function patternPreviewUrl(fileName: string): string {
+    return `${PATTERN_PREVIEW_BASE_URL}/images/patterns/${fileName}`;
+}
+
 /**
  * Ordered blueprint for each DayPattern defining the exact sequence of phases,
- * steps per phase, and inner block layouts per step (used by GET /days/:dayId/content).
+ * steps per phase, preview image URLs, and inner block layouts per step (used by GET /days/:dayId/content).
  */
 export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> = {
     [DayPattern.PATTERN_1]: [
@@ -35,6 +44,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 1,
                     phaseType: PhaseType.LEARNING,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p1-s1.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.GRID_5 },
@@ -50,6 +60,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 2,
                     phaseType: PhaseType.EXAMPLES,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p1-s2.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.LETTER_FORMS_WORD_BUILDER },
@@ -65,6 +76,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 3,
                     phaseType: PhaseType.TRAINING,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p1-s3.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.GRID_2 },
@@ -74,6 +86,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 4,
                     phaseType: PhaseType.TRAINING,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p1-s4.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.GRID_4 },
@@ -83,6 +96,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 5,
                     phaseType: PhaseType.TRAINING,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p1-s5.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.GRID_4 },
@@ -100,6 +114,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 1,
                     phaseType: PhaseType.LEARNING,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p2-s1.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.RULE_CARD },
                         { order: 2, layoutType: StepLayoutType.NUMBERED_NOTES },
@@ -119,6 +134,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     phaseType: PhaseType.EXAMPLES,
                     layoutType: StepLayoutType.BLOCKS,
                     hasTab: true,
+                    previewImageUrl: patternPreviewUrl('p2-s2.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.PARTS_TO_WORD },
@@ -129,6 +145,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     phaseType: PhaseType.EXAMPLES,
                     layoutType: StepLayoutType.BLOCKS,
                     hasTab: true,
+                    previewImageUrl: patternPreviewUrl('p2-s3.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
@@ -146,6 +163,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 1,
                     phaseType: PhaseType.LEARNING,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p3-s1.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.RULE_CARD },
                         { order: 2, layoutType: StepLayoutType.NUMBERED_NOTES },
@@ -157,6 +175,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 2,
                     phaseType: PhaseType.LEARNING,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p3-s2.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.NOTEBOOK_PAIRS },
@@ -172,6 +191,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 3,
                     phaseType: PhaseType.EXAMPLES,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p3-s3.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.PARTS_TO_WORD },
@@ -189,6 +209,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 1,
                     phaseType: PhaseType.LEARNING,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p4-s1.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.RULE_CARD },
                         { order: 2, layoutType: StepLayoutType.BANNER },
@@ -208,6 +229,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     phaseType: PhaseType.EXAMPLES,
                     layoutType: StepLayoutType.BLOCKS,
                     hasTab: true,
+                    previewImageUrl: patternPreviewUrl('p4-s2.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.TRANSFORM_TABLE },
@@ -219,6 +241,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     phaseType: PhaseType.EXAMPLES,
                     layoutType: StepLayoutType.BLOCKS,
                     hasTab: true,
+                    previewImageUrl: patternPreviewUrl('p4-s3.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
@@ -237,6 +260,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 1,
                     phaseType: PhaseType.LEARNING,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p5-s1.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.NUMBERED_NOTES },
                     ],
@@ -251,6 +275,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 2,
                     phaseType: PhaseType.EXAMPLES,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p5-s2.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.GRID_3 },
@@ -270,6 +295,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 1,
                     phaseType: PhaseType.TRAINING,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p6-s1.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
@@ -287,6 +313,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 1,
                     phaseType: PhaseType.LEARNING,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p7-s1.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.NOTE_COLUMNS },
                         { order: 2, layoutType: StepLayoutType.GRID_4 },
@@ -302,6 +329,7 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                     order: 2,
                     phaseType: PhaseType.EXAMPLES,
                     layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: patternPreviewUrl('p7-s2.png'),
                     blocks: [
                         { order: 1, layoutType: StepLayoutType.BANNER },
                         { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
@@ -311,6 +339,22 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
         },
     ],
 };
+
+/**
+ * Looks up the fixed preview image URL for a step by `(pattern, phaseType, stepIndexInPhase)`.
+ * Returns `null` for extra custom steps beyond the pattern's default blueprint.
+ */
+export function getPatternStepPreviewImageUrl(
+    pattern: DayPattern,
+    phaseType: PhaseType,
+    stepIndexInPhase: number,
+): string | null {
+    const phases = DAY_PATTERN_TEMPLATES[pattern];
+    if (!phases) return null;
+    const phase = phases.find((p) => p.phaseType === phaseType);
+    if (!phase) return null;
+    return phase.steps[stepIndexInPhase]?.previewImageUrl ?? null;
+}
 
 /**
  * Default ordered phases for each DayPattern (derived from DAY_PATTERN_TEMPLATES).

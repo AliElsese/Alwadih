@@ -119,6 +119,7 @@ export class DayController {
                                 order: 1,
                                 phaseType: 'LEARNING',
                                 layoutType: 'BLOCKS',
+                                previewImageUrl: 'https://media.alwadih.org/images/patterns/p1-s1.png',
                                 blocks: [
                                     { order: 1, layoutType: 'BANNER' },
                                     { order: 2, layoutType: 'GRID-5' },
@@ -135,6 +136,7 @@ export class DayController {
                                 order: 2,
                                 phaseType: 'EXAMPLES',
                                 layoutType: 'BLOCKS',
+                                previewImageUrl: 'https://media.alwadih.org/images/patterns/p1-s2.png',
                                 blocks: [
                                     { order: 1, layoutType: 'BANNER' },
                                     { order: 2, layoutType: 'LETTER-FORMS-WORD-BUILDER' },
@@ -151,6 +153,7 @@ export class DayController {
                                 order: 3,
                                 phaseType: 'TRAINING',
                                 layoutType: 'BLOCKS',
+                                previewImageUrl: 'https://media.alwadih.org/images/patterns/p1-s3.png',
                                 blocks: [
                                     { order: 1, layoutType: 'BANNER' },
                                     { order: 2, layoutType: 'GRID-2' },
@@ -160,6 +163,7 @@ export class DayController {
                                 order: 4,
                                 phaseType: 'TRAINING',
                                 layoutType: 'BLOCKS',
+                                previewImageUrl: 'https://media.alwadih.org/images/patterns/p1-s4.png',
                                 blocks: [
                                     { order: 1, layoutType: 'BANNER' },
                                     { order: 2, layoutType: 'GRID-4' },
@@ -169,6 +173,7 @@ export class DayController {
                                 order: 5,
                                 phaseType: 'TRAINING',
                                 layoutType: 'BLOCKS',
+                                previewImageUrl: 'https://media.alwadih.org/images/patterns/p1-s5.png',
                                 blocks: [
                                     { order: 1, layoutType: 'BANNER' },
                                     { order: 2, layoutType: 'GRID-4' },
