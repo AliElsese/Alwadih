@@ -457,20 +457,9 @@ export class DayService {
             .exec();
         const existingIdSet = new Set(existingSteps.map((s) => s._id.toString()));
 
-        const seenOrders = new Set<number>();
         const seenIds = new Set<string>();
-
-        const toUpdate: Array<{
-            id: string;
-            phaseType: PhaseType;
-            layoutType: StepLayoutType;
-            data: Record<string, unknown>;
-            order: number;
-            tabNameAr?: string;
-            tabNameEn?: string;
-        }> = [];
-        const toInsert: Array<{
-            dayId: unknown;
+        const plannedSteps: Array<{
+            id?: string;
             phaseType: PhaseType;
             layoutType: StepLayoutType;
             data: Record<string, unknown>;
@@ -498,11 +487,6 @@ export class DayService {
                 throw new BadRequestException(`steps[${i}]: ${layoutValidation.message ?? msg.invalidStepData}`);
             }
 
-            if (seenOrders.has(item.order)) {
-                throw new ConflictException(`steps[${i}]: ${msg.stepOrderAlreadyExists}`);
-            }
-            seenOrders.add(item.order);
-
             if (item.id) {
                 if (!existingIdSet.has(item.id)) {
                     throw new BadRequestException(`steps[${i}].id (${item.id}): ${msg.stepNotFound}`);
@@ -511,27 +495,63 @@ export class DayService {
                     throw new BadRequestException(`steps[${i}].id (${item.id}): Duplicate step id in payload.`);
                 }
                 seenIds.add(item.id);
-                toUpdate.push({
-                    id: item.id,
-                    phaseType: item.phaseType,
-                    layoutType,
-                    data: item.data,
-                    order: item.order,
-                    tabNameAr: item.tabNameAr?.trim() || undefined,
-                    tabNameEn: item.tabNameEn?.trim() || undefined,
-                });
-            } else {
-                toInsert.push({
-                    dayId: day._id,
-                    phaseType: item.phaseType,
-                    layoutType,
-                    data: item.data,
-                    order: item.order,
-                    ...(item.tabNameAr?.trim() && { tabNameAr: item.tabNameAr.trim() }),
-                    ...(item.tabNameEn?.trim() && { tabNameEn: item.tabNameEn.trim() }),
-                });
             }
+
+            const occupied = new Set<number>(plannedSteps.map((p) => p.order));
+            const expectedOrder = occupied.size > 0 ? Math.max(...occupied) + 1 : 1;
+
+            let resolvedOrder: number;
+            if (item.order === undefined) {
+                resolvedOrder = expectedOrder;
+            } else if (occupied.has(item.order)) {
+                for (const planned of plannedSteps) {
+                    if (planned.order >= item.order) {
+                        planned.order += 1;
+                    }
+                }
+                resolvedOrder = item.order;
+            } else {
+                const confirmed = Boolean(item.confirmOrder ?? updateDayContentDto.confirmOrder);
+                if (item.order > expectedOrder && !confirmed) {
+                    throw buildOrderGapWarning(item.order, expectedOrder, lang, `steps[${i}]`);
+                }
+                resolvedOrder = item.order;
+            }
+
+            plannedSteps.push({
+                id: item.id,
+                phaseType: item.phaseType,
+                layoutType,
+                data: item.data,
+                order: resolvedOrder,
+                tabNameAr: item.tabNameAr?.trim() || undefined,
+                tabNameEn: item.tabNameEn?.trim() || undefined,
+            });
         }
+
+        const toUpdate = plannedSteps
+            .filter((p): p is typeof p & { id: string } => Boolean(p.id))
+            .map((p) => ({
+                id: p.id,
+                phaseType: p.phaseType,
+                layoutType: p.layoutType,
+                data: p.data,
+                order: p.order,
+                tabNameAr: p.tabNameAr,
+                tabNameEn: p.tabNameEn,
+            }));
+
+        const toInsert = plannedSteps
+            .filter((p) => !p.id)
+            .map((p) => ({
+                dayId: day._id,
+                phaseType: p.phaseType,
+                layoutType: p.layoutType,
+                data: p.data,
+                order: p.order,
+                ...(p.tabNameAr ? { tabNameAr: p.tabNameAr } : {}),
+                ...(p.tabNameEn ? { tabNameEn: p.tabNameEn } : {}),
+            }));
 
         const uploadedKeys = await this.resolveAudioPlaceholdersForSteps([...toUpdate, ...toInsert], files, lang);
         for (const doc of [...toUpdate, ...toInsert]) {

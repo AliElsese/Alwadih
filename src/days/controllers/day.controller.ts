@@ -466,9 +466,8 @@ export class DayController {
         },
     })
     @ApiValidationErrorResponse(['steps must be an array.'])
-    @ApiErrorResponse(400, 'Invalid day ID, unknown step id, disabled phase, or invalid block data.', 'Invalid step data for the specified layout type.', 'Bad Request')
+    @ApiErrorResponse(400, 'Invalid day ID, unknown step id, disabled phase, invalid block data, or ORDER_GAP_WARNING.', 'Invalid step data for the specified layout type.', 'Bad Request')
     @ApiErrorResponse(404, 'Day not found.', 'Day not found.', 'Not Found')
-    @ApiErrorResponse(409, 'Duplicate step order in payload.', 'A step with this order already exists in this day.', 'Conflict')
     async updateDayContent(
         @Param('dayId') dayId: string,
         @Body() updateDayContentDto: UpdateDayContentDto,
