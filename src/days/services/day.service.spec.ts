@@ -926,6 +926,11 @@ describe('DayService & Day/Step integration', () => {
 
         const res = await dayService.getAllDays({}, AppLanguage.EN);
         expect(res.count).toBe(1);
+        expect(res.days[0].unit).toEqual({
+            id: unitId.toString(),
+            nameAr: 'الحركات',
+            nameEn: 'Vowels',
+        });
         expect(res.days[0].partId).toEqual({
             id: partId.toString(),
             partNameAr: 'الجزء الأول',

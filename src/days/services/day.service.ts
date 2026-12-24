@@ -1642,6 +1642,13 @@ export class DayService {
                     order: partDoc.order ?? 1,
                 },
             }),
+            ...(unitDoc && {
+                unit: {
+                    id: unitDoc._id!.toString(),
+                    nameAr: unitDoc.nameAr,
+                    nameEn: unitDoc.nameEn,
+                },
+            }),
             lessonId: isPopulated ? lessonDoc._id!.toString() : day.lessonId.toString(),
             order: day.order ?? 1,
             ...(isPopulated && {

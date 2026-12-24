@@ -68,6 +68,11 @@ export class DayController {
                         partNameEn: 'Part 1',
                         order: 1,
                     },
+                    unit: {
+                        id: '674123abc456def789012346',
+                        nameAr: 'الحركات',
+                        nameEn: 'Vowels',
+                    },
                     lessonId: '674123abc456def789012347',
                     order: 1,
                     lesson: {
@@ -593,6 +598,11 @@ export class DayController {
                             partNameEn: 'Part 1',
                             order: 1,
                         },
+                        unit: {
+                            id: '674123abc456def789012346',
+                            nameAr: 'الحركات',
+                            nameEn: 'Vowels',
+                        },
                         lessonId: '674123abc456def789012347',
                         order: 1,
                         lesson: {
@@ -648,6 +658,11 @@ export class DayController {
                         partNameAr: 'الجزء الأول',
                         partNameEn: 'Part 1',
                         order: 1,
+                    },
+                    unit: {
+                        id: '674123abc456def789012346',
+                        nameAr: 'الحركات',
+                        nameEn: 'Vowels',
                     },
                     lessonId: '674123abc456def789012347',
                     order: 1,
@@ -741,6 +756,11 @@ export class DayController {
                         partNameAr: 'الجزء الأول',
                         partNameEn: 'Part 1',
                         order: 1,
+                    },
+                    unit: {
+                        id: '674123abc456def789012346',
+                        nameAr: 'الحركات',
+                        nameEn: 'Vowels',
                     },
                     lessonId: '674123abc456def789012347',
                     order: 1,
