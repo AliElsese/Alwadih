@@ -118,6 +118,7 @@ export class DayController {
                     {
                         order: 1,
                         phaseType: 'LEARNING',
+                        hasContent: false,
                         stepsCount: 1,
                         steps: [
                             {
@@ -126,8 +127,32 @@ export class DayController {
                                 layoutType: 'BLOCKS',
                                 previewImageUrl: 'https://media.alwadih.org/images/patterns/p1-s1.png',
                                 blocks: [
-                                    { order: 1, layoutType: 'BANNER' },
-                                    { order: 2, layoutType: 'GRID-5' },
+                                    {
+                                        order: 1,
+                                        layoutType: 'BANNER',
+                                        data: {
+                                            type: '',
+                                            variant: 'DESCRIPTION_ONLY',
+                                            descriptionAr: '',
+                                            descriptionEn: '',
+                                            messageAr: '',
+                                            messageEn: '',
+                                            labelAr: '',
+                                            labelEn: '',
+                                            audioUrl: '',
+                                        },
+                                    },
+                                    {
+                                        order: 2,
+                                        layoutType: 'GRID-5',
+                                        data: {
+                                            title: '',
+                                            subtitle: '',
+                                            heading: '',
+                                            description: '',
+                                            items: [{ text: '', audioUrl: '' }],
+                                        },
+                                    },
                                 ],
                             },
                         ],

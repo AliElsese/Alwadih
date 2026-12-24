@@ -47,9 +47,11 @@ import { PhaseType } from '../enums/phase-type.enum.js';
 import {
     DAY_PATTERN_DEFAULT_PHASES,
     DAY_PATTERN_TEMPLATES,
+    type PatternStepTemplate,
     getPatternStepPreviewImageUrl,
 } from '../patterns/day-pattern.templates.js';
 import { StepLayoutType } from '../../steps/enums/step.enum.js';
+import { getEmptyLayoutData } from '../../steps/layouts/step-layout.defaults.js';
 import { stepLayoutSamples } from '../../steps/layouts/step-layout.samples.js';
 import { validateStepLayoutData } from '../../steps/layouts/step-layout.validator.js';
 
@@ -983,65 +985,6 @@ export class DayService {
             .lean()
             .exec();
 
-        if (savedSteps.length > 0) {
-            const phasesMap = new Map<PhaseType, Array<Record<string, unknown>>>();
-
-            for (const step of savedSteps) {
-                const phaseType = step.phaseType as PhaseType;
-                if (!phasesMap.has(phaseType)) {
-                    phasesMap.set(phaseType, []);
-                }
-
-                const rawBlocks = Array.isArray((step.data as { blocks?: unknown[] })?.blocks)
-                    ? ((step.data as { blocks: Array<{ layoutType: StepLayoutType; data: Record<string, unknown> }> }).blocks)
-                    : [];
-
-                const phaseStepsList = phasesMap.get(phaseType)!;
-                const stepIndexInPhase = phaseStepsList.length;
-
-                phaseStepsList.push({
-                    id: String(step._id),
-                    order: step.order,
-                    phaseType,
-                    ...(step.tabNameAr ? { tabNameAr: step.tabNameAr } : {}),
-                    ...(step.tabNameEn ? { tabNameEn: step.tabNameEn } : {}),
-                    layoutType: step.layoutType,
-                    previewImageUrl: getPatternStepPreviewImageUrl(
-                        day.pattern as DayPattern,
-                        phaseType,
-                        stepIndexInPhase,
-                    ),
-                    blocks: rawBlocks.map((block, idx) => ({
-                        order: idx + 1,
-                        layoutType: block.layoutType,
-                        data: this.ensureAudioMetadata(block.data) as Record<string, unknown>,
-                    })),
-                });
-            }
-
-            const phases = Array.from(phasesMap.entries()).map(([phaseType, steps], idx) => ({
-                order: idx + 1,
-                phaseType,
-                stepsCount: steps.length,
-                steps,
-            }));
-
-            return {
-                message: msg.dayContentTemplateRetrievedSuccess,
-                dayId: day._id.toString(),
-                pattern: day.pattern,
-                isPublished: day.isPublished !== false,
-                hasContent: true,
-                dayHasContent: true,
-                totalSteps: savedSteps.length,
-                phases,
-            };
-        }
-
-        const dayHasContent = query.phaseType
-            ? Boolean(await this.StepModel.exists({ dayId: day._id }))
-            : false;
-
         const defaultTemplatePhases = DAY_PATTERN_TEMPLATES[day.pattern as DayPattern] ?? [];
         const defaultPhaseSet = new Set(defaultTemplatePhases.map((p) => p.phaseType));
 
@@ -1051,19 +994,95 @@ export class DayService {
             .map((phaseType, idx) => ({
                 order: defaultTemplatePhases.length + idx + 1,
                 phaseType,
-                steps: [],
+                steps: [] as PatternStepTemplate[],
             }));
 
         const combinedTemplatePhases = [...defaultTemplatePhases, ...extraPhases];
-        const templatePhases = query.phaseType
-            ? combinedTemplatePhases.filter((phase) => phase.phaseType === query.phaseType)
-            : combinedTemplatePhases;
-        const phases = templatePhases.map((phase) => ({
-            order: phase.order,
-            phaseType: phase.phaseType,
-            stepsCount: phase.steps.length,
-            steps: phase.steps,
-        }));
+
+        // Group saved steps by phaseType
+        const savedByPhase = new Map<PhaseType, Array<Record<string, unknown>>>();
+        for (const step of savedSteps) {
+            const phaseType = step.phaseType as PhaseType;
+            if (!savedByPhase.has(phaseType)) {
+                savedByPhase.set(phaseType, []);
+            }
+
+            const rawBlocks = Array.isArray((step.data as { blocks?: unknown[] })?.blocks)
+                ? ((step.data as { blocks: Array<{ layoutType: StepLayoutType; data: Record<string, unknown> }> }).blocks)
+                : [];
+
+            const phaseStepsList = savedByPhase.get(phaseType)!;
+            const stepIndexInPhase = phaseStepsList.length;
+
+            phaseStepsList.push({
+                id: String(step._id),
+                order: step.order,
+                phaseType,
+                ...(step.tabNameAr ? { tabNameAr: step.tabNameAr } : {}),
+                ...(step.tabNameEn ? { tabNameEn: step.tabNameEn } : {}),
+                layoutType: step.layoutType,
+                previewImageUrl: getPatternStepPreviewImageUrl(
+                    day.pattern as DayPattern,
+                    phaseType,
+                    stepIndexInPhase,
+                ),
+                blocks: rawBlocks.map((block, idx) => ({
+                    order: idx + 1,
+                    layoutType: block.layoutType,
+                    data: this.ensureAudioMetadata(block.data) as Record<string, unknown>,
+                })),
+            });
+        }
+
+        // Include any saved phase that isn't already in combinedTemplatePhases
+        const templatePhaseSet = new Set(combinedTemplatePhases.map((p) => p.phaseType));
+        const extraSavedPhases = Array.from(savedByPhase.keys())
+            .filter((pt) => !templatePhaseSet.has(pt))
+            .map((phaseType, idx) => ({
+                order: combinedTemplatePhases.length + idx + 1,
+                phaseType,
+                steps: [] as PatternStepTemplate[],
+            }));
+
+        const allOrderedPhases = [...combinedTemplatePhases, ...extraSavedPhases];
+        const filteredPhases = query.phaseType
+            ? allOrderedPhases.filter((phase) => phase.phaseType === query.phaseType)
+            : allOrderedPhases;
+
+        const phases = filteredPhases.map((phase, idx) => {
+            const savedForPhase = savedByPhase.get(phase.phaseType);
+            if (savedForPhase && savedForPhase.length > 0) {
+                return {
+                    order: idx + 1,
+                    phaseType: phase.phaseType,
+                    hasContent: true,
+                    stepsCount: savedForPhase.length,
+                    steps: savedForPhase,
+                };
+            }
+
+            return {
+                order: phase.order,
+                phaseType: phase.phaseType,
+                hasContent: false,
+                stepsCount: phase.steps.length,
+                steps: phase.steps.map((step) => ({
+                    ...step,
+                    blocks: step.blocks.map((block) => ({
+                        order: block.order,
+                        layoutType: block.layoutType,
+                        data: getEmptyLayoutData(block.layoutType),
+                    })),
+                })),
+            };
+        });
+
+        const hasContent = savedSteps.length > 0;
+        const dayHasContent = hasContent
+            ? true
+            : query.phaseType
+                ? Boolean(await this.StepModel.exists({ dayId: day._id }))
+                : false;
 
         const totalSteps = phases.reduce((sum, p) => sum + p.stepsCount, 0);
 
@@ -1072,7 +1091,7 @@ export class DayService {
             dayId: day._id.toString(),
             pattern: day.pattern,
             isPublished: day.isPublished !== false,
-            hasContent: false,
+            hasContent,
             dayHasContent,
             totalSteps,
             phases,

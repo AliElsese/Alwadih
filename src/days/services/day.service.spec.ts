@@ -575,18 +575,19 @@ describe('DayService & Day/Step integration', () => {
             phaseType: PhaseType.LEARNING,
             stepsCount: 1,
         });
-        expect(res.phases[0].steps[0].blocks).toEqual([
-            { order: 1, layoutType: StepLayoutType.BANNER },
-            { order: 2, layoutType: StepLayoutType.GRID_5 },
+        expect(res.phases[0].steps[0].blocks).toMatchObject([
+            { order: 1, layoutType: StepLayoutType.BANNER, data: { descriptionAr: '', descriptionEn: '' } },
+            { order: 2, layoutType: StepLayoutType.GRID_5, data: { items: [{ text: '', audioUrl: '' }] } },
         ]);
         expect(res.phases[1]).toMatchObject({
             order: 2,
             phaseType: PhaseType.EXAMPLES,
+            hasContent: false,
             stepsCount: 1,
         });
-        expect(res.phases[1].steps[0].blocks).toEqual([
-            { order: 1, layoutType: StepLayoutType.BANNER },
-            { order: 2, layoutType: StepLayoutType.LETTER_FORMS_WORD_BUILDER },
+        expect(res.phases[1].steps[0].blocks).toMatchObject([
+            { order: 1, layoutType: StepLayoutType.BANNER, data: { descriptionAr: '' } },
+            { order: 2, layoutType: StepLayoutType.LETTER_FORMS_WORD_BUILDER, data: { title: '' } },
         ]);
         expect(res.phases[2]).toMatchObject({
             order: 3,
@@ -968,6 +969,7 @@ describe('DayService & Day/Step integration', () => {
         expect(res.phases[2]).toEqual({
             order: 3,
             phaseType: PhaseType.TRAINING,
+            hasContent: false,
             stepsCount: 0,
             steps: [],
         });
@@ -984,6 +986,7 @@ describe('DayService & Day/Step integration', () => {
             {
                 order: 3,
                 phaseType: PhaseType.TRAINING,
+                hasContent: false,
                 stepsCount: 0,
                 steps: [],
             },
