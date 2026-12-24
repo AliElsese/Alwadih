@@ -71,7 +71,7 @@ export class CreateDayDto {
         enum: DayPattern,
         example: DayPattern.PATTERN_1,
     })
-    @IsEnum(DayPattern, { message: 'Pattern must be a valid DayPattern (PATTERN_1 through PATTERN_7).' })
+    @IsEnum(DayPattern, { message: 'Pattern must be a valid DayPattern (PATTERN_1 through PATTERN_16).' })
     @IsNotEmpty({ message: 'Day pattern is required.' })
     pattern: DayPattern;
 

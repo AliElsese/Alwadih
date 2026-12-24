@@ -291,4 +291,100 @@ describe('validateStepLayoutData (14 StepLayoutType values)', () => {
             }).valid,
         ).toBe(true);
     });
+
+    it('validates Part 2 layouts (TILE-GROUPS, SYLLABLE-WORD-PAIRS) and new optional fields on existing layouts', () => {
+        // TILE-GROUPS
+        expect(
+            validateStepLayoutData(StepLayoutType.TILE_GROUPS, {
+                heading: 'حروف اللام الشمسية',
+                kind: 'INFO',
+                groups: [{ label: '٦ أخوات', items: [{ text: 'س ، ش' }] }],
+            }).valid,
+        ).toBe(true);
+        expect(
+            validateStepLayoutData(StepLayoutType.TILE_GROUPS, { groups: [] }).valid,
+        ).toBe(false);
+
+        // SYLLABLE-WORD-PAIRS
+        expect(
+            validateStepLayoutData(StepLayoutType.SYLLABLE_WORD_PAIRS, {
+                heading: 'اقرأ المقطع ثم الكلمة',
+                syllableLabel: 'المقطع',
+                wordLabel: 'الآية',
+                table: true,
+                pairs: [
+                    {
+                        syllable: { text: 'أَنَّـ', audioUrl: 'https://media.alwadih.org/audio/words/1.mp3' },
+                        word: { text: 'ٱلنَّجْوَىٰ', audioUrl: 'https://media.alwadih.org/audio/words/2.mp3' },
+                    },
+                ],
+            }).valid,
+        ).toBe(true);
+
+        // RULE-CARD with facts, kind, points, hangingPoints (no letters)
+        expect(
+            validateStepLayoutData(StepLayoutType.RULE_CARD, {
+                tag: 'القاعدة',
+                term: 'التنوين',
+                definition: 'نون زائدة',
+                facts: [
+                    { text: 'تُنطق', tone: 'POSITIVE' },
+                    { text: 'لا تُكتب', tone: 'NEGATIVE' },
+                    { text: 'في آخر الكلمة', tone: 'NEUTRAL' },
+                ],
+            }).valid,
+        ).toBe(true);
+        expect(
+            validateStepLayoutData(StepLayoutType.RULE_CARD, {
+                kind: 'INFO',
+                tag: 'معلومة',
+                definition: 'معلومة إضافية',
+            }).valid,
+        ).toBe(true);
+        expect(
+            validateStepLayoutData(StepLayoutType.RULE_CARD, {
+                tag: 'القاعدة',
+                term: 'همزة الوصل',
+                hangingPoints: true,
+                points: [{ label: 'الضبط', marker: '١.', text: 'نص', example: 'أَمْوَٰلَهُمْ' }],
+            }).valid,
+        ).toBe(true);
+
+        // BANNER with labelAr / labelEn
+        expect(
+            validateStepLayoutData(StepLayoutType.BANNER, {
+                type: 'SOUND',
+                labelAr: 'حروف أخرى',
+                labelEn: 'More letters',
+            }).valid,
+        ).toBe(true);
+
+        // TRANSFORM-TABLE with heading, description, caption, arrows, resultColumn
+        expect(
+            validateStepLayoutData(StepLayoutType.TRANSFORM_TABLE, {
+                description: 'تدريب',
+                caption: 'أمثلة',
+                arrows: false,
+                resultColumn: 1,
+                columns: ['أ', 'ب'],
+                rows: [{ cells: [{ text: 'فَعْـ' }, { text: 'فَٱعْبُدْ' }] }],
+            }).valid,
+        ).toBe(true);
+
+        // Nested BLOCKS (depth 1 allowed, depth 2 rejected)
+        expect(
+            validateStepLayoutData(StepLayoutType.BLOCKS, {
+                blocks: [
+                    {
+                        layoutType: StepLayoutType.BLOCKS,
+                        tabNameAr: 'المكسورة',
+                        tabNameEn: 'With kasrah',
+                        data: {
+                            blocks: [{ layoutType: StepLayoutType.GRID_2, data: { heading: 'أمثلة', items: [{ text: 'ٱبْنَ' }] } }],
+                        },
+                    },
+                ],
+            }).valid,
+        ).toBe(true);
+    });
 });

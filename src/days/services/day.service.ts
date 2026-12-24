@@ -1580,10 +1580,12 @@ export class DayService {
             case StepLayoutType.GRID_5:
             case StepLayoutType.RULE_CARD:
             case StepLayoutType.LETTER_FORMS_WORD_BUILDER:
+            case StepLayoutType.TILE_GROUPS:
                 return AudioFolder.LETTERS;
             case StepLayoutType.PARTS_TO_WORD:
             case StepLayoutType.TRANSFORM_TABLE:
             case StepLayoutType.NOTEBOOK_PAIRS:
+            case StepLayoutType.SYLLABLE_WORD_PAIRS:
                 return AudioFolder.WORDS;
             default:
                 return AudioFolder.GENERAL;

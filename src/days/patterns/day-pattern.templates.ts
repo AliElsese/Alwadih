@@ -12,7 +12,7 @@ export interface PatternStepTemplate {
     phaseType: PhaseType;
     layoutType: StepLayoutType;
     hasTab?: boolean;
-    previewImageUrl: string;
+    previewImageUrl: string | null;
     blocks: PatternBlockTemplate[];
 }
 
@@ -338,6 +338,413 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
             ],
         },
     ],
+    [DayPattern.PATTERN_8]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.RULE_CARD },
+                        { order: 2, layoutType: StepLayoutType.BANNER },
+                        { order: 3, layoutType: StepLayoutType.TRANSFORM_TABLE },
+                        { order: 4, layoutType: StepLayoutType.RULE_CARD },
+                        { order: 5, layoutType: StepLayoutType.BANNER },
+                        { order: 6, layoutType: StepLayoutType.GRID_5 },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.PARTS_TO_WORD },
+                    ],
+                },
+                {
+                    order: 3,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_9]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.RULE_CARD },
+                        { order: 2, layoutType: StepLayoutType.BANNER },
+                        { order: 3, layoutType: StepLayoutType.GRID_5 },
+                        { order: 4, layoutType: StepLayoutType.TRANSFORM_TABLE },
+                        { order: 5, layoutType: StepLayoutType.RULE_CARD },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.PARTS_TO_WORD },
+                        { order: 2, layoutType: StepLayoutType.PARTS_TO_WORD },
+                        { order: 3, layoutType: StepLayoutType.PARTS_TO_WORD },
+                    ],
+                },
+                {
+                    order: 3,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_10]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.RULE_CARD },
+                        { order: 2, layoutType: StepLayoutType.TILE_GROUPS },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.SYLLABLE_WORD_PAIRS },
+                    ],
+                },
+                {
+                    order: 3,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_11]: [
+        {
+            order: 1,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.SYLLABLE_WORD_PAIRS },
+                    ],
+                },
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.SYLLABLE_WORD_PAIRS },
+                    ],
+                },
+                {
+                    order: 3,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_12]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.RULE_CARD },
+                        { order: 2, layoutType: StepLayoutType.BANNER },
+                        { order: 3, layoutType: StepLayoutType.TRANSFORM_TABLE },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_13]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.RULE_CARD },
+                        { order: 2, layoutType: StepLayoutType.BANNER },
+                        { order: 3, layoutType: StepLayoutType.TRANSFORM_TABLE },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.GRID_2 },
+                    ],
+                },
+                {
+                    order: 3,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_14]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.RULE_CARD },
+                        { order: 2, layoutType: StepLayoutType.RULE_CARD },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.GRID_2 },
+                    ],
+                },
+                {
+                    order: 3,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.GRID_2 },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_15]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.RULE_CARD },
+                        { order: 2, layoutType: StepLayoutType.BANNER },
+                        { order: 3, layoutType: StepLayoutType.TILE_GROUPS },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.GRID_2 },
+                        { order: 2, layoutType: StepLayoutType.BLOCKS },
+                    ],
+                },
+                {
+                    order: 3,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_16]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.RULE_CARD },
+                        { order: 2, layoutType: StepLayoutType.RULE_CARD },
+                    ],
+                },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.EXAMPLES,
+            steps: [
+                {
+                    order: 2,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.TRANSFORM_TABLE },
+                    ],
+                },
+                {
+                    order: 3,
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    hasTab: true,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.QURAN_EXAMPLES },
+                    ],
+                },
+            ],
+        },
+    ],
 };
 
 /**
@@ -367,4 +774,13 @@ export const DAY_PATTERN_DEFAULT_PHASES: Record<DayPattern, PhaseType[]> = {
     [DayPattern.PATTERN_5]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
     [DayPattern.PATTERN_6]: [PhaseType.TRAINING],
     [DayPattern.PATTERN_7]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_8]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_9]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_10]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_11]: [PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_12]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_13]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_14]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_15]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_16]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
 };

@@ -10,6 +10,7 @@ export interface GridItem {
 export type GridLayoutData = {
     title?: string;
     subtitle?: string;
+    heading?: string;
     description?: string;
     items: GridItem[];
 };
@@ -51,11 +52,27 @@ export interface RuleCardLetter {
     audioUrl?: string;
 }
 
+export interface RuleCardFactItem {
+    text: string;
+    tone?: 'POSITIVE' | 'NEGATIVE' | 'NEUTRAL';
+}
+
+export interface RuleCardPointItem {
+    label?: string;
+    marker?: string;
+    text: string;
+    example?: string;
+}
+
 export interface RuleCardData {
+    kind?: string;
     tag?: string;
     term?: string;
     definition?: string;
-    letters: RuleCardLetter[];
+    hangingPoints?: boolean;
+    letters?: RuleCardLetter[];
+    facts?: RuleCardFactItem[];
+    points?: RuleCardPointItem[];
 }
 
 // ─── Numbered Notes ──────────────────────────────────────────────────────────
@@ -83,6 +100,8 @@ export interface BannerData {
     descriptionEn?: string;
     messageAr?: string;
     messageEn?: string;
+    labelAr?: string;
+    labelEn?: string;
     audioUrl?: string;
 }
 
@@ -107,6 +126,11 @@ export interface TransformTableRow {
 
 export interface TransformTableData {
     title?: string;
+    heading?: string;
+    description?: string;
+    caption?: string;
+    arrows?: boolean;
+    resultColumn?: number;
     columns: string[];
     rows: TransformTableRow[];
 }
@@ -140,6 +164,7 @@ export interface QuranExampleItem {
 
 export interface QuranExamplesData {
     title?: string;
+    heading?: string;
     examples: QuranExampleItem[];
 }
 
@@ -174,10 +199,40 @@ export interface NoteColumnsData {
     columns: NoteColumnItem[];
 }
 
+// ─── Tile Groups ─────────────────────────────────────────────────────────────
+// Used by: TILE-GROUPS
+export interface TileGroupItem {
+    label?: string;
+    items: Array<{ text: string; audioUrl?: string }>;
+}
+
+export interface TileGroupsData {
+    kind?: string;
+    heading?: string;
+    groups: TileGroupItem[];
+}
+
+// ─── Syllable Word Pairs ─────────────────────────────────────────────────────
+// Used by: SYLLABLE-WORD-PAIRS
+export interface SyllableWordPairEntry {
+    syllable: { text: string; audioUrl?: string };
+    word: { text: string; audioUrl?: string };
+}
+
+export interface SyllableWordPairsData {
+    heading?: string;
+    syllableLabel?: string;
+    wordLabel?: string;
+    table?: boolean;
+    pairs: SyllableWordPairEntry[];
+}
+
 // ─── Blocks (Composite Layout) ───────────────────────────────────────────────
 // Used by: BLOCKS
 export interface StepBlockItem {
-    layoutType: Exclude<StepLayoutType, StepLayoutType.BLOCKS>;
+    layoutType: StepLayoutType;
+    tabNameAr?: string;
+    tabNameEn?: string;
     data: Record<string, unknown>;
 }
 
@@ -185,7 +240,7 @@ export interface BlocksLayoutData {
     blocks: StepBlockItem[];
 }
 
-// ─── Discriminated union of ALL 12 layout data shapes ────────────────────────
+// ─── Discriminated union of ALL layout data shapes ───────────────────────────
 export type StepLayoutData =
     | { layoutType: StepLayoutType.GRID_2; data: GridLayoutData }
     | { layoutType: StepLayoutType.GRID_3; data: GridLayoutData }
@@ -200,4 +255,6 @@ export type StepLayoutData =
     | { layoutType: StepLayoutType.QURAN_EXAMPLES; data: QuranExamplesData }
     | { layoutType: StepLayoutType.NOTEBOOK_PAIRS; data: NotebookPairsData }
     | { layoutType: StepLayoutType.NOTE_COLUMNS; data: NoteColumnsData }
+    | { layoutType: StepLayoutType.TILE_GROUPS; data: TileGroupsData }
+    | { layoutType: StepLayoutType.SYLLABLE_WORD_PAIRS; data: SyllableWordPairsData }
     | { layoutType: StepLayoutType.BLOCKS; data: BlocksLayoutData };

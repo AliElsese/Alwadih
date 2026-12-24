@@ -753,4 +753,498 @@ export const dayContentPatternExamples: Record<DayPattern, DayContentSwaggerExam
             ],
         },
     },
+    [DayPattern.PATTERN_8]: {
+        summary: 'PATTERN_8 (RULE-CARD + facts/INFO, BANNER + labelAr/En, TRANSFORM-TABLE, GRID-5, PARTS-TO-WORD, QURAN-EXAMPLES)',
+        description: 'Part 2 Pattern 8 example payload.',
+        value: {
+            steps: [
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 1,
+                    data: {
+                        blocks: [
+                            {
+                                layoutType: StepLayoutType.RULE_CARD,
+                                data: {
+                                    tag: 'القاعدة',
+                                    term: 'التنوين',
+                                    definition: 'هُوَ نُونٌ زَائِدَة، تُنْطَق وَلَا تُكْتَب، سَاكِنَة فِي آخِر الْكَلِمَة.',
+                                    facts: [
+                                        { text: 'تُنطق', tone: 'POSITIVE' },
+                                        { text: 'لا تُكتب', tone: 'NEGATIVE' },
+                                        { text: 'في آخر الكلمة', tone: 'NEUTRAL' },
+                                    ],
+                                },
+                            },
+                            {
+                                layoutType: StepLayoutType.BANNER,
+                                data: { descriptionAr: 'استمع، ولاحظ النون التي تُسمع ولا تُكتب.', descriptionEn: 'Listen, and notice the nun.', type: 'SOUND' },
+                            },
+                            {
+                                layoutType: StepLayoutType.TRANSFORM_TABLE,
+                                data: {
+                                    columns: ['الحرف المضموم', 'يُنطق', 'يُكتب'],
+                                    rows: [{ cells: [{ text: 'بُ' }, { text: 'بُ**ن**' }, { text: 'بٌ' }] }],
+                                },
+                            },
+                            {
+                                layoutType: StepLayoutType.RULE_CARD,
+                                data: { kind: 'INFO', tag: 'معلومة', definition: 'يعتبر التنوين بالضم أسهل أنواع التنوين.' },
+                            },
+                            {
+                                layoutType: StepLayoutType.BANNER,
+                                data: { type: 'SOUND', labelAr: 'حروف أخرى اضغط لتسمعها', labelEn: 'More letters: tap to hear them' },
+                            },
+                            {
+                                layoutType: StepLayoutType.GRID_5,
+                                data: { items: [{ text: 'جٌ', audioUrl: 'asset:assets/ArabicLetters-audio/Jeem/Jeem1.mp3' }] },
+                            },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الكلمات',
+                    tabNameEn: 'Words',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 2,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { descriptionAr: 'اضغط على الكلمة لتسمعها.', descriptionEn: 'Tap the word.', type: 'INFO' } },
+                            {
+                                layoutType: StepLayoutType.PARTS_TO_WORD,
+                                data: {
+                                    words: [
+                                        {
+                                            parts: [{ text: 'رَ' }, { text: 'قِيـ' }, { text: 'ـبٌ', isHighlighted: true }],
+                                            word: { text: 'رَقِيبٌ' },
+                                        },
+                                    ],
+                                },
+                            },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الجُمل',
+                    tabNameEn: 'Sentences',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 3,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { descriptionAr: 'استمع إلى الآيات.', descriptionEn: 'Listen to the verses.', type: 'SOUND' } },
+                            {
+                                layoutType: StepLayoutType.QURAN_EXAMPLES,
+                                data: { examples: [{ text: 'عَذَابٌ وَاصِبٌ', surah: 37, ayah: 9, target: 'mushaf' }] },
+                            },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+    [DayPattern.PATTERN_9]: {
+        summary: 'PATTERN_9 (RULE-CARD, BANNER, GRID-5, TRANSFORM-TABLE, PARTS-TO-WORD x3, QURAN-EXAMPLES)',
+        description: 'Part 2 Pattern 9 example payload.',
+        value: {
+            steps: [
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 1,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.RULE_CARD, data: { kind: 'INFO', term: '( أ، ب الساكنة )' } },
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'SOUND', descriptionAr: 'استمع للسكون.' } },
+                            { layoutType: StepLayoutType.GRID_5, data: { items: [{ text: 'أَبْ' }] } },
+                            {
+                                layoutType: StepLayoutType.TRANSFORM_TABLE,
+                                data: { columns: ['المقطع', 'النطق'], rows: [{ cells: [{ text: 'أَ + بْ' }, { text: 'أَبْ' }] }] },
+                            },
+                            { layoutType: StepLayoutType.RULE_CARD, data: { kind: 'INFO', tag: 'معلومة', definition: 'السكون هو عكس الحركة.' } },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الكلمات',
+                    tabNameEn: 'Words',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 2,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.PARTS_TO_WORD, data: { words: [{ parts: [{ text: 'أَبْـ' }, { text: 'ـصَارُ' }], word: { text: 'أَبْصَارُ' } }] } },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الجُمل',
+                    tabNameEn: 'Sentences',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 3,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'أمثلة قرآنية.' } },
+                            { layoutType: StepLayoutType.QURAN_EXAMPLES, data: { examples: [{ text: 'وَتَبَّ', surah: 111, ayah: 1, target: 'mushaf' }] } },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+    [DayPattern.PATTERN_10]: {
+        summary: 'PATTERN_10 (RULE-CARD + points, TILE-GROUPS, SYLLABLE-WORD-PAIRS, QURAN-EXAMPLES)',
+        description: 'Part 2 Pattern 10 example payload.',
+        value: {
+            steps: [
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 1,
+                    data: {
+                        blocks: [
+                            {
+                                layoutType: StepLayoutType.RULE_CARD,
+                                data: {
+                                    tag: 'القاعدة',
+                                    term: 'ٱللَّامُ ٱلشَّمْسِيَّة',
+                                    points: [{ label: 'تَعْرِيفُهَا', text: 'هِيَ لَام تُكْتَب وَلَا تُنْطَق.' }],
+                                },
+                            },
+                            {
+                                layoutType: StepLayoutType.TILE_GROUPS,
+                                data: {
+                                    heading: 'اخْتَارَت اللام الشَّمسِيَّة ١٤ حَرْفًا',
+                                    groups: [{ label: '٦ أخوات', items: [{ text: 'س ، ش' }] }],
+                                },
+                            },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الكلمات',
+                    tabNameEn: 'Words',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 2,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'اقرأ المقطع ثم الكلمة.' } },
+                            {
+                                layoutType: StepLayoutType.SYLLABLE_WORD_PAIRS,
+                                data: { heading: 'اقرأ: المقطع ثم الكلمة', pairs: [{ syllable: { text: 'أَنَّـ' }, word: { text: 'ٱلنَّجْوَىٰ' } }] },
+                            },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الجُمل',
+                    tabNameEn: 'Sentences',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 3,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'أمثلة قرآنية.' } },
+                            { layoutType: StepLayoutType.QURAN_EXAMPLES, data: { examples: [{ text: 'وَٱلشَّمْسِ وَضُحَىٰهَا', surah: 91, ayah: 1, target: 'mushaf' }] } },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+    [DayPattern.PATTERN_11]: {
+        summary: 'PATTERN_11 (EXAMPLES only: SYLLABLE-WORD-PAIRS x2, QURAN-EXAMPLES)',
+        description: 'Part 2 Pattern 11 example payload.',
+        value: {
+            steps: [
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'تدريب ١',
+                    tabNameEn: 'Practice 1',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 1,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'تدريب ١.' } },
+                            { layoutType: StepLayoutType.SYLLABLE_WORD_PAIRS, data: { pairs: [{ syllable: { text: 'أَظِّ' }, word: { text: 'ٱلظِّلِّ' } }] } },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'تدريب ٢',
+                    tabNameEn: 'Practice 2',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 2,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'تدريب ٢.' } },
+                            {
+                                layoutType: StepLayoutType.SYLLABLE_WORD_PAIRS,
+                                data: { syllableLabel: 'المقطع', wordLabel: 'الآية', pairs: [{ syllable: { text: 'طُرِّ' }, word: { text: 'ٱللَّهُ يَبْسُطُ ٱلرِّزْقَ' } }] },
+                            },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 3,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'أمثلة قرآنية.' } },
+                            { layoutType: StepLayoutType.QURAN_EXAMPLES, data: { examples: [{ text: 'ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ', surah: 1, ayah: 6, target: 'mushaf' }] } },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+    [DayPattern.PATTERN_12]: {
+        summary: 'PATTERN_12 (RULE-CARD + hangingPoints, TRANSFORM-TABLE + arrows/resultColumn, QURAN-EXAMPLES)',
+        description: 'Part 2 Pattern 12 example payload.',
+        value: {
+            steps: [
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 1,
+                    data: {
+                        blocks: [
+                            {
+                                layoutType: StepLayoutType.RULE_CARD,
+                                data: {
+                                    tag: 'القاعدة',
+                                    term: 'همزة القطع وهمزة الوصل',
+                                    hangingPoints: true,
+                                    points: [{ label: 'همزة القطع', text: 'تأتي في أول ووسط وآخر الكلمة.', example: 'أَمْوَٰلَهُمْ' }],
+                                },
+                            },
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'SOUND', descriptionAr: 'استمع وقارن.' } },
+                            {
+                                layoutType: StepLayoutType.TRANSFORM_TABLE,
+                                data: {
+                                    description: '★★ تدريب ★★',
+                                    arrows: false,
+                                    resultColumn: 1,
+                                    columns: ['المقطع', 'همزة الوصل', 'همزة القطع'],
+                                    rows: [{ cells: [{ text: 'فَعْـ' }, { text: 'فَٱعْبُدْ' }, { text: 'فَأَعْرِضْ' }] }],
+                                },
+                            },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 2,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'أمثلة قرآنية.' } },
+                            { layoutType: StepLayoutType.QURAN_EXAMPLES, data: { examples: [{ text: 'فَٱعْبُدْهُ', surah: 19, ayah: 65, target: 'mushaf' }] } },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+    [DayPattern.PATTERN_13]: {
+        summary: 'PATTERN_13 (RULE-CARD, TRANSFORM-TABLE, GRID-2 + heading, QURAN-EXAMPLES)',
+        description: 'Part 2 Pattern 13 example payload.',
+        value: {
+            steps: [
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 1,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.RULE_CARD, data: { tag: 'القاعدة', term: 'همزة الوصل', definition: 'تسقط في وصل الكلام.' } },
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'SOUND', descriptionAr: 'استمع.' } },
+                            { layoutType: StepLayoutType.TRANSFORM_TABLE, data: { columns: ['نطقًا', 'كتابة'], rows: [{ cells: [{ text: 'وَصْـ' }, { text: 'وَٱصْبِرْ' }] }] } },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الكلمات',
+                    tabNameEn: 'Words',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 2,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'اقرأ الكلمات.' } },
+                            { layoutType: StepLayoutType.GRID_2, data: { heading: 'أمثلة', items: [{ text: 'وَٱصْبِرْ' }] } },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الجُمل',
+                    tabNameEn: 'Sentences',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 3,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'أمثلة قرآنية.' } },
+                            { layoutType: StepLayoutType.QURAN_EXAMPLES, data: { examples: [{ text: 'وَٱصْبِرْ لِحُكْمِ رَبِّكَ', surah: 52, ayah: 48, target: 'mushaf' }] } },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+    [DayPattern.PATTERN_14]: {
+        summary: 'PATTERN_14 (RULE-CARD x2, GRID-2 x2)',
+        description: 'Part 2 Pattern 14 example payload.',
+        value: {
+            steps: [
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 1,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.RULE_CARD, data: { tag: 'القاعدة', term: 'الابتداء بهمزة الوصل', points: [{ marker: '١.', text: 'تنطق مفتوحة مع لام التعريف.' }] } },
+                            { layoutType: StepLayoutType.RULE_CARD, data: { kind: 'INFO', tag: 'اللام الشمسية', definition: 'لام تكتب ولا تنطق.' } },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'القمرية',
+                    tabNameEn: 'Moon Lam',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 2,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'أمثلة اللام القمرية.' } },
+                            { layoutType: StepLayoutType.GRID_2, data: { items: [{ text: 'ٱلْحَمْدُ' }] } },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الشمسية',
+                    tabNameEn: 'Sun Lam',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 3,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'أمثلة اللام الشمسية.' } },
+                            { layoutType: StepLayoutType.GRID_2, data: { items: [{ text: 'ٱلنَّاسِ' }] } },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+    [DayPattern.PATTERN_15]: {
+        summary: 'PATTERN_15 (RULE-CARD, TILE-GROUPS, nested BLOCKS tabs with GRID-2 & SYLLABLE-WORD-PAIRS, QURAN-EXAMPLES)',
+        description: 'Part 2 Pattern 15 example payload.',
+        value: {
+            steps: [
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 1,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.RULE_CARD, data: { tag: 'القاعدة', term: 'كيفية الابتداء بهمزة الوصل', definition: 'تُضم أو تُكسر حسب ثالث الفعل.' } },
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'SOUND', descriptionAr: 'استمع للأسماء السماعية.' } },
+                            { layoutType: StepLayoutType.TILE_GROUPS, data: { kind: 'INFO', groups: [{ label: 'الأسماء السماعية', items: [{ text: 'ٱبْنَ' }] }] } },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الكلمات',
+                    tabNameEn: 'Words',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 2,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.GRID_2, tabNameAr: 'المضمومة', tabNameEn: 'With dammah', data: { heading: 'أمثلة', items: [{ text: 'ٱسْكُنْ' }] } },
+                            {
+                                layoutType: StepLayoutType.BLOCKS,
+                                tabNameAr: 'المكسورة',
+                                tabNameEn: 'With kasrah',
+                                data: {
+                                    blocks: [
+                                        { layoutType: StepLayoutType.GRID_2, data: { heading: 'الأسماء السماعية', items: [{ text: 'ٱبْنَ' }] } },
+                                        { layoutType: StepLayoutType.SYLLABLE_WORD_PAIRS, data: { table: true, pairs: [{ syllable: { text: 'اِ' }, word: { text: 'ٱبْنَ مَرْيَمَ' } }] } },
+                                    ],
+                                },
+                            },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الجُمل',
+                    tabNameEn: 'Sentences',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 3,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'أمثلة قرآنية.' } },
+                            { layoutType: StepLayoutType.QURAN_EXAMPLES, data: { examples: [{ text: 'ٱهْدِنَا ٱلصِّرَٰطَ', surah: 1, ayah: 6, target: 'mushaf' }] } },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+    [DayPattern.PATTERN_16]: {
+        summary: 'PATTERN_16 (RULE-CARD x2, TRANSFORM-TABLE + caption, QURAN-EXAMPLES)',
+        description: 'Part 2 Pattern 16 example payload.',
+        value: {
+            steps: [
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 1,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.RULE_CARD, data: { tag: 'القاعدة', term: 'التقاء الساكنين', definition: 'العرب لا تجمع بين ساكنين.' } },
+                            { layoutType: StepLayoutType.RULE_CARD, data: { kind: 'INFO', tag: 'معلومة', definition: 'يُحذف حرف المد عند التقاء الساكنين.' } },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الكلمات',
+                    tabNameEn: 'Words',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 2,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'لاحظ النطق.' } },
+                            {
+                                layoutType: StepLayoutType.TRANSFORM_TABLE,
+                                data: { caption: 'أمثلة: نطقًا ← كتابة', columns: ['نطقًا', 'كتابة'], rows: [{ cells: [{ text: 'فِنَّـ' }, { text: 'فِى ٱلنَّارِ' }] }] },
+                            },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.EXAMPLES,
+                    tabNameAr: 'الجُمل',
+                    tabNameEn: 'Sentences',
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 3,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'INFO', descriptionAr: 'أمثلة قرآنية.' } },
+                            { layoutType: StepLayoutType.QURAN_EXAMPLES, data: { examples: [{ text: 'فِى ٱلنَّارِ', surah: 2, ayah: 175, target: 'mushaf' }] } },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
 };

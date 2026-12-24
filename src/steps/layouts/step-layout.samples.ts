@@ -288,6 +288,30 @@ export const stepLayoutSamples: Record<StepLayoutType, Record<string, unknown>> 
     [StepLayoutType.QURAN_EXAMPLES]: QURAN_EXAMPLES_SAMPLE_DATA,
     [StepLayoutType.NOTEBOOK_PAIRS]: NOTEBOOK_PAIRS_SAMPLE_DATA,
     [StepLayoutType.NOTE_COLUMNS]: NOTE_COLUMNS_SAMPLE_DATA,
+    [StepLayoutType.TILE_GROUPS]: {
+        heading: 'اخْتَارَت اللام الشَّمسِيَّة ١٤ حَرْفًا',
+        groups: [
+            {
+                label: '٦ أخوات',
+                items: [{ text: 'س ، ش' }, { text: 'ر ، ز' }, { text: 'د ، ذ' }],
+            },
+            {
+                label: '٢ أصحاب',
+                items: [{ text: 'ل ، ن' }],
+            },
+        ],
+    },
+    [StepLayoutType.SYLLABLE_WORD_PAIRS]: {
+        heading: 'اقرأ: المقطع ثم الكلمة',
+        syllableLabel: 'المقطع',
+        wordLabel: 'الكلمة',
+        pairs: [
+            {
+                syllable: { text: 'أَنَّـ', audioUrl: 'asset:assets/ArabicLetters-audio/Noon/Noon1.mp3' },
+                word: { text: 'ٱلنَّجْوَىٰ', audioUrl: 'asset:assets/ArabicLetters-audio/Noon/Noon1.mp3' },
+            },
+        ],
+    },
     [StepLayoutType.BLOCKS]: {
         blocks: [
             { layoutType: StepLayoutType.BANNER, data: BANNER_SAMPLE_DATA },

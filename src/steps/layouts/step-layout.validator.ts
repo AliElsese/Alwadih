@@ -53,15 +53,19 @@ export function validateStepLayoutData(
             return validateNotebookPairsData(data);
         case StepLayoutType.NOTE_COLUMNS:
             return validateNoteColumnsData(data);
+        case StepLayoutType.TILE_GROUPS:
+            return validateTileGroupsData(data);
+        case StepLayoutType.SYLLABLE_WORD_PAIRS:
+            return validateSyllableWordPairsData(data);
         case StepLayoutType.BLOCKS:
-            return validateBlocksData(data);
+            return validateBlocksData(data, 0);
         default:
             return { valid: false, message: `No data validator defined for layoutType "${layoutType}".` };
     }
 }
 
 // ─── BLOCKS validator ─────────────────────────────────────────────────────────
-function validateBlocksData(data: Record<string, unknown>): ValidationResult {
+function validateBlocksData(data: Record<string, unknown>, depth = 0): ValidationResult {
     if (!Array.isArray(data.blocks) || data.blocks.length === 0) {
         return { valid: false, message: 'data.blocks is required and must be a non-empty array for BLOCKS layout.' };
     }
@@ -81,11 +85,11 @@ function validateBlocksData(data: Record<string, unknown>): ValidationResult {
             };
         }
 
-        if (blockLayoutType === StepLayoutType.BLOCKS) {
-            return {
-                valid: false,
-                message: `data.blocks[${i}].layoutType cannot be nested BLOCKS.`,
-            };
+        if (rec.tabNameAr !== undefined && (typeof rec.tabNameAr !== 'string' || rec.tabNameAr.trim() === '')) {
+            return { valid: false, message: `data.blocks[${i}].tabNameAr must be a non-empty string when provided.` };
+        }
+        if (rec.tabNameEn !== undefined && (typeof rec.tabNameEn !== 'string' || rec.tabNameEn.trim() === '')) {
+            return { valid: false, message: `data.blocks[${i}].tabNameEn must be a non-empty string when provided.` };
         }
 
         if (!rec.data || typeof rec.data !== 'object' || Array.isArray(rec.data)) {
@@ -93,6 +97,23 @@ function validateBlocksData(data: Record<string, unknown>): ValidationResult {
                 valid: false,
                 message: `data.blocks[${i}].data must be a non-null object.`,
             };
+        }
+
+        if (blockLayoutType === StepLayoutType.BLOCKS) {
+            if (depth >= 1) {
+                return {
+                    valid: false,
+                    message: `data.blocks[${i}].layoutType cannot exceed nested BLOCKS depth of 1.`,
+                };
+            }
+            const nestedRes = validateBlocksData(rec.data as Record<string, unknown>, depth + 1);
+            if (!nestedRes.valid) {
+                return {
+                    valid: false,
+                    message: `data.blocks[${i}] (BLOCKS): ${nestedRes.message}`,
+                };
+            }
+            continue;
         }
 
         const innerRes = validateStepLayoutData(
@@ -111,22 +132,75 @@ function validateBlocksData(data: Record<string, unknown>): ValidationResult {
 }
 
 // ─── RULE-CARD validator ──────────────────────────────────────────────────────
+const VALID_RULE_FACT_TONES: ReadonlySet<string> = new Set(['POSITIVE', 'NEGATIVE', 'NEUTRAL']);
+
 function validateRuleCardData(data: Record<string, unknown>): ValidationResult {
-    if (data.tag !== undefined && (typeof data.tag !== 'string' || data.tag.trim() === '')) {
-        return { valid: false, message: 'data.tag must be a non-empty string when provided.' };
+    for (const field of ['kind', 'tag', 'term', 'definition'] as const) {
+        if (data[field] !== undefined && (typeof data[field] !== 'string' || (data[field] as string).trim() === '')) {
+            return { valid: false, message: `data.${field} must be a non-empty string when provided.` };
+        }
     }
-    if (data.term !== undefined && (typeof data.term !== 'string' || data.term.trim() === '')) {
-        return { valid: false, message: 'data.term must be a non-empty string when provided.' };
+    if (data.hangingPoints !== undefined && typeof data.hangingPoints !== 'boolean') {
+        return { valid: false, message: 'data.hangingPoints must be a boolean when provided.' };
     }
-    if (data.definition !== undefined && (typeof data.definition !== 'string' || data.definition.trim() === '')) {
-        return { valid: false, message: 'data.definition must be a non-empty string when provided.' };
+    if (data.letters !== undefined) {
+        if (!Array.isArray(data.letters) || data.letters.length === 0) {
+            return { valid: false, message: 'data.letters must be a non-empty array when provided.' };
+        }
+        for (let i = 0; i < data.letters.length; i++) {
+            const res = validateTextOptionalAudio(data.letters[i], `data.letters[${i}]`);
+            if (!res.valid) return res;
+        }
     }
-    if (!Array.isArray(data.letters) || data.letters.length === 0) {
-        return { valid: false, message: 'data.letters is required and must be a non-empty array.' };
+    if (data.facts !== undefined) {
+        if (!Array.isArray(data.facts) || data.facts.length === 0) {
+            return { valid: false, message: 'data.facts must be a non-empty array when provided.' };
+        }
+        for (let i = 0; i < data.facts.length; i++) {
+            const fact = data.facts[i];
+            if (typeof fact !== 'object' || fact === null) {
+                return { valid: false, message: `data.facts[${i}] must be an object.` };
+            }
+            const rec = fact as Record<string, unknown>;
+            if (typeof rec.text !== 'string' || rec.text.trim() === '') {
+                return { valid: false, message: `data.facts[${i}].text is required and must be a non-empty string.` };
+            }
+            if (rec.tone !== undefined && (typeof rec.tone !== 'string' || !VALID_RULE_FACT_TONES.has(rec.tone))) {
+                return { valid: false, message: `data.facts[${i}].tone must be POSITIVE, NEGATIVE, or NEUTRAL.` };
+            }
+        }
     }
-    for (let i = 0; i < data.letters.length; i++) {
-        const res = validateTextOptionalAudio(data.letters[i], `data.letters[${i}]`);
-        if (!res.valid) return res;
+    if (data.points !== undefined) {
+        if (!Array.isArray(data.points) || data.points.length === 0) {
+            return { valid: false, message: 'data.points must be a non-empty array when provided.' };
+        }
+        for (let i = 0; i < data.points.length; i++) {
+            const point = data.points[i];
+            if (typeof point !== 'object' || point === null) {
+                return { valid: false, message: `data.points[${i}] must be an object.` };
+            }
+            const rec = point as Record<string, unknown>;
+            if (typeof rec.text !== 'string' || rec.text.trim() === '') {
+                return { valid: false, message: `data.points[${i}].text is required and must be a non-empty string.` };
+            }
+            for (const optField of ['label', 'marker', 'example'] as const) {
+                if (rec[optField] !== undefined && (typeof rec[optField] !== 'string' || (rec[optField] as string).trim() === '')) {
+                    return { valid: false, message: `data.points[${i}].${optField} must be a non-empty string when provided.` };
+                }
+            }
+        }
+    }
+    if (
+        data.term === undefined &&
+        data.definition === undefined &&
+        data.letters === undefined &&
+        data.facts === undefined &&
+        data.points === undefined
+    ) {
+        return {
+            valid: false,
+            message: 'RULE-CARD requires at least one of term, definition, letters, facts, or points.',
+        };
     }
     return { valid: true };
 }
@@ -152,7 +226,7 @@ function validateNumberedNotesData(data: Record<string, unknown>): ValidationRes
 
 // ─── BANNER validator ─────────────────────────────────────────────────────────
 function validateBannerData(data: Record<string, unknown>): ValidationResult {
-    const optionalTextFields = ['descriptionAr', 'descriptionEn', 'messageAr', 'messageEn', 'audioUrl'] as const;
+    const optionalTextFields = ['descriptionAr', 'descriptionEn', 'messageAr', 'messageEn', 'labelAr', 'labelEn', 'audioUrl'] as const;
     for (const field of optionalTextFields) {
         if (data[field] !== undefined && (typeof data[field] !== 'string' || (data[field] as string).trim() === '')) {
             return { valid: false, message: `data.${field} must be a non-empty string when provided.` };
@@ -218,8 +292,16 @@ function validateBannerData(data: Record<string, unknown>): ValidationResult {
 
 // ─── TRANSFORM-TABLE validator ────────────────────────────────────────────────
 function validateTransformTableData(data: Record<string, unknown>): ValidationResult {
-    if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
-        return { valid: false, message: 'data.title must be a non-empty string when provided.' };
+    for (const optStr of ['title', 'heading', 'description', 'caption'] as const) {
+        if (data[optStr] !== undefined && (typeof data[optStr] !== 'string' || (data[optStr] as string).trim() === '')) {
+            return { valid: false, message: `data.${optStr} must be a non-empty string when provided.` };
+        }
+    }
+    if (data.arrows !== undefined && typeof data.arrows !== 'boolean') {
+        return { valid: false, message: 'data.arrows must be a boolean when provided.' };
+    }
+    if (data.resultColumn !== undefined && (typeof data.resultColumn !== 'number' || !Number.isInteger(data.resultColumn) || data.resultColumn < 0)) {
+        return { valid: false, message: 'data.resultColumn must be a non-negative integer when provided.' };
     }
     if (!Array.isArray(data.columns) || data.columns.length === 0) {
         return { valid: false, message: 'data.columns is required and must be a non-empty array of strings.' };
@@ -314,6 +396,9 @@ function validateQuranExamplesData(data: Record<string, unknown>): ValidationRes
     }
     if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
         return { valid: false, message: 'data.title must be a non-empty string when provided.' };
+    }
+    if (data.heading !== undefined && (typeof data.heading !== 'string' || data.heading.trim() === '')) {
+        return { valid: false, message: 'data.heading must be a non-empty string when provided.' };
     }
     if (!Array.isArray(data.examples) || data.examples.length === 0) {
         return { valid: false, message: 'data.examples is required and must be a non-empty array.' };
@@ -424,6 +509,63 @@ function validateNoteColumnsData(data: Record<string, unknown>): ValidationResul
                 return { valid: false, message: `data.columns[${c}].items[${i}] must be a non-empty string.` };
             }
         }
+    }
+    return { valid: true };
+}
+
+// ─── TILE-GROUPS validator ────────────────────────────────────────────────────
+function validateTileGroupsData(data: Record<string, unknown>): ValidationResult {
+    for (const field of ['kind', 'heading'] as const) {
+        if (data[field] !== undefined && (typeof data[field] !== 'string' || (data[field] as string).trim() === '')) {
+            return { valid: false, message: `data.${field} must be a non-empty string when provided.` };
+        }
+    }
+    if (!Array.isArray(data.groups) || data.groups.length === 0) {
+        return { valid: false, message: 'data.groups is required and must be a non-empty array.' };
+    }
+    for (let g = 0; g < data.groups.length; g++) {
+        const group = data.groups[g];
+        if (typeof group !== 'object' || group === null) {
+            return { valid: false, message: `data.groups[${g}] must be an object.` };
+        }
+        const rec = group as Record<string, unknown>;
+        if (rec.label !== undefined && (typeof rec.label !== 'string' || rec.label.trim() === '')) {
+            return { valid: false, message: `data.groups[${g}].label must be a non-empty string when provided.` };
+        }
+        if (!Array.isArray(rec.items) || rec.items.length === 0) {
+            return { valid: false, message: `data.groups[${g}].items is required and must be a non-empty array.` };
+        }
+        for (let i = 0; i < rec.items.length; i++) {
+            const itemRes = validateTextOptionalAudio(rec.items[i], `data.groups[${g}].items[${i}]`);
+            if (!itemRes.valid) return itemRes;
+        }
+    }
+    return { valid: true };
+}
+
+// ─── SYLLABLE-WORD-PAIRS validator ────────────────────────────────────────────
+function validateSyllableWordPairsData(data: Record<string, unknown>): ValidationResult {
+    for (const field of ['heading', 'syllableLabel', 'wordLabel'] as const) {
+        if (data[field] !== undefined && (typeof data[field] !== 'string' || (data[field] as string).trim() === '')) {
+            return { valid: false, message: `data.${field} must be a non-empty string when provided.` };
+        }
+    }
+    if (data.table !== undefined && typeof data.table !== 'boolean') {
+        return { valid: false, message: 'data.table must be a boolean when provided.' };
+    }
+    if (!Array.isArray(data.pairs) || data.pairs.length === 0) {
+        return { valid: false, message: 'data.pairs is required and must be a non-empty array.' };
+    }
+    for (let p = 0; p < data.pairs.length; p++) {
+        const pair = data.pairs[p];
+        if (typeof pair !== 'object' || pair === null) {
+            return { valid: false, message: `data.pairs[${p}] must be an object.` };
+        }
+        const rec = pair as Record<string, unknown>;
+        const sylRes = validateTextOptionalAudio(rec.syllable, `data.pairs[${p}].syllable`);
+        if (!sylRes.valid) return sylRes;
+        const wordRes = validateTextOptionalAudio(rec.word, `data.pairs[${p}].word`);
+        if (!wordRes.valid) return wordRes;
     }
     return { valid: true };
 }
@@ -608,6 +750,10 @@ function validateGridData(data: Record<string, unknown>): ValidationResult {
 
     if (data.description !== undefined && (typeof data.description !== 'string' || data.description.trim() === '')) {
         return { valid: false, message: 'data.description must be a non-empty string when provided.' };
+    }
+
+    if (data.heading !== undefined && (typeof data.heading !== 'string' || data.heading.trim() === '')) {
+        return { valid: false, message: 'data.heading must be a non-empty string when provided.' };
     }
 
     if (!Array.isArray(data.items)) {

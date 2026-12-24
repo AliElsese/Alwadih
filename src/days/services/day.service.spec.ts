@@ -105,9 +105,9 @@ describe('DayService & Day/Step integration', () => {
         );
     });
 
-    it('getDayPatterns returns all 7 Part 1 patterns with their layouts and sampleData', () => {
+    it('getDayPatterns returns all 16 patterns with their layouts and sampleData', () => {
         const res = dayService.getDayPatterns(AppLanguage.EN);
-        expect(res.count).toBe(7);
+        expect(res.count).toBe(16);
         expect(res.patterns[0].pattern).toBe(DayPattern.PATTERN_1);
         expect(res.patterns[0].defaultPhases).toEqual([PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING]);
         expect(res.patterns[0].allowedLayouts).toEqual([StepLayoutType.BLOCKS]);

@@ -82,7 +82,7 @@ export class UpdateDayDto {
         example: DayPattern.PATTERN_1,
     })
     @IsOptional()
-    @IsEnum(DayPattern, { message: 'Pattern must be a valid DayPattern (PATTERN_1 through PATTERN_7).' })
+    @IsEnum(DayPattern, { message: 'Pattern must be a valid DayPattern (PATTERN_1 through PATTERN_16).' })
     pattern?: DayPattern;
 
     @ApiPropertyOptional({
