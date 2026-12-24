@@ -41,7 +41,10 @@ export class SupportService {
             const existingRequest = await this.SupportRequestModel.findOne({
                 userId: userObjectId,
                 idempotencyKey: normalizedKey,
-            });
+            })
+                .select('userId category message status createdAt')
+                .lean()
+                .exec();
 
             if (existingRequest) {
                 return this.formatResponse(existingRequest, msg.supportDuplicateRetrieved);
@@ -65,7 +68,10 @@ export class SupportService {
                 const existingRequest = await this.SupportRequestModel.findOne({
                     userId: userObjectId,
                     idempotencyKey: normalizedKey,
-                });
+                })
+                    .select('userId category message status createdAt')
+                    .lean()
+                    .exec();
 
                 if (existingRequest) {
                     return this.formatResponse(existingRequest, msg.supportDuplicateRetrieved);

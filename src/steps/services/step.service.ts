@@ -2,6 +2,7 @@ import {
     BadRequestException,
     Injectable,
     NotFoundException,
+    Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
@@ -23,6 +24,7 @@ import {
 } from '../../common/utils/order.util.js';
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
+import { AppCacheService, CACHE_PREFIX, CACHE_TTL_MS } from '../../common/cache/app-cache.service.js';
 
 const DAY_POPULATE_FIELDS = 'nameAr nameEn pattern dayPhases lessonId';
 
@@ -32,6 +34,7 @@ export class StepService {
         @InjectModel(Step.name) private StepModel: Model<Step>,
         @InjectModel(Day.name) private DayModel: Model<Day>,
         private readonly curriculumCleanupService: CurriculumCleanupService,
+        @Optional() private readonly cache?: AppCacheService,
     ) { }
 
     /**
@@ -72,6 +75,7 @@ export class StepService {
         });
 
         await createdStep.populate('dayId', DAY_POPULATE_FIELDS);
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.stepCreatedSuccess,
@@ -86,39 +90,48 @@ export class StepService {
         query: GetStepsQueryDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
-        const msg = getMessages(lang);
-        const filter: Record<string, string> = {};
+        const loader = async () => {
+            const msg = getMessages(lang);
+            const filter: Record<string, string> = {};
 
-        if (query.dayId) {
-            await this.ensureDayExists(query.dayId, msg);
-            filter.dayId = query.dayId;
-        }
-        if (query.phaseType) {
-            filter.phaseType = query.phaseType;
-        }
+            if (query.dayId) {
+                await this.ensureDayExists(query.dayId, msg);
+                filter.dayId = query.dayId;
+            }
+            if (query.phaseType) {
+                filter.phaseType = query.phaseType;
+            }
 
-        const pagination = resolvePagination(query);
-        const dbQuery = this.StepModel.find(filter)
-            .sort({ order: 1, createdAt: 1 })
-            .populate('dayId', DAY_POPULATE_FIELDS);
+            const pagination = resolvePagination(query);
+            const dbQuery = this.StepModel.find(filter)
+                .sort({ order: 1, createdAt: 1 })
+                .populate('dayId', DAY_POPULATE_FIELDS);
 
-        if (pagination.enabled) {
-            dbQuery.skip(pagination.skip).limit(pagination.limit);
-        }
+            if (pagination.enabled) {
+                dbQuery.skip(pagination.skip).limit(pagination.limit);
+            }
 
-        const [steps, totalItems] = await Promise.all([
-            dbQuery.exec(),
-            pagination.enabled ? this.StepModel.countDocuments(filter).exec() : Promise.resolve(0),
-        ]);
+            const [steps, totalItems] = await Promise.all([
+                dbQuery.lean().exec(),
+                pagination.enabled ? this.StepModel.countDocuments(filter).exec() : Promise.resolve(0),
+            ]);
 
-        return {
-            message: msg.stepsRetrievedSuccess,
-            count: steps.length,
-            ...(pagination.enabled
-                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
-                : {}),
-            steps: steps.map((step) => this.formatStep(step)),
+            return {
+                message: msg.stepsRetrievedSuccess,
+                count: steps.length,
+                ...(pagination.enabled
+                    ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                    : {}),
+                steps: steps.map((step) => this.formatStep(step as unknown as Step)),
+            };
         };
+
+        if (this.cache) {
+            const cacheKey = `${CACHE_PREFIX.CURRICULUM}steps:list:${lang}:${query.dayId ?? 'all'}:${query.phaseType ?? 'all'}:${query.page ?? 'all'}:${query.limit ?? 'all'}`;
+            return this.cache.getOrSet(cacheKey, CACHE_TTL_MS.CURRICULUM, loader);
+        }
+
+        return loader();
     }
 
     /**
@@ -131,18 +144,31 @@ export class StepService {
         const msg = getMessages(lang);
         this.validateStepId(id, msg);
 
-        const step = await this.StepModel.findById(id)
-            .populate('dayId', DAY_POPULATE_FIELDS)
-            .exec();
+        const loader = async () => {
+            const step = await this.StepModel.findById(id)
+                .populate('dayId', DAY_POPULATE_FIELDS)
+                .lean()
+                .exec();
 
-        if (!step) {
-            throw new NotFoundException(msg.stepNotFound);
+            if (!step) {
+                throw new NotFoundException(msg.stepNotFound);
+            }
+
+            return {
+                message: msg.stepRetrievedSuccess,
+                step: this.formatStep(step as unknown as Step),
+            };
+        };
+
+        if (this.cache) {
+            return this.cache.getOrSet(
+                `${CACHE_PREFIX.CURRICULUM}steps:id:${lang}:${id}`,
+                CACHE_TTL_MS.CURRICULUM,
+                loader,
+            );
         }
 
-        return {
-            message: msg.stepRetrievedSuccess,
-            step: this.formatStep(step),
-        };
+        return loader();
     }
 
     /**
@@ -258,6 +284,8 @@ export class StepService {
             await shiftOrdersAfterDelete(this.StepModel, existingStep.order, { dayId: oldDayId });
         }
 
+        this.cache?.invalidateCurriculum();
+
         return {
             message: msg.stepUpdatedSuccess,
             step: this.formatStep(updatedStep!),
@@ -285,6 +313,7 @@ export class StepService {
         const dayId = (step.dayId as unknown as { _id?: unknown })?._id ?? step.dayId;
         await this.curriculumCleanupService.deleteFromStep(step._id);
         await shiftOrdersAfterDelete(this.StepModel, step.order, { dayId });
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.stepDeletedSuccess,

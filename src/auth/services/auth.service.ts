@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional, UnauthorizedException } from '@nestjs/common';
 import { SignupDto } from '../dtos/signup.dto.js';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from '../schemas/user.schema.js';
@@ -19,6 +19,7 @@ import { ConfigService } from '@nestjs/config';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { UserRole } from '../enums/auth.enum.js';
+import { AppCacheService } from '../../common/cache/app-cache.service.js';
 import {
     OTP_EXPIRY_MS,
     assertNotOtpBlocked,
@@ -34,6 +35,7 @@ export class AuthService {
         private jwtService: JwtService,
         private mailService: MailService,
         private configService: ConfigService,
+        @Optional() private readonly cache?: AppCacheService,
     ) { }
 
     // --- REGISTRATION & ACCOUNT VERIFICATION ---
@@ -537,6 +539,7 @@ export class AuthService {
         await this.UserModel.findByIdAndUpdate(userId, {
             $inc: { tokenVersion: 1 },
         }).exec();
+        this.cache?.invalidateTokenVersion(userId);
 
         return {
             message: msg.logoutSuccess,

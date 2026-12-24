@@ -42,3 +42,7 @@ export class Letter {
 }
 
 export const LetterSchema = SchemaFactory.createForClass(Letter);
+
+// Optimize ordered letter listing and Tajweed category filtering
+LetterSchema.index({ order: 1 });
+LetterSchema.index({ type: 1, order: 1 });

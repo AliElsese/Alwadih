@@ -3,6 +3,7 @@ import {
     Injectable,
     NotFoundException,
     OnModuleInit,
+    Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
@@ -20,6 +21,7 @@ import {
 } from '../../storage/services/r2-storage.service.js';
 import { AudioFolder } from '../../storage/enums/storage-folder.enum.js';
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
+import { AppCacheService, CACHE_PREFIX, CACHE_TTL_MS } from '../../common/cache/app-cache.service.js';
 
 export const INITIAL_ARABIC_LETTERS: Array<{
     letter: string;
@@ -62,7 +64,8 @@ export const INITIAL_ARABIC_LETTERS: Array<{
 export class LetterService implements OnModuleInit {
     constructor(
         @InjectModel(Letter.name) private letterModel: Model<LetterDocument>,
-        private readonly r2StorageService?: R2StorageService,
+        @Optional() private readonly r2StorageService?: R2StorageService,
+        @Optional() private readonly cache?: AppCacheService,
     ) { }
 
     /**
@@ -76,6 +79,7 @@ export class LetterService implements OnModuleInit {
         const count = await this.letterModel.countDocuments().exec();
         if (count === 0) {
             await this.letterModel.insertMany(INITIAL_ARABIC_LETTERS);
+            this.cache?.invalidateLetters();
         }
     }
 
@@ -86,32 +90,44 @@ export class LetterService implements OnModuleInit {
         query: GetLettersQueryDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
-        const msg = getMessages(lang);
-        const filter: Record<string, unknown> = {};
+        const loader = async () => {
+            const msg = getMessages(lang);
+            const filter: Record<string, unknown> = {};
 
-        if (query.type) {
-            filter.type = query.type;
-        }
+            if (query.type) {
+                filter.type = query.type;
+            }
 
-        const pagination = resolvePagination(query);
-        const dbQuery = this.letterModel.find(filter).sort({ order: 1 });
-        if (pagination.enabled) {
-            dbQuery.skip(pagination.skip).limit(pagination.limit);
-        }
+            const pagination = resolvePagination(query);
+            const dbQuery = this.letterModel
+                .find(filter)
+                .select('letter nameAr nameEn type audioUrl audio order')
+                .sort({ order: 1 });
+            if (pagination.enabled) {
+                dbQuery.skip(pagination.skip).limit(pagination.limit);
+            }
 
-        const [letters, totalItems] = await Promise.all([
-            dbQuery.exec(),
-            pagination.enabled ? this.letterModel.countDocuments(filter).exec() : Promise.resolve(0),
-        ]);
+            const [letters, totalItems] = await Promise.all([
+                dbQuery.lean().exec(),
+                pagination.enabled ? this.letterModel.countDocuments(filter).exec() : Promise.resolve(0),
+            ]);
 
-        return {
-            message: msg.lettersRetrievedSuccess,
-            count: letters.length,
-            ...(pagination.enabled
-                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
-                : {}),
-            letters: letters.map((l) => this.formatLetter(l, lang)),
+            return {
+                message: msg.lettersRetrievedSuccess,
+                count: letters.length,
+                ...(pagination.enabled
+                    ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                    : {}),
+                letters: letters.map((l) => this.formatLetter(l as unknown as LetterDocument, lang)),
+            };
         };
+
+        if (this.cache) {
+            const cacheKey = `${CACHE_PREFIX.LETTERS}list:${lang}:${query.type ?? 'all'}:${query.page ?? 'all'}:${query.limit ?? 'all'}`;
+            return this.cache.getOrSet(cacheKey, CACHE_TTL_MS.LETTERS, loader);
+        }
+
+        return loader();
     }
 
     /**
@@ -121,23 +137,43 @@ export class LetterService implements OnModuleInit {
         idOrChar: string,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
-        const msg = getMessages(lang);
-        let letter: LetterDocument | null = null;
+        const loader = async () => {
+            const msg = getMessages(lang);
+            let letter: LetterDocument | null = null;
 
-        if (isValidObjectId(idOrChar)) {
-            letter = await this.letterModel.findById(idOrChar).exec();
-        } else {
-            letter = await this.letterModel.findOne({ letter: idOrChar.trim() }).exec();
-        }
+            if (isValidObjectId(idOrChar)) {
+                letter = await this.letterModel
+                    .findById(idOrChar)
+                    .select('letter nameAr nameEn type audioUrl audio order')
+                    .lean()
+                    .exec() as unknown as LetterDocument | null;
+            } else {
+                letter = await this.letterModel
+                    .findOne({ letter: idOrChar.trim() })
+                    .select('letter nameAr nameEn type audioUrl audio order')
+                    .lean()
+                    .exec() as unknown as LetterDocument | null;
+            }
 
-        if (!letter) {
-            throw new NotFoundException(msg.letterNotFound);
-        }
+            if (!letter) {
+                throw new NotFoundException(msg.letterNotFound);
+            }
 
-        return {
-            message: msg.letterRetrievedSuccess,
-            letter: this.formatLetter(letter, lang),
+            return {
+                message: msg.letterRetrievedSuccess,
+                letter: this.formatLetter(letter, lang),
+            };
         };
+
+        if (this.cache) {
+            return this.cache.getOrSet(
+                `${CACHE_PREFIX.LETTERS}item:${lang}:${idOrChar.trim()}`,
+                CACHE_TTL_MS.LETTERS,
+                loader,
+            );
+        }
+
+        return loader();
     }
 
     /**
@@ -192,7 +228,9 @@ export class LetterService implements OnModuleInit {
                 id,
                 { $set: { audioUrl: nextAudioUrl, audio: nextAudio } },
                 { new: true },
-            ).exec();
+            )
+                .lean()
+                .exec();
 
             if (!updatedLetter) {
                 if (uploadedKey && this.r2StorageService) {
@@ -201,9 +239,11 @@ export class LetterService implements OnModuleInit {
                 throw new NotFoundException(msg.letterNotFound);
             }
 
+            this.cache?.invalidateLetters();
+
             return {
                 message: msg.letterAudioUpdatedSuccess,
-                letter: this.formatLetter(updatedLetter, lang),
+                letter: this.formatLetter(updatedLetter as unknown as LetterDocument, lang),
             };
         } catch (err) {
             if (uploadedKey && this.r2StorageService) {

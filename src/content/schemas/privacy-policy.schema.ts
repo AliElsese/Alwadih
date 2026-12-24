@@ -75,7 +75,7 @@ export class PrivacyPolicy extends Document {
 
 export const PrivacyPolicySchema = SchemaFactory.createForClass(PrivacyPolicy);
 
-// Compound index for querying published policy per locale with version and effectiveDate
-PrivacyPolicySchema.index({ locale: 1, status: 1, effectiveDate: -1 });
+// Compound index for querying published policy per locale sorted by effectiveDate & createdAt
+PrivacyPolicySchema.index({ locale: 1, status: 1, effectiveDate: -1, createdAt: -1 });
 PrivacyPolicySchema.index({ policyId: 1, locale: 1, version: 1 }, { unique: true });
 

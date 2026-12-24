@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, OnModuleInit, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Faq } from '../schemas/faq.schema.js';
@@ -9,6 +9,7 @@ import { getMessages } from '../../common/i18n/messages.js';
 import { sanitizeLinks, sanitizeText } from '../utils/content-sanitizer.js';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
+import { AppCacheService, CACHE_PREFIX, CACHE_TTL_MS } from '../../common/cache/app-cache.service.js';
 
 @Injectable()
 export class ContentService implements OnModuleInit {
@@ -17,6 +18,7 @@ export class ContentService implements OnModuleInit {
     constructor(
         @InjectModel(Faq.name) private readonly faqModel: Model<Faq>,
         @InjectModel(PrivacyPolicy.name) private readonly privacyPolicyModel: Model<PrivacyPolicy>,
+        @Optional() private readonly cache?: AppCacheService,
     ) { }
 
     /**
@@ -37,82 +39,105 @@ export class ContentService implements OnModuleInit {
         locale: AppLanguage = AppLanguage.AR,
         query?: PaginationQueryDto,
     ) {
-        const msg = getMessages(locale);
-        const filter = {
-            locale,
-            status: ContentStatus.PUBLISHED,
+        const loader = async () => {
+            const msg = getMessages(locale);
+            const filter = {
+                locale,
+                status: ContentStatus.PUBLISHED,
+            };
+            const pagination = resolvePagination(query);
+
+            // Retrieve only published content, ordered by displayOrder then creation date
+            const dbQuery = this.faqModel
+                .find(filter)
+                .select('faqId question answer links displayOrder')
+                .sort({ displayOrder: 1, createdAt: 1 });
+
+            if (pagination.enabled) {
+                dbQuery.skip(pagination.skip).limit(pagination.limit);
+            }
+
+            const [faqs, totalItems] = await Promise.all([
+                dbQuery.lean().exec(),
+                pagination.enabled ? this.faqModel.countDocuments(filter).exec() : Promise.resolve(0),
+            ]);
+
+            const formattedItems = faqs.map((faq) => ({
+                id: faq.faqId,
+                question: sanitizeText(faq.question),
+                answer: sanitizeText(faq.answer),
+                links: sanitizeLinks(faq.links),
+                order: faq.displayOrder,
+            }));
+
+            return {
+                message: formattedItems.length > 0 ? msg.faqRetrievedSuccess : msg.faqEmpty,
+                locale,
+                count: formattedItems.length,
+                ...(pagination.enabled
+                    ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                    : {}),
+                items: formattedItems,
+            };
         };
-        const pagination = resolvePagination(query);
 
-        // Retrieve only published content, ordered by displayOrder then creation date
-        const dbQuery = this.faqModel
-            .find(filter)
-            .sort({ displayOrder: 1, createdAt: 1 });
-
-        if (pagination.enabled) {
-            dbQuery.skip(pagination.skip).limit(pagination.limit);
+        if (this.cache) {
+            const cacheKey = `${CACHE_PREFIX.CONTENT}faq:${locale}:${query?.page ?? 'all'}:${query?.limit ?? 'all'}`;
+            return this.cache.getOrSet(cacheKey, CACHE_TTL_MS.CONTENT, loader);
         }
 
-        const [faqs, totalItems] = await Promise.all([
-            dbQuery.lean().exec(),
-            pagination.enabled ? this.faqModel.countDocuments(filter).exec() : Promise.resolve(0),
-        ]);
-
-        const formattedItems = faqs.map((faq) => ({
-            id: faq.faqId,
-            question: sanitizeText(faq.question),
-            answer: sanitizeText(faq.answer),
-            links: sanitizeLinks(faq.links),
-            order: faq.displayOrder,
-        }));
-
-        return {
-            message: formattedItems.length > 0 ? msg.faqRetrievedSuccess : msg.faqEmpty,
-            locale,
-            count: formattedItems.length,
-            ...(pagination.enabled
-                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
-                : {}),
-            items: formattedItems,
-        };
+        return loader();
     }
 
     /**
      * Retrieves the latest published Privacy Policy for the specified locale.
      */
     async getPrivacyPolicy(locale: AppLanguage = AppLanguage.AR) {
-        const msg = getMessages(locale);
+        const loader = async () => {
+            const msg = getMessages(locale);
 
-        // Retrieve only the latest published policy for the requested locale
-        const policy = await this.privacyPolicyModel
-            .findOne({
+            // Retrieve only the latest published policy for the requested locale
+            const policy = await this.privacyPolicyModel
+                .findOne({
+                    locale,
+                    status: ContentStatus.PUBLISHED,
+                })
+                .select('policyId version effectiveDate title summary sections')
+                .sort({ effectiveDate: -1, createdAt: -1 })
+                .lean()
+                .exec();
+
+            if (!policy) {
+                throw new NotFoundException(msg.privacyPolicyNotFound);
+            }
+
+            return {
+                message: msg.privacyPolicyRetrievedSuccess,
                 locale,
-                status: ContentStatus.PUBLISHED,
-            })
-            .sort({ effectiveDate: -1, createdAt: -1 })
-            .lean()
-            .exec();
+                policy: {
+                    id: policy.policyId,
+                    version: policy.version,
+                    effectiveDate: policy.effectiveDate,
+                    title: sanitizeText(policy.title),
+                    summary: policy.summary ? sanitizeText(policy.summary) : undefined,
+                    sections: (policy.sections || []).map((sec) => ({
+                        title: sanitizeText(sec.title),
+                        content: sanitizeText(sec.content),
+                        links: sanitizeLinks(sec.links),
+                    })),
+                },
+            };
+        };
 
-        if (!policy) {
-            throw new NotFoundException(msg.privacyPolicyNotFound);
+        if (this.cache) {
+            return this.cache.getOrSet(
+                `${CACHE_PREFIX.CONTENT}privacy:${locale}`,
+                CACHE_TTL_MS.CONTENT,
+                loader,
+            );
         }
 
-        return {
-            message: msg.privacyPolicyRetrievedSuccess,
-            locale,
-            policy: {
-                id: policy.policyId,
-                version: policy.version,
-                effectiveDate: policy.effectiveDate,
-                title: sanitizeText(policy.title),
-                summary: policy.summary ? sanitizeText(policy.summary) : undefined,
-                sections: (policy.sections || []).map((sec) => ({
-                    title: sanitizeText(sec.title),
-                    content: sanitizeText(sec.content),
-                    links: sanitizeLinks(sec.links),
-                })),
-            },
-        };
+        return loader();
     }
 
     /**

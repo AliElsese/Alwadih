@@ -22,6 +22,7 @@ import { StorageModule } from './storage/storage.module.js';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwtAuth.guard.js';
 import { ArabicDigitsInterceptor } from './common/interceptors/arabic-digits.interceptor.js';
+import { AppCacheModule } from './common/cache/app-cache.module.js';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { ArabicDigitsInterceptor } from './common/interceptors/arabic-digits.int
     LetterModule,
     StatisticsModule,
     StorageModule,
+    AppCacheModule,
   ],
   controllers: [AppController],
   providers: [

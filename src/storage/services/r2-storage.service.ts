@@ -147,17 +147,18 @@ export class R2StorageService {
         const key = `audio/${safeFolder}/${Date.now()}-${randomUUID()}${ext}`;
 
         const { client, bucketName, publicUrl } = this.getClient(msg);
-        const duration = await this.extractAudioDuration(safeFile, mimeType);
-
-        await client.send(
-            new PutObjectCommand({
-                Bucket: bucketName,
-                Key: key,
-                Body: safeFile.buffer,
-                ContentType: mimeType,
-                CacheControl: 'public, max-age=31536000, immutable',
-            }),
-        );
+        const [duration] = await Promise.all([
+            this.extractAudioDuration(safeFile, mimeType),
+            client.send(
+                new PutObjectCommand({
+                    Bucket: bucketName,
+                    Key: key,
+                    Body: safeFile.buffer,
+                    ContentType: mimeType,
+                    CacheControl: 'public, max-age=31536000, immutable',
+                }),
+            ),
+        ]);
 
         const audioUrl = `${publicUrl}/${key}`;
         const audio: UploadedAudioMetadata = {

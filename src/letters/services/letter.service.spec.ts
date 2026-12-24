@@ -55,8 +55,12 @@ describe('LetterService', () => {
 
     it('should return all letters with localized type labels', async () => {
         mockLetterModel.find.mockReturnValue({
-            sort: vi.fn().mockReturnValue({
-                exec: vi.fn().mockResolvedValue([sampleLetterDoc]),
+            select: vi.fn().mockReturnValue({
+                sort: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([sampleLetterDoc]),
+                    }),
+                }),
             }),
         });
 
@@ -74,8 +78,12 @@ describe('LetterService', () => {
         mockLetterModel.find.mockImplementation((filter: any) => {
             expect(filter.type).toBe(LetterType.TAFKHEEM);
             return {
-                sort: vi.fn().mockReturnValue({
-                    exec: vi.fn().mockResolvedValue([]),
+                select: vi.fn().mockReturnValue({
+                    sort: vi.fn().mockReturnValue({
+                        lean: vi.fn().mockReturnValue({
+                            exec: vi.fn().mockResolvedValue([]),
+                        }),
+                    }),
                 }),
             };
         });
@@ -86,7 +94,11 @@ describe('LetterService', () => {
 
     it('should get a letter by ObjectId', async () => {
         mockLetterModel.findById.mockReturnValue({
-            exec: vi.fn().mockResolvedValue(sampleLetterDoc),
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue(sampleLetterDoc),
+                }),
+            }),
         });
 
         const res = await service.getLetterById(mockId.toString(), AppLanguage.EN);
@@ -96,7 +108,11 @@ describe('LetterService', () => {
 
     it('should get a letter by character if not a valid ObjectId', async () => {
         mockLetterModel.findOne.mockReturnValue({
-            exec: vi.fn().mockResolvedValue(sampleLetterDoc),
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue(sampleLetterDoc),
+                }),
+            }),
         });
 
         const res = await service.getLetterById('ث', AppLanguage.AR);
@@ -106,7 +122,11 @@ describe('LetterService', () => {
 
     it('should throw NotFoundException if letter does not exist', async () => {
         mockLetterModel.findById.mockReturnValue({
-            exec: vi.fn().mockResolvedValue(null),
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue(null),
+                }),
+            }),
         });
 
         await expect(service.getLetterById(mockId.toString(), AppLanguage.EN)).rejects.toThrow();
@@ -119,7 +139,9 @@ describe('LetterService', () => {
         };
 
         mockLetterModel.findByIdAndUpdate.mockReturnValue({
-            exec: vi.fn().mockResolvedValue(updatedDoc),
+            lean: vi.fn().mockReturnValue({
+                exec: vi.fn().mockResolvedValue(updatedDoc),
+            }),
         });
 
         const res = await service.updateLetterAudio(
@@ -169,14 +191,16 @@ describe('LetterService', () => {
             }),
         });
         mockLetterModel.findByIdAndUpdate.mockReturnValue({
-            exec: vi.fn().mockResolvedValue({
-                ...sampleLetterDoc,
-                audioUrl: 'https://media.alwadih.org/audio/letters/1797-thaa.mp3',
-                audio: {
-                    url: 'https://media.alwadih.org/audio/letters/1797-thaa.mp3',
-                    name: 'thaa.mp3',
-                    duration: 1.42,
-                },
+            lean: vi.fn().mockReturnValue({
+                exec: vi.fn().mockResolvedValue({
+                    ...sampleLetterDoc,
+                    audioUrl: 'https://media.alwadih.org/audio/letters/1797-thaa.mp3',
+                    audio: {
+                        url: 'https://media.alwadih.org/audio/letters/1797-thaa.mp3',
+                        name: 'thaa.mp3',
+                        duration: 1.42,
+                    },
+                }),
             }),
         });
 

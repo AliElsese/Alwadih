@@ -4,6 +4,7 @@ import {
     ConflictException,
     Injectable,
     NotFoundException,
+    Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
@@ -28,6 +29,7 @@ import {
 } from '../../common/utils/order.util.js';
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
+import { AppCacheService, CACHE_PREFIX, CACHE_TTL_MS } from '../../common/cache/app-cache.service.js';
 import {
     R2StorageService,
     type UploadedAudioFile,
@@ -73,7 +75,8 @@ export class DayService {
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
         @InjectModel(Step.name) private StepModel: Model<Step>,
         private readonly curriculumCleanupService: CurriculumCleanupService,
-        private readonly r2StorageService?: R2StorageService,
+        @Optional() private readonly r2StorageService?: R2StorageService,
+        @Optional() private readonly cache?: AppCacheService,
     ) { }
 
     /**
@@ -126,6 +129,7 @@ export class DayService {
 
         await this.syncLessonDaysCount(lessonId);
         await createdDay.populate('lessonId', LESSON_POPULATE_FIELDS);
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.dayCreatedSuccess,
@@ -290,6 +294,7 @@ export class DayService {
                 );
             }
             createdSteps = await this.StepModel.insertMany(docsToInsert);
+            this.cache?.invalidateCurriculum();
         } catch (err) {
             await this.rollbackUploadedAudioKeys(uploadedKeys, lang);
             throw err;
@@ -345,20 +350,21 @@ export class DayService {
 
         const result = await this.createDayContent(dayId, mappedDto, lang, files);
 
-        // Keep day unpublished (draft) while building content phase-by-phase
-        const day = await this.DayModel.findByIdAndUpdate(
-            dayId,
-            { $set: { isPublished: false } },
-            { new: true },
-        )
-            .select('dayPhases isPublished')
-            .lean()
-            .exec();
-
-        const allDaySteps = await this.StepModel.find({ dayId: day?._id ?? dayId })
-            .select('phaseType')
-            .lean()
-            .exec();
+        const [day, allDaySteps] = await Promise.all([
+            this.DayModel.findByIdAndUpdate(
+                dayId,
+                { $set: { isPublished: false } },
+                { new: true },
+            )
+                .select('dayPhases isPublished')
+                .lean()
+                .exec(),
+            this.StepModel.find({ dayId: new Types.ObjectId(dayId) })
+                .select('phaseType')
+                .lean()
+                .exec(),
+        ]);
+        this.cache?.invalidateCurriculum();
 
         const savedPhasesSet = new Set(allDaySteps.map((s) => s.phaseType as PhaseType));
         const configuredPhases = (day?.dayPhases ?? []) as PhaseType[];
@@ -406,6 +412,7 @@ export class DayService {
         }
 
         await this.DayModel.updateOne({ _id: day._id }, { $set: { isPublished: true } }).exec();
+        this.cache?.invalidateCurriculum();
 
         const allDaySteps = await this.StepModel.find({ dayId: day._id })
             .select('phaseType')
@@ -560,13 +567,19 @@ export class DayService {
         }
 
         try {
-            // 1. Delete steps omitted from the payload (cleaning up UserProgress references)
+            // 1. Delete steps omitted from the payload (batched UserProgress cleanup)
             const idsToDelete = existingSteps
                 .filter((s) => !seenIds.has(s._id.toString()))
                 .map((s) => new Types.ObjectId(s._id.toString()));
 
-            for (const stepObjId of idsToDelete) {
-                await this.curriculumCleanupService.deleteFromStep(stepObjId);
+            if (idsToDelete.length > 0) {
+                if (typeof this.curriculumCleanupService.deleteFromSteps === 'function') {
+                    await this.curriculumCleanupService.deleteFromSteps(idsToDelete);
+                } else {
+                    for (const stepObjId of idsToDelete) {
+                        await this.curriculumCleanupService.deleteFromStep(stepObjId);
+                    }
+                }
             }
 
             // 2. Temporarily offset orders of steps being updated to avoid { dayId, order } unique collisions during reorders
@@ -616,6 +629,7 @@ export class DayService {
             }
 
             // 4. Return authoritative ordered steps from DB
+            this.cache?.invalidateCurriculum();
             const finalSteps = await this.StepModel.find({ dayId: day._id })
                 .sort({ order: 1, createdAt: 1 })
                 .lean()
@@ -801,9 +815,16 @@ export class DayService {
         const shiftedOthers = virtualOthers.filter((s) => s.order !== s.originalOrder);
 
         try {
-            // 1. Delete omitted steps from THIS phase (with UserProgress cleanup)
-            for (const omitted of omittedPhaseSteps) {
-                await this.curriculumCleanupService.deleteFromStep(omitted._id);
+            // 1. Delete omitted steps from THIS phase (batched UserProgress cleanup)
+            if (omittedPhaseSteps.length > 0) {
+                const omittedIds = omittedPhaseSteps.map((o) => o._id);
+                if (typeof this.curriculumCleanupService.deleteFromSteps === 'function') {
+                    await this.curriculumCleanupService.deleteFromSteps(omittedIds);
+                } else {
+                    for (const omitted of omittedPhaseSteps) {
+                        await this.curriculumCleanupService.deleteFromStep(omitted._id);
+                    }
+                }
             }
 
             // 2. Temporarily offset all modified docs (updated phase steps + shifted other-phase steps) to prevent unique index collisions
@@ -888,6 +909,7 @@ export class DayService {
             }
 
             // 6. Return authoritative ordered steps of THIS phase + day summary
+            this.cache?.invalidateCurriculum();
             const [finalPhaseSteps, allFinalSteps] = await Promise.all([
                 this.StepModel.find({ dayId: day._id, phaseType })
                     .sort({ order: 1, createdAt: 1 })
@@ -1064,36 +1086,45 @@ export class DayService {
         query: GetDaysQueryDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
-        const msg = getMessages(lang);
-        const filter: Record<string, string> = {};
+        const loader = async () => {
+            const msg = getMessages(lang);
+            const filter: Record<string, string> = {};
 
-        if (query.lessonId) {
-            await this.ensureLessonExists(query.lessonId, msg);
-            filter.lessonId = query.lessonId;
-        }
+            if (query.lessonId) {
+                await this.ensureLessonExists(query.lessonId, msg);
+                filter.lessonId = query.lessonId;
+            }
 
-        const pagination = resolvePagination(query);
-        const dbQuery = this.DayModel.find(filter)
-            .sort({ order: 1, createdAt: 1 })
-            .populate(DAY_LESSON_POPULATE);
+            const pagination = resolvePagination(query);
+            const dbQuery = this.DayModel.find(filter)
+                .sort({ order: 1, createdAt: 1 })
+                .populate(DAY_LESSON_POPULATE);
 
-        if (pagination.enabled) {
-            dbQuery.skip(pagination.skip).limit(pagination.limit);
-        }
+            if (pagination.enabled) {
+                dbQuery.skip(pagination.skip).limit(pagination.limit);
+            }
 
-        const [days, totalItems] = await Promise.all([
-            dbQuery.exec(),
-            pagination.enabled ? this.DayModel.countDocuments(filter).exec() : Promise.resolve(0),
-        ]);
+            const [days, totalItems] = await Promise.all([
+                dbQuery.lean().exec(),
+                pagination.enabled ? this.DayModel.countDocuments(filter).exec() : Promise.resolve(0),
+            ]);
 
-        return {
-            message: msg.daysRetrievedSuccess,
-            count: days.length,
-            ...(pagination.enabled
-                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
-                : {}),
-            days: days.map((day) => this.formatDay(day)),
+            return {
+                message: msg.daysRetrievedSuccess,
+                count: days.length,
+                ...(pagination.enabled
+                    ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                    : {}),
+                days: days.map((day) => this.formatDay(day as unknown as Day)),
+            };
         };
+
+        if (this.cache) {
+            const cacheKey = `${CACHE_PREFIX.CURRICULUM}days:list:${lang}:${query.lessonId ?? 'all'}:${query.page ?? 'all'}:${query.limit ?? 'all'}`;
+            return this.cache.getOrSet(cacheKey, CACHE_TTL_MS.CURRICULUM, loader);
+        }
+
+        return loader();
     }
 
     /**
@@ -1106,18 +1137,31 @@ export class DayService {
         const msg = getMessages(lang);
         this.validateDayId(id, msg);
 
-        const day = await this.DayModel.findById(id)
-            .populate(DAY_LESSON_POPULATE)
-            .exec();
+        const loader = async () => {
+            const day = await this.DayModel.findById(id)
+                .populate(DAY_LESSON_POPULATE)
+                .lean()
+                .exec();
 
-        if (!day) {
-            throw new NotFoundException(msg.dayNotFound);
+            if (!day) {
+                throw new NotFoundException(msg.dayNotFound);
+            }
+
+            return {
+                message: msg.dayRetrievedSuccess,
+                day: this.formatDay(day as unknown as Day),
+            };
+        };
+
+        if (this.cache) {
+            return this.cache.getOrSet(
+                `${CACHE_PREFIX.CURRICULUM}days:id:${lang}:${id}`,
+                CACHE_TTL_MS.CURRICULUM,
+                loader,
+            );
         }
 
-        return {
-            message: msg.dayRetrievedSuccess,
-            day: this.formatDay(day),
-        };
+        return loader();
     }
 
     /**
@@ -1274,6 +1318,7 @@ export class DayService {
         }
 
         await updatedDay!.populate('lessonId', LESSON_POPULATE_FIELDS);
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.dayUpdatedSuccess,
@@ -1301,8 +1346,11 @@ export class DayService {
 
         const lessonId = day.lessonId?._id?.toString() ?? day.lessonId.toString();
         const deletedCounts = await this.curriculumCleanupService.deleteFromDay(day._id);
-        await shiftOrdersAfterDelete(this.DayModel, day.order, { lessonId });
-        await this.syncLessonDaysCount(lessonId);
+        await Promise.all([
+            shiftOrdersAfterDelete(this.DayModel, day.order, { lessonId }),
+            this.syncLessonDaysCount(lessonId),
+        ]);
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.dayDeletedSuccess,

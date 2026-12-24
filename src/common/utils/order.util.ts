@@ -104,17 +104,14 @@ export async function resolveOrderForCreate<T>(
         errorPrefix,
     } = options;
 
-    const expectedOrder = await getNextOrder(model, parentFilter);
-
     if (requestedOrder === undefined) {
-        return expectedOrder;
+        return getNextOrder(model, parentFilter);
     }
 
-    const collision = await model
-        .findOne({ ...parentFilter, order: requestedOrder })
-        .select('_id')
-        .lean()
-        .exec();
+    const [expectedOrder, collision] = await Promise.all([
+        getNextOrder(model, parentFilter),
+        model.findOne({ ...parentFilter, order: requestedOrder }).select('_id').lean().exec(),
+    ]);
 
     if (collision) {
         const docsToShift = await model

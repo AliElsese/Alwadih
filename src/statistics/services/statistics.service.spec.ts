@@ -21,11 +21,13 @@ describe('StatisticsService', () => {
     beforeEach(() => {
         mockPartModel = {
             find: vi.fn().mockReturnValue({
-                sort: vi.fn().mockReturnValue({
-                    lean: vi.fn().mockReturnValue({
-                        exec: vi.fn().mockResolvedValue([
-                            { _id: mockPart1Id, partNameAr: 'الجزء الأول', partNameEn: 'Part 1', order: 1 },
-                        ]),
+                select: vi.fn().mockReturnValue({
+                    sort: vi.fn().mockReturnValue({
+                        lean: vi.fn().mockReturnValue({
+                            exec: vi.fn().mockResolvedValue([
+                                { _id: mockPart1Id, partNameAr: 'الجزء الأول', partNameEn: 'Part 1', order: 1 },
+                            ]),
+                        }),
                     }),
                 }),
             }),
@@ -33,41 +35,49 @@ describe('StatisticsService', () => {
 
         mockUnitModel = {
             find: vi.fn().mockReturnValue({
-                lean: vi.fn().mockReturnValue({
-                    exec: vi.fn().mockResolvedValue([
-                        { _id: mockUnit1Id, partId: mockPart1Id, labelAr: 'الوحدة 1', labelEn: 'Unit 1' },
-                    ]),
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([
+                            { _id: mockUnit1Id, partId: mockPart1Id, labelAr: 'الوحدة 1', labelEn: 'Unit 1' },
+                        ]),
+                    }),
                 }),
             }),
         };
 
         mockLessonModel = {
             find: vi.fn().mockReturnValue({
-                lean: vi.fn().mockReturnValue({
-                    exec: vi.fn().mockResolvedValue([
-                        { _id: mockLesson1Id, unitId: mockUnit1Id, nameAr: 'الدرس 1', nameEn: 'Lesson 1', days: 2 },
-                    ]),
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([
+                            { _id: mockLesson1Id, unitId: mockUnit1Id, nameAr: 'الدرس 1', nameEn: 'Lesson 1', days: 2 },
+                        ]),
+                    }),
                 }),
             }),
         };
 
         mockDayModel = {
             find: vi.fn().mockReturnValue({
-                lean: vi.fn().mockReturnValue({
-                    exec: vi.fn().mockResolvedValue([
-                        { _id: mockDay1Id, lessonId: mockLesson1Id },
-                    ]),
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([
+                            { _id: mockDay1Id, lessonId: mockLesson1Id },
+                        ]),
+                    }),
                 }),
             }),
         };
 
         mockStepModel = {
             find: vi.fn().mockReturnValue({
-                lean: vi.fn().mockReturnValue({
-                    exec: vi.fn().mockResolvedValue([
-                        { _id: mockStep1Id, dayId: mockDay1Id, layoutType: 'GRID-4' },
-                        { _id: mockStep2Id, dayId: mockDay1Id, layoutType: 'GRID-2' },
-                    ]),
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([
+                            { _id: mockStep1Id, dayId: mockDay1Id, layoutType: 'GRID-4' },
+                            { _id: mockStep2Id, dayId: mockDay1Id, layoutType: 'GRID-2' },
+                        ]),
+                    }),
                 }),
             }),
         };

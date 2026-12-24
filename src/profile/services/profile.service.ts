@@ -18,7 +18,10 @@ export class ProfileService {
     ) {
         const msg = getMessages(lang);
 
-        const user = await this.UserModel.findById(userId);
+        const user = await this.UserModel.findById(userId)
+            .select('name email avatar createdAt updatedAt')
+            .lean()
+            .exec();
         if (!user) {
             throw new NotFoundException(msg.accountNotFound);
         }
@@ -48,7 +51,10 @@ export class ProfileService {
             const existingEmailUser = await this.UserModel.findOne({
                 email: normalizedEmail,
                 _id: { $ne: userId },
-            });
+            })
+                .select('_id')
+                .lean()
+                .exec();
 
             if (existingEmailUser) {
                 throw new BadRequestException(msg.accountAlreadyExists);
@@ -61,7 +67,10 @@ export class ProfileService {
             userId,
             { $set: updateData },
             { new: true },
-        );
+        )
+            .select('name email avatar createdAt updatedAt')
+            .lean()
+            .exec();
 
         if (!updatedUser) {
             throw new NotFoundException(msg.accountNotFound);

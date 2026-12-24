@@ -225,7 +225,9 @@ describe('LessonService', () => {
         lessonModelMock.find.mockReturnValue({
             sort: vi.fn().mockReturnValue({
                 populate: vi.fn().mockReturnValue({
-                    exec: vi.fn().mockResolvedValue([lessonDoc]),
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([lessonDoc]),
+                    }),
                 }),
             }),
         });

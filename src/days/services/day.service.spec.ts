@@ -881,7 +881,8 @@ describe('DayService & Day/Step integration', () => {
         dayModelMock.find = vi.fn().mockReturnValue({
             sort: vi.fn().mockReturnValue({
                 populate: vi.fn().mockReturnValue({
-                    exec: vi.fn().mockResolvedValue([
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([
                         {
                             _id: dayId,
                             nameAr: 'اليوم الأول',
@@ -920,6 +921,7 @@ describe('DayService & Day/Step integration', () => {
                             },
                         },
                     ]),
+                    }),
                 }),
             }),
         });

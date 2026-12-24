@@ -3,6 +3,7 @@ import {
     ForbiddenException,
     Injectable,
     NotFoundException,
+    Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
@@ -17,6 +18,7 @@ import { DayProgressStatus, LessonProgressStatus } from '../enums/journey.enum.j
 import { GetJourneyQueryDto } from '../dtos/get-journey-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
+import { AppCacheService, CACHE_PREFIX, CACHE_TTL_MS } from '../../common/cache/app-cache.service.js';
 
 @Injectable()
 export class JourneyService {
@@ -27,7 +29,33 @@ export class JourneyService {
         @InjectModel(Lesson.name) private lessonModel: Model<Lesson>,
         @InjectModel(Day.name) private dayModel: Model<Day>,
         @InjectModel(Step.name) private stepModel: Model<Step>,
+        @Optional() private readonly cache?: AppCacheService,
     ) { }
+
+    /**
+     * Fetches the shared published curriculum tree (parts, units, lessons), cached in-memory
+     * and automatically invalidated whenever any admin curriculum write occurs.
+     */
+    private async getPublishedCurriculumTree() {
+        const loader = async () => {
+            const [parts, units, lessons] = await Promise.all([
+                this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
+                this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
+                this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
+            ]);
+            return { parts, units, lessons };
+        };
+
+        if (this.cache) {
+            return this.cache.getOrSet(
+                `${CACHE_PREFIX.CURRICULUM}journey:tree`,
+                CACHE_TTL_MS.CURRICULUM,
+                loader,
+            );
+        }
+
+        return loader();
+    }
 
     /**
      * Retrieves the educational journey for the given user.
@@ -41,12 +69,8 @@ export class JourneyService {
         const msg = getMessages(lang);
         this.validateUserId(userId, msg);
 
-        // Fetch all educational structures in chronological order
-        const [parts, units, lessons] = await Promise.all([
-            this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
-        ]);
+        // Fetch shared published curriculum tree (cached) in chronological order
+        const { parts, units, lessons } = await this.getPublishedCurriculumTree();
 
         if (parts.length === 0) {
             return {
@@ -306,11 +330,7 @@ export class JourneyService {
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
         const msg = getMessages(lang);
-        const { day, dayStatus } = await this.resolveDayWithStatus(userId, dayId, lang);
-
-        const lesson = await this.lessonModel.findById(day.lessonId).lean().exec();
-        const unit = lesson ? await this.unitModel.findById(lesson.unitId).lean().exec() : null;
-        const part = unit ? await this.partModel.findById(unit.partId).lean().exec() : null;
+        const { day, dayStatus, lesson, part } = await this.resolveDayWithStatus(userId, dayId, lang);
 
         let formattedSteps: Array<Record<string, unknown>> = [];
         if (dayStatus !== DayProgressStatus.LOCKED) {
@@ -381,16 +401,21 @@ export class JourneyService {
             throw new NotFoundException(msg.dayNotFound);
         }
 
-        const lesson = await this.lessonModel.findById(day.lessonId).lean().exec();
+        const [{ parts, units, lessons }, lesson] = await Promise.all([
+            this.getPublishedCurriculumTree(),
+            this.lessonModel.findById(day.lessonId).lean().exec(),
+        ]);
         if (lesson && lesson.isPublished === false) {
             throw new NotFoundException(msg.lessonNotFound);
         }
 
-        const [parts, units, lessons] = await Promise.all([
-            this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
-        ]);
+        const resolvedLesson = lesson ?? lessons.find((l) => l._id.toString() === day.lessonId.toString()) ?? null;
+        const resolvedUnit = resolvedLesson
+            ? (units.find((u) => u._id.toString() === resolvedLesson.unitId.toString()) ?? null)
+            : null;
+        const resolvedPart = resolvedUnit
+            ? (parts.find((p) => p._id.toString() === resolvedUnit.partId.toString()) ?? null)
+            : null;
 
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
 
@@ -426,7 +451,7 @@ export class JourneyService {
             dayStatus = DayProgressStatus.LOCKED;
         }
 
-        return { day, dayStatus };
+        return { day, dayStatus, lesson: resolvedLesson, unit: resolvedUnit, part: resolvedPart };
     }
 
     /**
@@ -508,12 +533,8 @@ export class JourneyService {
             throw new NotFoundException(msg.lessonNotFound);
         }
 
-        // Fetch all educational structures in chronological order
-        const [parts, units, lessons] = await Promise.all([
-            this.partModel.find().sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.unitModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
-            this.lessonModel.find({ isPublished: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean().exec(),
-        ]);
+        // Fetch shared published curriculum tree (cached) in chronological order
+        const { parts, units, lessons } = await this.getPublishedCurriculumTree();
 
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
 
@@ -764,16 +785,11 @@ export class JourneyService {
             throw new BadRequestException(msg.invalidDayId);
         }
 
-        // Get day details & verify user progress/access
-        const { day, dayStatus } = await this.resolveDayWithStatus(userId, dayId, lang);
+        // Get day details & verify user progress/access (includes resolved lesson, unit, part)
+        const { day, dayStatus, lesson, part } = await this.resolveDayWithStatus(userId, dayId, lang);
         if (dayStatus === DayProgressStatus.LOCKED) {
             throw new ForbiddenException(msg.dayLocked);
         }
-
-        // Fetch parent Lesson, Unit, and Part to provide context
-        const lesson = await this.lessonModel.findById(day.lessonId).lean().exec();
-        const unit = lesson ? await this.unitModel.findById(lesson.unitId).lean().exec() : null;
-        const part = unit ? await this.partModel.findById(unit.partId).lean().exec() : null;
 
         // Fetch all steps belonging to this day ordered by order
         const steps = await this.stepModel

@@ -19,7 +19,7 @@ export class PreferencesService {
         const msg = getMessages(lang);
 
         // Find existing preferences or create defaults on the fly
-        let preferences = await this.PreferenceModel.findOne({ userId });
+        let preferences: any = await this.PreferenceModel.findOne({ userId }).lean().exec();
         if (!preferences) {
             preferences = await this.PreferenceModel.create({ userId });
         }
@@ -41,7 +41,9 @@ export class PreferencesService {
             { userId },
             { $set: updatePreferencesDto },
             { new: true, upsert: true, setDefaultsOnInsert: true },
-        );
+        )
+            .lean()
+            .exec();
 
         return {
             message: msg.preferencesUpdatedSuccess,

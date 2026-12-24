@@ -3,6 +3,7 @@ import {
     ConflictException,
     Injectable,
     NotFoundException,
+    Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, isValidObjectId } from 'mongoose';
@@ -25,6 +26,7 @@ import {
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { syncUnitLabels } from '../../common/utils/unit-label.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
+import { AppCacheService, CACHE_PREFIX, CACHE_TTL_MS } from '../../common/cache/app-cache.service.js';
 
 const UNIT_POPULATE_FIELDS = 'nameAr nameEn labelAr labelEn partId';
 
@@ -36,6 +38,7 @@ export class LessonService {
         @InjectModel(Part.name) private PartModel: Model<Part>,
         @InjectModel(Day.name) private DayModel: Model<Day>,
         private readonly curriculumCleanupService: CurriculumCleanupService,
+        @Optional() private readonly cache?: AppCacheService,
     ) { }
 
     /**
@@ -75,6 +78,7 @@ export class LessonService {
 
         await syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, unitId);
         await createdLesson.populate('unitId', UNIT_POPULATE_FIELDS);
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.lessonCreatedSuccess,
@@ -89,49 +93,58 @@ export class LessonService {
         query: GetLessonsQueryDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
-        const msg = getMessages(lang);
-        const filter: Record<string, unknown> = {};
+        const loader = async () => {
+            const msg = getMessages(lang);
+            const filter: Record<string, unknown> = {};
 
-        if (query.partId) {
-            await this.ensurePartExists(query.partId, msg);
-        }
+            if (query.partId) {
+                await this.ensurePartExists(query.partId, msg);
+            }
 
-        if (query.unitId) {
-            await this.ensureUnitExists(query.unitId, msg, query.partId);
-            filter.unitId = query.unitId;
-        } else if (query.partId) {
-            const unitsInPart = await this.UnitModel.find({ partId: query.partId })
-                .select('_id')
-                .lean()
-                .exec();
-            const unitIds = unitsInPart.map((u) => u._id);
-            filter.unitId = { $in: unitIds };
-        }
+            if (query.unitId) {
+                await this.ensureUnitExists(query.unitId, msg, query.partId);
+                filter.unitId = query.unitId;
+            } else if (query.partId) {
+                const unitsInPart = await this.UnitModel.find({ partId: query.partId })
+                    .select('_id')
+                    .lean()
+                    .exec();
+                const unitIds = unitsInPart.map((u) => u._id);
+                filter.unitId = { $in: unitIds };
+            }
 
-        const pagination = resolvePagination(query);
-        const dbQuery = this.LessonModel.find(filter)
-            .sort({ order: 1, createdAt: 1 })
-            .populate('unitId', UNIT_POPULATE_FIELDS);
+            const pagination = resolvePagination(query);
+            const dbQuery = this.LessonModel.find(filter)
+                .sort({ order: 1, createdAt: 1 })
+                .populate('unitId', UNIT_POPULATE_FIELDS);
 
-        if (pagination.enabled) {
-            dbQuery.skip(pagination.skip).limit(pagination.limit);
-        }
+            if (pagination.enabled) {
+                dbQuery.skip(pagination.skip).limit(pagination.limit);
+            }
 
-        const [lessons, totalItems] = await Promise.all([
-            dbQuery.exec(),
-            pagination.enabled ? this.LessonModel.countDocuments(filter).exec() : Promise.resolve(0),
-        ]);
+            const [lessons, totalItems] = await Promise.all([
+                dbQuery.lean().exec(),
+                pagination.enabled ? this.LessonModel.countDocuments(filter).exec() : Promise.resolve(0),
+            ]);
 
-        const enrichedLessons = await this.attachDaysToLessons(lessons);
+            const enrichedLessons = await this.attachDaysToLessons(lessons as unknown as Lesson[]);
 
-        return {
-            message: msg.lessonsRetrievedSuccess,
-            count: enrichedLessons.length,
-            ...(pagination.enabled
-                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
-                : {}),
-            lessons: enrichedLessons,
+            return {
+                message: msg.lessonsRetrievedSuccess,
+                count: enrichedLessons.length,
+                ...(pagination.enabled
+                    ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                    : {}),
+                lessons: enrichedLessons,
+            };
         };
+
+        if (this.cache) {
+            const cacheKey = `${CACHE_PREFIX.CURRICULUM}lessons:list:${lang}:${query.partId ?? 'all'}:${query.unitId ?? 'all'}:${query.page ?? 'all'}:${query.limit ?? 'all'}`;
+            return this.cache.getOrSet(cacheKey, CACHE_TTL_MS.CURRICULUM, loader);
+        }
+
+        return loader();
     }
 
     /**
@@ -144,20 +157,33 @@ export class LessonService {
         const msg = getMessages(lang);
         this.validateLessonId(id, msg);
 
-        const lesson = await this.LessonModel.findById(id)
-            .populate('unitId', UNIT_POPULATE_FIELDS)
-            .exec();
+        const loader = async () => {
+            const lesson = await this.LessonModel.findById(id)
+                .populate('unitId', UNIT_POPULATE_FIELDS)
+                .lean()
+                .exec();
 
-        if (!lesson) {
-            throw new NotFoundException(msg.lessonNotFound);
+            if (!lesson) {
+                throw new NotFoundException(msg.lessonNotFound);
+            }
+
+            const [enrichedLesson] = await this.attachDaysToLessons([lesson as unknown as Lesson]);
+
+            return {
+                message: msg.lessonRetrievedSuccess,
+                lesson: enrichedLesson,
+            };
+        };
+
+        if (this.cache) {
+            return this.cache.getOrSet(
+                `${CACHE_PREFIX.CURRICULUM}lessons:id:${lang}:${id}`,
+                CACHE_TTL_MS.CURRICULUM,
+                loader,
+            );
         }
 
-        const [enrichedLesson] = await this.attachDaysToLessons([lesson]);
-
-        return {
-            message: msg.lessonRetrievedSuccess,
-            lesson: enrichedLesson,
-        };
+        return loader();
     }
 
     /**
@@ -282,6 +308,7 @@ export class LessonService {
         }
 
         await updatedLesson!.populate('unitId', UNIT_POPULATE_FIELDS);
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.lessonUpdatedSuccess,
@@ -306,8 +333,11 @@ export class LessonService {
 
         const unitId = lesson.unitId;
         const deletedCounts = await this.curriculumCleanupService.deleteFromLesson(lesson._id);
-        await shiftOrdersAfterDelete(this.LessonModel, lesson.order, { unitId });
-        await syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, unitId);
+        await Promise.all([
+            shiftOrdersAfterDelete(this.LessonModel, lesson.order, { unitId }),
+            syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, unitId),
+        ]);
+        this.cache?.invalidateCurriculum();
         await lesson.populate('unitId', UNIT_POPULATE_FIELDS);
 
         return {

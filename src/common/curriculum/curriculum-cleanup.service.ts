@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Part } from '../../parts/schemas/part.schema.js';
@@ -7,6 +7,7 @@ import { Lesson } from '../../lessons/schemas/lesson.schema.js';
 import { Day } from '../../days/schemas/day.schema.js';
 import { Step } from '../../steps/schemas/step.schema.js';
 import { UserProgress } from '../../journey/schemas/user-progress.schema.js';
+import { AppCacheService } from '../cache/app-cache.service.js';
 
 export interface CascadeDeletedCounts {
     units?: number;
@@ -32,6 +33,7 @@ export class CurriculumCleanupService {
         @InjectModel(Day.name) private readonly dayModel: Model<Day>,
         @InjectModel(Step.name) private readonly stepModel: Model<Step>,
         @InjectModel(UserProgress.name) private readonly userProgressModel: Model<UserProgress>,
+        @Optional() private readonly cache?: AppCacheService,
     ) { }
 
     async deleteFromPart(partId: Types.ObjectId): Promise<CascadeDeletedCounts> {
@@ -98,6 +100,11 @@ export class CurriculumCleanupService {
         await this.executeDeleteAndCleanup({
             stepIds: [stepId],
         });
+    }
+
+    async deleteFromSteps(stepIds: Types.ObjectId[]): Promise<void> {
+        if (stepIds.length === 0) return;
+        await this.executeDeleteAndCleanup({ stepIds });
     }
 
     private async collectFromUnitIds(unitIds: Types.ObjectId[]) {
@@ -211,10 +218,15 @@ export class CurriculumCleanupService {
         }
 
         if (Object.keys(pullOps).length > 0) {
+            const pullFilter = {
+                $or: Object.entries(pullOps).map(([field, condition]) => ({ [field]: condition })),
+            };
             await Promise.all([
-                this.userProgressModel.updateMany({}, { $pull: pullOps }).exec(),
+                this.userProgressModel.updateMany(pullFilter, { $pull: pullOps }).exec(),
                 ...pointerClears,
             ]);
         }
+
+        this.cache?.invalidateCurriculum();
     }
 }

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Part } from '../schemas/part.schema.js';
 import { Unit } from '../../units/schemas/unit.schema.js';
@@ -15,8 +15,9 @@ import {
 } from '../../common/utils/order.util.js';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
-import { syncUnitLabels } from '../../common/utils/unit-label.util.js';
+import { syncUnitLabelsForPart } from '../../common/utils/unit-label.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
+import { AppCacheService, CACHE_PREFIX, CACHE_TTL_MS } from '../../common/cache/app-cache.service.js';
 
 @Injectable()
 export class PartService {
@@ -25,6 +26,7 @@ export class PartService {
         @InjectModel(Unit.name) private UnitModel: Model<Unit>,
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
         private readonly curriculumCleanupService: CurriculumCleanupService,
+        @Optional() private readonly cache?: AppCacheService,
     ) { }
 
     /**
@@ -49,6 +51,7 @@ export class PartService {
             partNameEn,
             order,
         });
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.partCreatedSuccess,
@@ -63,27 +66,38 @@ export class PartService {
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
         query?: PaginationQueryDto,
     ) {
-        const msg = getMessages(lang);
-        const pagination = resolvePagination(query);
+        const loader = async () => {
+            const msg = getMessages(lang);
+            const pagination = resolvePagination(query);
 
-        const dbQuery = this.PartModel.find().sort({ order: 1, createdAt: 1 });
-        if (pagination.enabled) {
-            dbQuery.skip(pagination.skip).limit(pagination.limit);
+            const dbQuery = this.PartModel.find()
+                .select('partNameAr partNameEn order')
+                .sort({ order: 1, createdAt: 1 });
+            if (pagination.enabled) {
+                dbQuery.skip(pagination.skip).limit(pagination.limit);
+            }
+
+            const [parts, totalItems] = await Promise.all([
+                dbQuery.lean().exec(),
+                pagination.enabled ? this.PartModel.countDocuments().exec() : Promise.resolve(0),
+            ]);
+
+            return {
+                message: msg.partsRetrievedSuccess,
+                count: parts.length,
+                ...(pagination.enabled
+                    ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                    : {}),
+                parts: parts.map((part) => this.formatPart(part as unknown as Part)),
+            };
+        };
+
+        if (this.cache) {
+            const cacheKey = `${CACHE_PREFIX.CURRICULUM}parts:list:${lang}:${query?.page ?? 'all'}:${query?.limit ?? 'all'}`;
+            return this.cache.getOrSet(cacheKey, CACHE_TTL_MS.CURRICULUM, loader);
         }
 
-        const [parts, totalItems] = await Promise.all([
-            dbQuery.exec(),
-            pagination.enabled ? this.PartModel.countDocuments().exec() : Promise.resolve(0),
-        ]);
-
-        return {
-            message: msg.partsRetrievedSuccess,
-            count: parts.length,
-            ...(pagination.enabled
-                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
-                : {}),
-            parts: parts.map((part) => this.formatPart(part)),
-        };
+        return loader();
     }
 
     /**
@@ -96,15 +110,30 @@ export class PartService {
         const msg = getMessages(lang);
         this.validatePartId(id, msg);
 
-        const part = await this.PartModel.findById(id).exec();
-        if (!part) {
-            throw new NotFoundException(msg.partNotFound);
+        const loader = async () => {
+            const part = await this.PartModel.findById(id)
+                .select('partNameAr partNameEn order')
+                .lean()
+                .exec();
+            if (!part) {
+                throw new NotFoundException(msg.partNotFound);
+            }
+
+            return {
+                message: msg.partRetrievedSuccess,
+                part: this.formatPart(part as unknown as Part),
+            };
+        };
+
+        if (this.cache) {
+            return this.cache.getOrSet(
+                `${CACHE_PREFIX.CURRICULUM}parts:id:${lang}:${id}`,
+                CACHE_TTL_MS.CURRICULUM,
+                loader,
+            );
         }
 
-        return {
-            message: msg.partRetrievedSuccess,
-            part: this.formatPart(part),
-        };
+        return loader();
     }
 
     /**
@@ -165,11 +194,16 @@ export class PartService {
         }
 
         if (updateData.partNameAr !== undefined || updateData.partNameEn !== undefined) {
-            const units = await this.UnitModel.find({ partId: updatedPart._id }).select('_id').lean().exec();
-            await Promise.all(
-                units.map((u) => syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, u._id)),
+            await syncUnitLabelsForPart(
+                this.UnitModel,
+                this.LessonModel,
+                updatedPart._id,
+                updatedPart.partNameAr,
+                updatedPart.partNameEn,
             );
         }
+
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.partUpdatedSuccess,
@@ -194,6 +228,7 @@ export class PartService {
 
         const deletedCounts = await this.curriculumCleanupService.deleteFromPart(part._id);
         await shiftOrdersAfterDelete(this.PartModel, part.order);
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.partDeletedSuccess,
@@ -238,7 +273,7 @@ export class PartService {
             query._id = { $ne: excludeId };
         }
 
-        const existing = await this.PartModel.findOne(query).exec();
+        const existing = await this.PartModel.findOne(query).select('_id').lean().exec();
         if (existing) {
             throw new ConflictException(msg.partAlreadyExists);
         }

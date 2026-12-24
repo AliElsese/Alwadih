@@ -72,7 +72,9 @@ describe('UnitService (enriched GET responses)', () => {
         unitModelMock.find.mockReturnValue({
             sort: vi.fn().mockReturnValue({
                 populate: vi.fn().mockReturnValue({
-                    exec: vi.fn().mockResolvedValue(units),
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue(units),
+                    }),
                 }),
             }),
         });
@@ -156,7 +158,9 @@ describe('UnitService (enriched GET responses)', () => {
 
         unitModelMock.findById.mockReturnValue({
             populate: vi.fn().mockReturnValue({
-                exec: vi.fn().mockResolvedValue(unit),
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue(unit),
+                }),
             }),
         });
 

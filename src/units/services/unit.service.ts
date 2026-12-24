@@ -3,6 +3,7 @@ import {
     ConflictException,
     Injectable,
     NotFoundException,
+    Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
@@ -23,6 +24,7 @@ import {
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { buildUnitLabels } from '../../common/utils/unit-label.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
+import { AppCacheService, CACHE_PREFIX, CACHE_TTL_MS } from '../../common/cache/app-cache.service.js';
 
 @Injectable()
 export class UnitService {
@@ -32,6 +34,7 @@ export class UnitService {
         @InjectModel(Lesson.name) private LessonModel: Model<Lesson>,
         @InjectModel(Day.name) private DayModel: Model<Day>,
         private readonly curriculumCleanupService: CurriculumCleanupService,
+        @Optional() private readonly cache?: AppCacheService,
     ) { }
 
     /**
@@ -68,6 +71,7 @@ export class UnitService {
         });
 
         await createdUnit.populate('partId', 'partNameAr partNameEn');
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.unitCreatedSuccess,
@@ -82,38 +86,47 @@ export class UnitService {
         query: GetUnitsQueryDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
-        const msg = getMessages(lang);
-        const filter: Record<string, string> = {};
+        const loader = async () => {
+            const msg = getMessages(lang);
+            const filter: Record<string, string> = {};
 
-        if (query.partId) {
-            await this.ensurePartExists(query.partId, msg);
-            filter.partId = query.partId;
-        }
+            if (query.partId) {
+                await this.ensurePartExists(query.partId, msg);
+                filter.partId = query.partId;
+            }
 
-        const pagination = resolvePagination(query);
-        const dbQuery = this.UnitModel.find(filter)
-            .sort({ order: 1, createdAt: 1 })
-            .populate('partId', 'partNameAr partNameEn order');
+            const pagination = resolvePagination(query);
+            const dbQuery = this.UnitModel.find(filter)
+                .sort({ order: 1, createdAt: 1 })
+                .populate('partId', 'partNameAr partNameEn order');
 
-        if (pagination.enabled) {
-            dbQuery.skip(pagination.skip).limit(pagination.limit);
-        }
+            if (pagination.enabled) {
+                dbQuery.skip(pagination.skip).limit(pagination.limit);
+            }
 
-        const [units, totalItems] = await Promise.all([
-            dbQuery.exec(),
-            pagination.enabled ? this.UnitModel.countDocuments(filter).exec() : Promise.resolve(0),
-        ]);
+            const [units, totalItems] = await Promise.all([
+                dbQuery.lean().exec(),
+                pagination.enabled ? this.UnitModel.countDocuments(filter).exec() : Promise.resolve(0),
+            ]);
 
-        const enrichedUnits = await this.attachLessonsToUnits(units);
+            const enrichedUnits = await this.attachLessonsToUnits(units as unknown as Unit[]);
 
-        return {
-            message: msg.unitsRetrievedSuccess,
-            count: enrichedUnits.length,
-            ...(pagination.enabled
-                ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
-                : {}),
-            units: enrichedUnits,
+            return {
+                message: msg.unitsRetrievedSuccess,
+                count: enrichedUnits.length,
+                ...(pagination.enabled
+                    ? { pagination: buildPaginationMeta(totalItems, pagination.page, pagination.limit) }
+                    : {}),
+                units: enrichedUnits,
+            };
         };
+
+        if (this.cache) {
+            const cacheKey = `${CACHE_PREFIX.CURRICULUM}units:list:${lang}:${query.partId ?? 'all'}:${query.page ?? 'all'}:${query.limit ?? 'all'}`;
+            return this.cache.getOrSet(cacheKey, CACHE_TTL_MS.CURRICULUM, loader);
+        }
+
+        return loader();
     }
 
     /**
@@ -126,20 +139,33 @@ export class UnitService {
         const msg = getMessages(lang);
         this.validateUnitId(id, msg);
 
-        const unit = await this.UnitModel.findById(id)
-            .populate('partId', 'partNameAr partNameEn order')
-            .exec();
+        const loader = async () => {
+            const unit = await this.UnitModel.findById(id)
+                .populate('partId', 'partNameAr partNameEn order')
+                .lean()
+                .exec();
 
-        if (!unit) {
-            throw new NotFoundException(msg.unitNotFound);
+            if (!unit) {
+                throw new NotFoundException(msg.unitNotFound);
+            }
+
+            const [enrichedUnit] = await this.attachLessonsToUnits([unit as unknown as Unit]);
+
+            return {
+                message: msg.unitRetrievedSuccess,
+                unit: enrichedUnit,
+            };
+        };
+
+        if (this.cache) {
+            return this.cache.getOrSet(
+                `${CACHE_PREFIX.CURRICULUM}units:id:${lang}:${id}`,
+                CACHE_TTL_MS.CURRICULUM,
+                loader,
+            );
         }
 
-        const [enrichedUnit] = await this.attachLessonsToUnits([unit]);
-
-        return {
-            message: msg.unitRetrievedSuccess,
-            unit: enrichedUnit,
-        };
+        return loader();
     }
 
     /**
@@ -246,6 +272,8 @@ export class UnitService {
             await shiftOrdersAfterDelete(this.UnitModel, existingUnit.order, { partId: oldPartId });
         }
 
+        this.cache?.invalidateCurriculum();
+
         return {
             message: msg.unitUpdatedSuccess,
             unit: this.formatUnit(updatedUnit!),
@@ -273,6 +301,7 @@ export class UnitService {
         const partId = (unit.partId as unknown as { _id?: unknown })?._id ?? unit.partId;
         const deletedCounts = await this.curriculumCleanupService.deleteFromUnit(unit._id);
         await shiftOrdersAfterDelete(this.UnitModel, unit.order, { partId });
+        this.cache?.invalidateCurriculum();
 
         return {
             message: msg.unitDeletedSuccess,

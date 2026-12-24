@@ -53,3 +53,43 @@ export async function syncUnitLabels(
 
     return labels;
 }
+
+/**
+ * Batch-recalculates `labelAr` and `labelEn` for all units belonging to a renamed Part
+ * using 1 aggregation + 1 bulkWrite instead of 4N queries.
+ */
+export async function syncUnitLabelsForPart(
+    unitModel: Model<Unit>,
+    lessonModel: Model<Lesson>,
+    partId: string | Types.ObjectId,
+    partNameAr: string,
+    partNameEn: string,
+): Promise<void> {
+    const units = await unitModel.find({ partId }).select('_id').lean().exec();
+    if (units.length === 0) return;
+
+    const unitIds = units.map((u) => u._id);
+    const counts = await lessonModel
+        .aggregate<{ _id: Types.ObjectId; count: number }>([
+            { $match: { unitId: { $in: unitIds } } },
+            { $group: { _id: '$unitId', count: { $sum: 1 } } },
+        ])
+        .exec();
+
+    const countMap = new Map<string, number>();
+    for (const row of counts) {
+        countMap.set(row._id.toString(), row.count);
+    }
+
+    await unitModel.bulkWrite(
+        unitIds.map((unitId) => {
+            const labels = buildUnitLabels(partNameAr, partNameEn, countMap.get(unitId.toString()) ?? 0);
+            return {
+                updateOne: {
+                    filter: { _id: unitId },
+                    update: { $set: labels },
+                },
+            };
+        }),
+    );
+}

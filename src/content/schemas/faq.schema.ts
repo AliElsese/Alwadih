@@ -57,7 +57,7 @@ export class Faq extends Document {
 
 export const FaqSchema = SchemaFactory.createForClass(Faq);
 
-// Compound index to ensure fast querying of published FAQs per locale sorted by displayOrder
-FaqSchema.index({ locale: 1, status: 1, displayOrder: 1 });
+// Compound index to ensure fast querying of published FAQs per locale sorted by displayOrder & createdAt
+FaqSchema.index({ locale: 1, status: 1, displayOrder: 1, createdAt: 1 });
 FaqSchema.index({ faqId: 1, locale: 1 }, { unique: true });
 

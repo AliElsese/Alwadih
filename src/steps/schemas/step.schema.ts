@@ -45,8 +45,10 @@ export class Step extends Document {
 
 export const StepSchema = SchemaFactory.createForClass(Step);
 
-// Optimize querying steps belonging to a specific day in display order and enforce unique order per day
+// Optimize querying steps by day, phaseType, display order, and enforce unique order per day
 StepSchema.index({ dayId: 1, order: 1, createdAt: 1 });
+StepSchema.index({ dayId: 1, phaseType: 1, order: 1, createdAt: 1 });
+StepSchema.index({ order: 1, createdAt: 1 });
 StepSchema.index(
     { dayId: 1, order: 1 },
     { unique: true, partialFilterExpression: { order: { $type: 'number' } } },

@@ -2,6 +2,7 @@ import {
     Body,
     Controller,
     Get,
+    Header,
     Param,
     Patch,
     Query,
@@ -35,6 +36,8 @@ export class LetterController {
 
     @Public()
     @Get()
+    @Header('Cache-Control', 'public, max-age=300, stale-while-revalidate=600')
+    @Header('Vary', 'Accept-Language')
     @ApiOperation({
         summary: 'Get all Arabic letters',
         description: 'Public endpoint returning all 28 Arabic letters ordered 1–28 with Tajweed classification and audio URLs, optionally filtered by `type`.',
@@ -76,6 +79,8 @@ export class LetterController {
 
     @Public()
     @Get(':id')
+    @Header('Cache-Control', 'public, max-age=300, stale-while-revalidate=600')
+    @Header('Vary', 'Accept-Language')
     @ApiOperation({
         summary: 'Get a single Arabic letter by ID or character',
         description: 'Public endpoint returning a single Arabic letter lookup by MongoDB ObjectId or exact Arabic character (e.g. `أ`).',

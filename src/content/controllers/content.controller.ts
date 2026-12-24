@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Header, Query } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ContentService } from '../services/content.service.js';
 import { ContentQueryDto, FaqQueryDto } from '../dtos/content-query.dto.js';
@@ -18,6 +18,8 @@ export class ContentController {
     constructor(private readonly contentService: ContentService) { }
 
     @Get('faq')
+    @Header('Cache-Control', 'public, max-age=300, stale-while-revalidate=600')
+    @Header('Vary', 'Accept-Language')
     @ApiOperation({
         summary: 'Get published FAQs',
         description: 'Public endpoint returning published FAQ entries ordered by displayOrder for the requested locale.',
@@ -52,6 +54,8 @@ export class ContentController {
     }
 
     @Get('privacy-policy')
+    @Header('Cache-Control', 'public, max-age=300, stale-while-revalidate=600')
+    @Header('Vary', 'Accept-Language')
     @ApiOperation({
         summary: 'Get published Privacy Policy',
         description: 'Public endpoint returning the latest published Privacy Policy document for the requested locale.',
