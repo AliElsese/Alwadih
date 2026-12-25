@@ -15,6 +15,7 @@ import {
     ValidateNested,
 } from 'class-validator';
 import { StepLayoutType } from '../../steps/enums/step.enum.js';
+import { IsArabicText, IsEnglishText } from '../../common/validators/language-text.validator.js';
 
 export class DayPhaseStepItemDto {
     @ApiPropertyOptional({
@@ -29,16 +30,18 @@ export class DayPhaseStepItemDto {
     })
     layoutType?: StepLayoutType;
 
-    @ApiPropertyOptional({ description: 'Optional Arabic tab label (e.g. الكلمات / الجُمل).', example: 'الكلمات' })
+    @ApiPropertyOptional({ description: 'Optional Arabic tab label (Arabic text and Arabic digits only, e.g. الكلمات / الجُمل).', example: 'الكلمات' })
     @IsOptional()
     @IsString({ message: 'Arabic tab name must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic tab name cannot be empty.' })
+    @IsArabicText({ message: 'Arabic tab name must contain Arabic text and Arabic digits only.' })
     tabNameAr?: string;
 
-    @ApiPropertyOptional({ description: 'Optional English tab label (e.g. Words / Sentences).', example: 'Words' })
+    @ApiPropertyOptional({ description: 'Optional English tab label (English text and English digits only, e.g. Words / Sentences).', example: 'Words' })
     @IsOptional()
     @IsString({ message: 'English tab name must be a valid string.' })
     @IsNotEmpty({ message: 'English tab name cannot be empty.' })
+    @IsEnglishText({ message: 'English tab name must contain English text and English digits only.' })
     tabNameEn?: string;
 
     @ApiPropertyOptional({

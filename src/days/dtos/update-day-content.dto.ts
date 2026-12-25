@@ -11,10 +11,12 @@ import {
     IsOptional,
     IsString,
     Min,
+    ValidateIf,
     ValidateNested,
 } from 'class-validator';
 import { PhaseType } from '../enums/phase-type.enum.js';
 import { StepLayoutType } from '../../steps/enums/step.enum.js';
+import { IsArabicText, IsEnglishText } from '../../common/validators/language-text.validator.js';
 
 export class UpdateDayContentStepItemDto {
     @ApiPropertyOptional({
@@ -45,19 +47,23 @@ export class UpdateDayContentStepItemDto {
     layoutType?: StepLayoutType;
 
     @ApiPropertyOptional({
-        description: 'Optional Arabic tab label (e.g. `الكلمات` / `الجُمل`). Send empty string or omit to clear.',
+        description: 'Optional Arabic tab label (Arabic text and Arabic digits only, e.g. `الكلمات` / `الجُمل`). Send empty string or omit to clear.',
         example: 'الكلمات',
     })
     @IsOptional()
     @IsString({ message: 'tabNameAr must be a string.' })
+    @ValidateIf((o: UpdateDayContentStepItemDto) => o.tabNameAr !== undefined && o.tabNameAr !== '')
+    @IsArabicText({ message: 'tabNameAr must contain Arabic text and Arabic digits only.' })
     tabNameAr?: string;
 
     @ApiPropertyOptional({
-        description: 'Optional English tab label (e.g. `Words` / `Sentences`). Send empty string or omit to clear.',
+        description: 'Optional English tab label (English text and English digits only, e.g. `Words` / `Sentences`). Send empty string or omit to clear.',
         example: 'Words',
     })
     @IsOptional()
     @IsString({ message: 'tabNameEn must be a string.' })
+    @ValidateIf((o: UpdateDayContentStepItemDto) => o.tabNameEn !== undefined && o.tabNameEn !== '')
+    @IsEnglishText({ message: 'tabNameEn must contain English text and English digits only.' })
     tabNameEn?: string;
 
     @ApiPropertyOptional({

@@ -1,15 +1,18 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import { IsArabicText, IsEnglishText } from '../../common/validators/language-text.validator.js';
 
 export class CreateUnitDto {
-    @ApiProperty({ description: 'Arabic name of the unit.', example: 'مخارج الحروف' })
+    @ApiProperty({ description: 'Arabic name of the unit (Arabic text and Arabic digits only).', example: 'مخارج الحروف' })
     @IsString({ message: 'Arabic name must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic name is required.' })
+    @IsArabicText({ message: 'Arabic name must contain Arabic text and Arabic digits only.' })
     nameAr: string;
 
-    @ApiProperty({ description: 'English name of the unit.', example: 'Articulation Points' })
+    @ApiProperty({ description: 'English name of the unit (English text and English digits only).', example: 'Articulation Points' })
     @IsString({ message: 'English name must be a valid string.' })
     @IsNotEmpty({ message: 'English name is required.' })
+    @IsEnglishText({ message: 'English name must contain English text and English digits only.' })
     nameEn: string;
 
     @ApiProperty({ description: 'Parent Part MongoDB ObjectId.', example: '674123abc456def789012345' })

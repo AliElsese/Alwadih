@@ -14,54 +14,63 @@ import {
 } from 'class-validator';
 import { DayPattern } from '../enums/day-pattern.enum.js';
 import { PhaseType } from '../enums/phase-type.enum.js';
+import { IsArabicText, IsEnglishText } from '../../common/validators/language-text.validator.js';
 
 export class UpdateDayDto {
-    @ApiPropertyOptional({ description: 'Updated Arabic day name.', example: 'اليوم الأول - معدل' })
+    @ApiPropertyOptional({ description: 'Updated Arabic day name (Arabic text and Arabic digits only).', example: 'اليوم الأول - معدل' })
     @IsOptional()
     @IsString({ message: 'Arabic day name must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic day name cannot be empty.' })
+    @IsArabicText({ message: 'Arabic day name must contain Arabic text and Arabic digits only.' })
     nameAr?: string;
 
-    @ApiPropertyOptional({ description: 'Updated English day name.', example: 'Day 1 - Updated' })
+    @ApiPropertyOptional({ description: 'Updated English day name (English text and English digits only).', example: 'Day 1 - Updated' })
     @IsOptional()
     @IsString({ message: 'English day name must be a valid string.' })
     @IsNotEmpty({ message: 'English day name cannot be empty.' })
+    @IsEnglishText({ message: 'English day name must contain English text and English digits only.' })
     nameEn?: string;
 
-    @ApiPropertyOptional({ description: 'Updated Arabic hint.', example: 'تلميح محدث' })
+    @ApiPropertyOptional({ description: 'Updated Arabic hint (Arabic text and Arabic digits only).', example: 'تلميح محدث' })
     @IsOptional()
     @IsString({ message: 'Arabic hint must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic hint cannot be empty.' })
+    @IsArabicText({ message: 'Arabic hint must contain Arabic text and Arabic digits only.' })
     hintAr?: string;
 
-    @ApiPropertyOptional({ description: 'Updated English hint.', example: 'Updated hint' })
+    @ApiPropertyOptional({ description: 'Updated English hint (English text and English digits only).', example: 'Updated hint' })
     @IsOptional()
     @IsString({ message: 'English hint must be a valid string.' })
     @IsNotEmpty({ message: 'English hint cannot be empty.' })
+    @IsEnglishText({ message: 'English hint must contain English text and English digits only.' })
     hintEn?: string;
 
-    @ApiPropertyOptional({ description: 'Updated Arabic header text.', example: 'عنوان محدث' })
+    @ApiPropertyOptional({ description: 'Updated Arabic header text (Arabic text and Arabic digits only).', example: 'عنوان محدث' })
     @IsOptional()
     @IsString({ message: 'Arabic header text must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic header text cannot be empty.' })
+    @IsArabicText({ message: 'Arabic header text must contain Arabic text and Arabic digits only.' })
     headerTextAr?: string;
 
-    @ApiPropertyOptional({ description: 'Updated English header text.', example: 'Updated header' })
+    @ApiPropertyOptional({ description: 'Updated English header text (English text and English digits only).', example: 'Updated header' })
     @IsOptional()
     @IsString({ message: 'English header text must be a valid string.' })
     @IsNotEmpty({ message: 'English header text cannot be empty.' })
+    @IsEnglishText({ message: 'English header text must contain English text and English digits only.' })
     headerTextEn?: string;
 
-    @ApiPropertyOptional({ description: 'Updated Arabic day learning purpose.', example: 'هدف محدث' })
+    @ApiPropertyOptional({ description: 'Updated Arabic day learning purpose (Arabic text and Arabic digits only).', example: 'هدف محدث' })
     @IsOptional()
     @IsString({ message: 'Arabic purpose must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic purpose cannot be empty.' })
+    @IsArabicText({ message: 'Arabic purpose must contain Arabic text and Arabic digits only.' })
     purposeAr?: string;
 
-    @ApiPropertyOptional({ description: 'Updated English day learning purpose.', example: 'Updated purpose' })
+    @ApiPropertyOptional({ description: 'Updated English day learning purpose (English text and English digits only).', example: 'Updated purpose' })
     @IsOptional()
     @IsString({ message: 'English purpose must be a valid string.' })
     @IsNotEmpty({ message: 'English purpose cannot be empty.' })
+    @IsEnglishText({ message: 'English purpose must contain English text and English digits only.' })
     purposeEn?: string;
 
     @ApiPropertyOptional({ description: 'Updated starting page number (minimum 1).', example: 2, minimum: 1 })

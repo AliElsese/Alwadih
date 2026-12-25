@@ -1,5 +1,6 @@
 import { StepLayoutType } from '../enums/step.enum.js';
 import { BannerVariant } from './step-layout.types.js';
+import { isArabicText, isEnglishText } from '../../common/validators/language-text.validator.js';
 
 const VALID_BANNER_VARIANTS: ReadonlySet<string> = new Set(Object.values(BannerVariant));
 
@@ -85,11 +86,21 @@ function validateBlocksData(data: Record<string, unknown>, depth = 0): Validatio
             };
         }
 
-        if (rec.tabNameAr !== undefined && (typeof rec.tabNameAr !== 'string' || rec.tabNameAr.trim() === '')) {
-            return { valid: false, message: `data.blocks[${i}].tabNameAr must be a non-empty string when provided.` };
+        if (rec.tabNameAr !== undefined) {
+            if (typeof rec.tabNameAr !== 'string' || rec.tabNameAr.trim() === '') {
+                return { valid: false, message: `data.blocks[${i}].tabNameAr must be a non-empty string when provided.` };
+            }
+            if (!isArabicText(rec.tabNameAr)) {
+                return { valid: false, message: `data.blocks[${i}].tabNameAr must contain Arabic text and Arabic digits only.` };
+            }
         }
-        if (rec.tabNameEn !== undefined && (typeof rec.tabNameEn !== 'string' || rec.tabNameEn.trim() === '')) {
-            return { valid: false, message: `data.blocks[${i}].tabNameEn must be a non-empty string when provided.` };
+        if (rec.tabNameEn !== undefined) {
+            if (typeof rec.tabNameEn !== 'string' || rec.tabNameEn.trim() === '') {
+                return { valid: false, message: `data.blocks[${i}].tabNameEn must be a non-empty string when provided.` };
+            }
+            if (!isEnglishText(rec.tabNameEn)) {
+                return { valid: false, message: `data.blocks[${i}].tabNameEn must contain English text and English digits only.` };
+            }
         }
 
         if (!rec.data || typeof rec.data !== 'object' || Array.isArray(rec.data)) {
@@ -230,6 +241,20 @@ function validateBannerData(data: Record<string, unknown>): ValidationResult {
     for (const field of optionalTextFields) {
         if (data[field] !== undefined && (typeof data[field] !== 'string' || (data[field] as string).trim() === '')) {
             return { valid: false, message: `data.${field} must be a non-empty string when provided.` };
+        }
+    }
+
+    const arabicBannerFields = ['descriptionAr', 'messageAr', 'labelAr'] as const;
+    for (const field of arabicBannerFields) {
+        if (data[field] !== undefined && !isArabicText(data[field])) {
+            return { valid: false, message: `data.${field} must contain Arabic text and Arabic digits only.` };
+        }
+    }
+
+    const englishBannerFields = ['descriptionEn', 'messageEn', 'labelEn'] as const;
+    for (const field of englishBannerFields) {
+        if (data[field] !== undefined && !isEnglishText(data[field])) {
+            return { valid: false, message: `data.${field} must contain English text and English digits only.` };
         }
     }
 
