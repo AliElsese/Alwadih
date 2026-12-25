@@ -19,9 +19,10 @@ import { JourneyModule } from './journey/journey.module.js';
 import { LetterModule } from './letters/letter.module.js';
 import { StatisticsModule } from './statistics/statistics.module.js';
 import { StorageModule } from './storage/storage.module.js';
-import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwtAuth.guard.js';
 import { ArabicDigitsInterceptor } from './common/interceptors/arabic-digits.interceptor.js';
+import { ValidationI18nFilter } from './common/filters/validation-i18n.filter.js';
 import { AppCacheModule } from './common/cache/app-cache.module.js';
 
 @Module({
@@ -67,6 +68,7 @@ import { AppCacheModule } from './common/cache/app-cache.module.js';
     AppService,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_INTERCEPTOR, useClass: ArabicDigitsInterceptor },
+    { provide: APP_FILTER, useClass: ValidationI18nFilter },
   ],
 })
 export class AppModule { }
