@@ -23,15 +23,15 @@ describe('ValidationI18nFilter & validation-messages.ar', () => {
         it('translates exact DTO validation messages into Arabic', () => {
             expect(
                 translateValidationMessageToArabic(
-                    'Arabic part name must contain Arabic text and Arabic digits only.',
+                    'Arabic part name must contain Arabic text only.',
                 ),
-            ).toBe('يجب أن يحتوي اسم الجزء بالعربية على نص وأرقام عربية فقط.');
+            ).toBe('يجب أن يحتوي اسم الجزء بالعربية على نص عربي فقط.');
 
             expect(
                 translateValidationMessageToArabic(
-                    'English part name must contain English text and English digits only.',
+                    'English part name must contain English text only.',
                 ),
-            ).toBe('يجب أن يحتوي اسم الجزء بالإنجليزية على نص وأرقام إنجليزية فقط.');
+            ).toBe('يجب أن يحتوي اسم الجزء بالإنجليزية على نص إنجليزي فقط.');
 
             expect(
                 translateValidationMessageToArabic('Please provide a valid email address.'),
@@ -45,16 +45,16 @@ describe('ValidationI18nFilter & validation-messages.ar', () => {
         it('translates nested step, block, and forbidNonWhitelisted messages', () => {
             expect(
                 translateValidationMessageToArabic(
-                    'steps.0.Arabic tab name must contain Arabic text and Arabic digits only.',
+                    'steps.0.Arabic tab name must contain Arabic text only.',
                 ),
-            ).toBe('الخطوة 1: يجب أن يحتوي اسم التبويب بالعربية على نص وأرقام عربية فقط.');
+            ).toBe('الخطوة 1: يجب أن يحتوي اسم التبويب بالعربية على نص عربي فقط.');
 
             expect(
                 translateValidationMessageToArabic(
-                    'Step #2: data.blocks[0] (BANNER): data.descriptionAr must contain Arabic text and Arabic digits only.',
+                    'Step #2: data.blocks[0] (BANNER): data.descriptionAr must contain Arabic text only.',
                 ),
             ).toBe(
-                'الخطوة 2: البلوك 1 (BANNER): يجب أن يحتوي الحقل (data.descriptionAr) على نص وأرقام عربية فقط.',
+                'الخطوة 2: البلوك 1 (BANNER): يجب أن يحتوي الحقل (data.descriptionAr) على نص عربي فقط.',
             );
 
             expect(
@@ -75,7 +75,7 @@ describe('ValidationI18nFilter & validation-messages.ar', () => {
             const exception = new BadRequestException({
                 statusCode: 400,
                 message: [
-                    'Arabic part name must contain Arabic text and Arabic digits only.',
+                    'Arabic part name must contain Arabic text only.',
                     'Order must be at least 1.',
                 ],
                 error: 'Bad Request',
@@ -88,7 +88,7 @@ describe('ValidationI18nFilter & validation-messages.ar', () => {
             expect(json).toHaveBeenCalledWith({
                 statusCode: 400,
                 message: [
-                    'Arabic part name must contain Arabic text and Arabic digits only.',
+                    'Arabic part name must contain Arabic text only.',
                     'Order must be at least 1.',
                 ],
                 error: 'Bad Request',
@@ -99,7 +99,7 @@ describe('ValidationI18nFilter & validation-messages.ar', () => {
             const exception = new BadRequestException({
                 statusCode: 400,
                 message: [
-                    'Arabic part name must contain Arabic text and Arabic digits only.',
+                    'Arabic part name must contain Arabic text only.',
                     'Order must be at least 1.',
                 ],
                 error: 'Bad Request',
@@ -113,7 +113,7 @@ describe('ValidationI18nFilter & validation-messages.ar', () => {
             expect(json).toHaveBeenCalledWith({
                 statusCode: 400,
                 message: [
-                    'يجب أن يحتوي اسم الجزء بالعربية على نص وأرقام عربية فقط.',
+                    'يجب أن يحتوي اسم الجزء بالعربية على نص عربي فقط.',
                     'يجب أن يكون الترتيب 1 على الأقل.',
                 ],
                 error: 'Bad Request',
@@ -123,7 +123,7 @@ describe('ValidationI18nFilter & validation-messages.ar', () => {
 
         it('translates single-string BadRequestException messages when Accept-Language is ar', () => {
             const exception = new BadRequestException(
-                'data.blocks[0] (BANNER): data.descriptionEn must contain English text and English digits only.',
+                'data.blocks[0] (BANNER): data.descriptionEn must contain English text only.',
             );
 
             const { host, status, json } = createMockHost('ar');
@@ -133,7 +133,7 @@ describe('ValidationI18nFilter & validation-messages.ar', () => {
             expect(json).toHaveBeenCalledWith({
                 statusCode: 400,
                 message:
-                    'البلوك 1 (BANNER): يجب أن يحتوي الحقل (data.descriptionEn) على نص وأرقام إنجليزية فقط.',
+                    'البلوك 1 (BANNER): يجب أن يحتوي الحقل (data.descriptionEn) على نص إنجليزي فقط.',
                 error: 'Bad Request',
             });
         });

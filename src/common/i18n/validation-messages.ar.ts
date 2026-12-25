@@ -15,43 +15,43 @@ const EXACT_VALIDATION_TRANSLATIONS: Readonly<Record<string, string>> = {
     'steps must be an array.': 'يجب أن تكون الخطوات (steps) مصفوفة.',
     'steps must contain at least one step.': 'يجب أن تحتوي الخطوات (steps) على خطوة واحدة على الأقل.',
 
-    // ─── Arabic-only / English-only text & digits ─────────────────────────────
-    'Arabic part name must contain Arabic text and Arabic digits only.':
-        'يجب أن يحتوي اسم الجزء بالعربية على نص وأرقام عربية فقط.',
-    'English part name must contain English text and English digits only.':
-        'يجب أن يحتوي اسم الجزء بالإنجليزية على نص وأرقام إنجليزية فقط.',
-    'Arabic name must contain Arabic text and Arabic digits only.':
-        'يجب أن يحتوي الاسم بالعربية على نص وأرقام عربية فقط.',
-    'English name must contain English text and English digits only.':
-        'يجب أن يحتوي الاسم بالإنجليزية على نص وأرقام إنجليزية فقط.',
-    'Arabic lesson name must contain Arabic text and Arabic digits only.':
-        'يجب أن يحتوي اسم الدرس بالعربية على نص وأرقام عربية فقط.',
-    'English lesson name must contain English text and English digits only.':
-        'يجب أن يحتوي اسم الدرس بالإنجليزية على نص وأرقام إنجليزية فقط.',
-    'Arabic day name must contain Arabic text and Arabic digits only.':
-        'يجب أن يحتوي اسم اليوم بالعربية على نص وأرقام عربية فقط.',
-    'English day name must contain English text and English digits only.':
-        'يجب أن يحتوي اسم اليوم بالإنجليزية على نص وأرقام إنجليزية فقط.',
-    'Arabic hint must contain Arabic text and Arabic digits only.':
-        'يجب أن يحتوي التلميح بالعربية على نص وأرقام عربية فقط.',
-    'English hint must contain English text and English digits only.':
-        'يجب أن يحتوي التلميح بالإنجليزية على نص وأرقام إنجليزية فقط.',
-    'Arabic header text must contain Arabic text and Arabic digits only.':
-        'يجب أن يحتوي نص العنوان بالعربية على نص وأرقام عربية فقط.',
-    'English header text must contain English text and English digits only.':
-        'يجب أن يحتوي نص العنوان بالإنجليزية على نص وأرقام إنجليزية فقط.',
-    'Arabic purpose must contain Arabic text and Arabic digits only.':
-        'يجب أن يحتوي الهدف بالعربية على نص وأرقام عربية فقط.',
-    'English purpose must contain English text and English digits only.':
-        'يجب أن يحتوي الهدف بالإنجليزية على نص وأرقام إنجليزية فقط.',
-    'Arabic tab name must contain Arabic text and Arabic digits only.':
-        'يجب أن يحتوي اسم التبويب بالعربية على نص وأرقام عربية فقط.',
-    'English tab name must contain English text and English digits only.':
-        'يجب أن يحتوي اسم التبويب بالإنجليزية على نص وأرقام إنجليزية فقط.',
-    'tabNameAr must contain Arabic text and Arabic digits only.':
-        'يجب أن يحتوي اسم التبويب بالعربية (tabNameAr) على نص وأرقام عربية فقط.',
-    'tabNameEn must contain English text and English digits only.':
-        'يجب أن يحتوي اسم التبويب بالإنجليزية (tabNameEn) على نص وأرقام إنجليزية فقط.',
+    // ─── Arabic-only / English-only text ──────────────────────────────────────
+    'Arabic part name must contain Arabic text only.':
+        'يجب أن يحتوي اسم الجزء بالعربية على نص عربي فقط.',
+    'English part name must contain English text only.':
+        'يجب أن يحتوي اسم الجزء بالإنجليزية على نص إنجليزي فقط.',
+    'Arabic name must contain Arabic text only.':
+        'يجب أن يحتوي الاسم بالعربية على نص عربي فقط.',
+    'English name must contain English text only.':
+        'يجب أن يحتوي الاسم بالإنجليزية على نص إنجليزي فقط.',
+    'Arabic lesson name must contain Arabic text only.':
+        'يجب أن يحتوي اسم الدرس بالعربية على نص عربي فقط.',
+    'English lesson name must contain English text only.':
+        'يجب أن يحتوي اسم الدرس بالإنجليزية على نص إنجليزي فقط.',
+    'Arabic day name must contain Arabic text only.':
+        'يجب أن يحتوي اسم اليوم بالعربية على نص عربي فقط.',
+    'English day name must contain English text only.':
+        'يجب أن يحتوي اسم اليوم بالإنجليزية على نص إنجليزي فقط.',
+    'Arabic hint must contain Arabic text only.':
+        'يجب أن يحتوي التلميح بالعربية على نص عربي فقط.',
+    'English hint must contain English text only.':
+        'يجب أن يحتوي التلميح بالإنجليزية على نص إنجليزي فقط.',
+    'Arabic header text must contain Arabic text only.':
+        'يجب أن يحتوي نص العنوان بالعربية على نص عربي فقط.',
+    'English header text must contain English text only.':
+        'يجب أن يحتوي نص العنوان بالإنجليزية على نص إنجليزي فقط.',
+    'Arabic purpose must contain Arabic text only.':
+        'يجب أن يحتوي الهدف بالعربية على نص عربي فقط.',
+    'English purpose must contain English text only.':
+        'يجب أن يحتوي الهدف بالإنجليزية على نص إنجليزي فقط.',
+    'Arabic tab name must contain Arabic text only.':
+        'يجب أن يحتوي اسم التبويب بالعربية على نص عربي فقط.',
+    'English tab name must contain English text only.':
+        'يجب أن يحتوي اسم التبويب بالإنجليزية على نص إنجليزي فقط.',
+    'tabNameAr must contain Arabic text only.':
+        'يجب أن يحتوي اسم التبويب بالعربية (tabNameAr) على نص عربي فقط.',
+    'tabNameEn must contain English text only.':
+        'يجب أن يحتوي اسم التبويب بالإنجليزية (tabNameEn) على نص إنجليزي فقط.',
 
     // ─── Required & Non-Empty String Fields ───────────────────────────────────
     'Part name is required.': 'اسم الجزء مطلوب.',
@@ -251,12 +251,12 @@ const PATTERN_VALIDATION_TRANSLATIONS: readonly PatternRule[] = [
     },
     // Arabic-only / English-only dynamic paths (e.g. data.descriptionAr, data.blocks[0].tabNameAr)
     {
-        regex: /^(.+) must contain Arabic text and Arabic digits only\.$/,
-        translate: (m) => `يجب أن يحتوي الحقل (${m[1]}) على نص وأرقام عربية فقط.`,
+        regex: /^(.+) must contain Arabic text only\.$/,
+        translate: (m) => `يجب أن يحتوي الحقل (${m[1]}) على نص عربي فقط.`,
     },
     {
-        regex: /^(.+) must contain English text and English digits only\.$/,
-        translate: (m) => `يجب أن يحتوي الحقل (${m[1]}) على نص وأرقام إنجليزية فقط.`,
+        regex: /^(.+) must contain English text only\.$/,
+        translate: (m) => `يجب أن يحتوي الحقل (${m[1]}) على نص إنجليزي فقط.`,
     },
     // Support message length limits
     {

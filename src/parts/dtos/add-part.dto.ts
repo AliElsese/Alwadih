@@ -4,21 +4,21 @@ import { IsArabicText, IsEnglishText } from "../../common/validators/language-te
 
 export class AddPartDto {
     @ApiProperty({
-        description: 'Arabic name of the curriculum part (must be unique, Arabic text and Arabic digits only).',
+        description: 'Arabic name of the curriculum part (must be unique, Arabic text only).',
         example: 'الجزء الأول',
     })
     @IsString({ message: 'Part name must be a valid string.' })
     @IsNotEmpty({ message: 'Part name is required.' })
-    @IsArabicText({ message: 'Arabic part name must contain Arabic text and Arabic digits only.' })
+    @IsArabicText({ message: 'Arabic part name must contain Arabic text only.' })
     partNameAr: string;
 
     @ApiProperty({
-        description: 'English name of the curriculum part (must be unique, English text and English digits only).',
+        description: 'English name of the curriculum part (must be unique, English text only).',
         example: 'Part 1',
     })
     @IsString({ message: 'Part name must be a valid string.' })
     @IsNotEmpty({ message: 'Part name is required.' })
-    @IsEnglishText({ message: 'English part name must contain English text and English digits only.' })
+    @IsEnglishText({ message: 'English part name must contain English text only.' })
     partNameEn: string;
 
     @ApiPropertyOptional({

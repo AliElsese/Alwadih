@@ -4,23 +4,23 @@ import { IsArabicText, IsEnglishText } from "../../common/validators/language-te
 
 export class UpdatePartDto {
     @ApiPropertyOptional({
-        description: 'Updated Arabic name of the part (Arabic text and Arabic digits only).',
+        description: 'Updated Arabic name of the part (Arabic text only).',
         example: 'الجزء الأول - المحدث',
     })
     @IsOptional()
     @IsString({ message: 'Arabic part name must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic part name cannot be empty.' })
-    @IsArabicText({ message: 'Arabic part name must contain Arabic text and Arabic digits only.' })
+    @IsArabicText({ message: 'Arabic part name must contain Arabic text only.' })
     partNameAr?: string;
 
     @ApiPropertyOptional({
-        description: 'Updated English name of the part (English text and English digits only).',
+        description: 'Updated English name of the part (English text only).',
         example: 'Part 1 - Updated',
     })
     @IsOptional()
     @IsString({ message: 'English part name must be a valid string.' })
     @IsNotEmpty({ message: 'English part name cannot be empty.' })
-    @IsEnglishText({ message: 'English part name must contain English text and English digits only.' })
+    @IsEnglishText({ message: 'English part name must contain English text only.' })
     partNameEn?: string;
 
     @ApiPropertyOptional({

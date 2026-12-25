@@ -3,18 +3,18 @@ import { IsBoolean, IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Min } fr
 import { IsArabicText, IsEnglishText } from '../../common/validators/language-text.validator.js';
 
 export class UpdateUnitDto {
-    @ApiPropertyOptional({ description: 'Updated Arabic name (Arabic text and Arabic digits only).', example: 'مخارج الحروف - معدل' })
+    @ApiPropertyOptional({ description: 'Updated Arabic name (Arabic text only).', example: 'مخارج الحروف - معدل' })
     @IsOptional()
     @IsString({ message: 'Arabic name must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic name cannot be empty.' })
-    @IsArabicText({ message: 'Arabic name must contain Arabic text and Arabic digits only.' })
+    @IsArabicText({ message: 'Arabic name must contain Arabic text only.' })
     nameAr?: string;
 
-    @ApiPropertyOptional({ description: 'Updated English name (English text and English digits only).', example: 'Articulation Points - Updated' })
+    @ApiPropertyOptional({ description: 'Updated English name (English text only).', example: 'Articulation Points - Updated' })
     @IsOptional()
     @IsString({ message: 'English name must be a valid string.' })
     @IsNotEmpty({ message: 'English name cannot be empty.' })
-    @IsEnglishText({ message: 'English name must contain English text and English digits only.' })
+    @IsEnglishText({ message: 'English name must contain English text only.' })
     nameEn?: string;
 
     @ApiPropertyOptional({ description: 'Move unit to another Part ObjectId.', example: '674123abc456def789012345' })

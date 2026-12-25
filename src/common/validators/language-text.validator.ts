@@ -2,19 +2,19 @@ import { registerDecorator, ValidationArguments, ValidationOptions } from 'class
 
 /**
  * Arabic text: requires at least one Arabic letter, allows Arabic script/tashkeel,
- * Arabic-Indic digits (٠-٩), whitespace, and common punctuation.
- * Rejects Latin/English letters and Western digits (0-9).
+ * optional digits (0-9 or ٠-٩), whitespace, and common punctuation.
+ * Rejects Latin/English letters.
  */
 export const ARABIC_TEXT_REGEX =
-    /^(?=.*[\u0621-\u064A\u0671-\u06D3])[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\s.,:;!?()[\]{}\-–—/\\'"«»*_+&]+$/;
+    /^(?=.*[\u0621-\u064A\u0671-\u06D3])[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF0-9\s.,:;!?()[\]{}\-–—/\\'"«»*_+&]+$/;
 
 /**
- * English text: requires at least one Latin letter (A-Z / a-z), allows Western digits (0-9),
- * whitespace, and common punctuation.
- * Rejects Arabic letters and Arabic-Indic digits (٠-٩).
+ * English text: requires at least one Latin letter (A-Z / a-z),
+ * allows optional digits (0-9 or ٠-٩), whitespace, and common punctuation.
+ * Rejects Arabic letters.
  */
 export const ENGLISH_TEXT_REGEX =
-    /^(?=.*[A-Za-z])[A-Za-z0-9\s.,:;!?()[\]{}\-–—/\\'"‘’“”*_+&]+$/;
+    /^(?=.*[A-Za-z])[A-Za-z0-9\u0660-\u0669\s.,:;!?()[\]{}\-–—/\\'"‘’“”*_+&]+$/;
 
 export function isArabicText(value: unknown): boolean {
     return typeof value === 'string' && ARABIC_TEXT_REGEX.test(value.trim());
@@ -32,7 +32,7 @@ export function IsArabicText(validationOptions?: ValidationOptions) {
             propertyName,
             options: {
                 message: (args: ValidationArguments) =>
-                    `${args.property} must contain Arabic text and Arabic digits only.`,
+                    `${args.property} must contain Arabic text only.`,
                 ...validationOptions,
             },
             validator: {
@@ -52,7 +52,7 @@ export function IsEnglishText(validationOptions?: ValidationOptions) {
             propertyName,
             options: {
                 message: (args: ValidationArguments) =>
-                    `${args.property} must contain English text and English digits only.`,
+                    `${args.property} must contain English text only.`,
                 ...validationOptions,
             },
             validator: {

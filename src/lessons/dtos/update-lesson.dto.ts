@@ -3,18 +3,18 @@ import { IsBoolean, IsInt, IsMongoId, IsNotEmpty, IsOptional, IsString, Min } fr
 import { IsArabicText, IsEnglishText } from '../../common/validators/language-text.validator.js';
 
 export class UpdateLessonDto {
-    @ApiPropertyOptional({ description: 'Updated Arabic lesson name (Arabic text and Arabic digits only).', example: 'الدرس الأول - معدل' })
+    @ApiPropertyOptional({ description: 'Updated Arabic lesson name (Arabic text only).', example: 'الدرس الأول - معدل' })
     @IsOptional()
     @IsString({ message: 'Arabic lesson name must be a valid string.' })
     @IsNotEmpty({ message: 'Arabic lesson name cannot be empty.' })
-    @IsArabicText({ message: 'Arabic lesson name must contain Arabic text and Arabic digits only.' })
+    @IsArabicText({ message: 'Arabic lesson name must contain Arabic text only.' })
     nameAr?: string;
 
-    @ApiPropertyOptional({ description: 'Updated English lesson name (English text and English digits only).', example: 'Lesson 1 - Updated' })
+    @ApiPropertyOptional({ description: 'Updated English lesson name (English text only).', example: 'Lesson 1 - Updated' })
     @IsOptional()
     @IsString({ message: 'English lesson name must be a valid string.' })
     @IsNotEmpty({ message: 'English lesson name cannot be empty.' })
-    @IsEnglishText({ message: 'English lesson name must contain English text and English digits only.' })
+    @IsEnglishText({ message: 'English lesson name must contain English text only.' })
     nameEn?: string;
 
     @ApiPropertyOptional({ description: 'Optional Part MongoDB ObjectId to validate that the target unit belongs to this part.', example: '674123abc456def789012345' })

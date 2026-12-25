@@ -91,7 +91,7 @@ function validateBlocksData(data: Record<string, unknown>, depth = 0): Validatio
                 return { valid: false, message: `data.blocks[${i}].tabNameAr must be a non-empty string when provided.` };
             }
             if (!isArabicText(rec.tabNameAr)) {
-                return { valid: false, message: `data.blocks[${i}].tabNameAr must contain Arabic text and Arabic digits only.` };
+                return { valid: false, message: `data.blocks[${i}].tabNameAr must contain Arabic text only.` };
             }
         }
         if (rec.tabNameEn !== undefined) {
@@ -99,7 +99,7 @@ function validateBlocksData(data: Record<string, unknown>, depth = 0): Validatio
                 return { valid: false, message: `data.blocks[${i}].tabNameEn must be a non-empty string when provided.` };
             }
             if (!isEnglishText(rec.tabNameEn)) {
-                return { valid: false, message: `data.blocks[${i}].tabNameEn must contain English text and English digits only.` };
+                return { valid: false, message: `data.blocks[${i}].tabNameEn must contain English text only.` };
             }
         }
 
@@ -247,14 +247,14 @@ function validateBannerData(data: Record<string, unknown>): ValidationResult {
     const arabicBannerFields = ['descriptionAr', 'messageAr', 'labelAr'] as const;
     for (const field of arabicBannerFields) {
         if (data[field] !== undefined && !isArabicText(data[field])) {
-            return { valid: false, message: `data.${field} must contain Arabic text and Arabic digits only.` };
+            return { valid: false, message: `data.${field} must contain Arabic text only.` };
         }
     }
 
     const englishBannerFields = ['descriptionEn', 'messageEn', 'labelEn'] as const;
     for (const field of englishBannerFields) {
         if (data[field] !== undefined && !isEnglishText(data[field])) {
-            return { valid: false, message: `data.${field} must contain English text and English digits only.` };
+            return { valid: false, message: `data.${field} must contain English text only.` };
         }
     }
 
