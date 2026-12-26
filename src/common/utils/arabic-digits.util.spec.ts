@@ -1,14 +1,23 @@
 import { describe, it, expect } from 'vitest';
-import { formatArabicDigitsInPayload, toArabicDigits } from './arabic-digits.util.js';
+import { AppLanguage } from '../i18n/language.decorator.js';
+import {
+    formatArabicDigitsInPayload,
+    formatDigitsByLanguage,
+    toArabicDigits,
+    toEnglishDigits,
+} from './arabic-digits.util.js';
 
 describe('arabic-digits.util', () => {
-    it('converts Western digits 0-9 to Arabic-Indic digits ٠-٩', () => {
+    it('converts Western digits 0-9 to Arabic-Indic digits ٠-٩ and back', () => {
         expect(toArabicDigits('0123456789')).toBe('٠١٢٣٤٥٦٧٨٩');
         expect(toArabicDigits('الجزء الأول - 12 درس')).toBe('الجزء الأول - ١٢ درس');
         expect(toArabicDigits(5)).toBe('٥');
+
+        expect(toEnglishDigits('٠١٢٣٤٥٦٧٨٩')).toBe('0123456789');
+        expect(toEnglishDigits('Lesson ١٢ - Part ٢')).toBe('Lesson 12 - Part 2');
     });
 
-    it('recursively formats only *Ar string keys while leaving *En, URLs, IDs, and numbers untouched', () => {
+    it('recursively formats only *Ar string keys in formatArabicDigitsInPayload while leaving *En, URLs, IDs, and numbers untouched', () => {
         const createdAt = new Date('2026-01-01T00:00:00.000Z');
         const payload = {
             id: '674123abc456def789012345',
@@ -46,6 +55,60 @@ describe('arabic-digits.util', () => {
         expect(formatted.units[0].blocks[0].data.descriptionAr).toBe('اليوم ٢ من ٧ أيام');
         expect(formatted.units[0].blocks[0].data.descriptionEn).toBe('Day 2 of 7 days');
         expect(formatted.units[0].blocks[0].data.audioUrl).toBe('https://media.alwadih.org/audio/letters/alef1.mp3');
+    });
+
+    it('formats GET response display strings according to Accept-Language while protecting numbers and technical fields', () => {
+        const payload = {
+            id: '674123abc456def789012345',
+            order: 2,
+            count: 10,
+            pattern: 'PATTERN_1',
+            layoutType: 'GRID-5',
+            createdAt: '2026-12-26T14:00:00.000Z',
+            message: 'تم استرجاع 5 عناصر بنجاح',
+            title: 'الدرس 1 - 3 خطوات',
+            nameAr: 'الجزء 1',
+            nameEn: 'Part ١',
+            items: ['قاعدة 1', 'قاعدة 2'],
+            audio: {
+                url: 'https://media.alwadih.org/audio/letters/alef1.mp3',
+                name: 'alef1.mp3',
+                duration: 1.5,
+            },
+        };
+
+        const arResult = formatDigitsByLanguage(payload, AppLanguage.AR) as typeof payload;
+        expect(arResult.id).toBe('674123abc456def789012345');
+        expect(arResult.order).toBe(2);
+        expect(arResult.count).toBe(10);
+        expect(arResult.pattern).toBe('PATTERN_1');
+        expect(arResult.layoutType).toBe('GRID-5');
+        expect(arResult.createdAt).toBe('2026-12-26T14:00:00.000Z');
+        expect(arResult.message).toBe('تم استرجاع ٥ عناصر بنجاح');
+        expect(arResult.title).toBe('الدرس ١ - ٣ خطوات');
+        expect(arResult.nameAr).toBe('الجزء ١');
+        expect(arResult.nameEn).toBe('Part 1');
+        expect(arResult.items).toEqual(['قاعدة ١', 'قاعدة ٢']);
+        expect(arResult.audio).toEqual({
+            url: 'https://media.alwadih.org/audio/letters/alef1.mp3',
+            name: 'alef1.mp3',
+            duration: 1.5,
+        });
+
+        const enPayload = {
+            ...payload,
+            message: 'Retrieved ٥ items',
+            title: 'Lesson ١ - ٣ steps',
+            items: ['Rule ١', 'Rule ٢'],
+        };
+        const enResult = formatDigitsByLanguage(enPayload, AppLanguage.EN) as typeof payload;
+        expect(enResult.message).toBe('Retrieved 5 items');
+        expect(enResult.title).toBe('Lesson 1 - 3 steps');
+        expect(enResult.nameAr).toBe('الجزء ١');
+        expect(enResult.nameEn).toBe('Part 1');
+        expect(enResult.items).toEqual(['Rule 1', 'Rule 2']);
+        expect(enResult.pattern).toBe('PATTERN_1');
+        expect(enResult.layoutType).toBe('GRID-5');
     });
 
     it('safely unwraps Mongoose-like subdocuments with circular references without overflowing the stack', () => {
