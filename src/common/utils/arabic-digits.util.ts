@@ -7,6 +7,25 @@ const ARABIC_DIGIT_REGEX = /[٠-٩]/;
 const ARABIC_DIGIT_GLOBAL_REGEX = /[٠-٩]/g;
 
 /**
+ * Numeric count keys returned by GET endpoints whose digits should be formatted
+ * as Arabic-Indic digits (string) when `Accept-Language: ar` is requested,
+ * while remaining standard JSON numbers for `en`.
+ */
+const COUNT_KEYS: ReadonlySet<string> = new Set([
+    'count',
+    'daysCount',
+    'lessonsCount',
+    'unitsCount',
+    'stepsCount',
+    'layoutTypesCount',
+    'totalParts',
+    'totalUnits',
+    'totalLessons',
+    'totalSteps',
+    'totalDaySteps',
+]);
+
+/**
  * Keys whose string values are technical identifiers, URLs, enums, or timestamps
  * and must never have their digits converted.
  */
@@ -179,6 +198,8 @@ export function formatDigitsByLanguage(
 
         if (typeof value === 'string') {
             next = formatDisplayString(value, key, lang);
+        } else if (typeof value === 'number' && lang === AppLanguage.AR && COUNT_KEYS.has(key)) {
+            next = toArabicDigits(value);
         } else if (value !== null && typeof value === 'object') {
             next = formatDigitsByLanguage(value, lang, visited, key);
         }

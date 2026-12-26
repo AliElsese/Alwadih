@@ -57,11 +57,14 @@ describe('arabic-digits.util', () => {
         expect(formatted.units[0].blocks[0].data.audioUrl).toBe('https://media.alwadih.org/audio/letters/alef1.mp3');
     });
 
-    it('formats GET response display strings according to Accept-Language while protecting numbers and technical fields', () => {
+    it('formats GET response display strings and count fields according to Accept-Language while protecting non-count numbers and technical fields', () => {
         const payload = {
             id: '674123abc456def789012345',
             order: 2,
             count: 10,
+            lessonsCount: 3,
+            daysCount: 15,
+            totalParts: 4,
             pattern: 'PATTERN_1',
             layoutType: 'GRID-5',
             createdAt: '2026-12-26T14:00:00.000Z',
@@ -70,6 +73,7 @@ describe('arabic-digits.util', () => {
             nameAr: 'الجزء 1',
             nameEn: 'Part ١',
             items: ['قاعدة 1', 'قاعدة 2'],
+            pagination: { page: 1, limit: 10, totalItems: 25, totalPages: 3 },
             audio: {
                 url: 'https://media.alwadih.org/audio/letters/alef1.mp3',
                 name: 'alef1.mp3',
@@ -77,10 +81,14 @@ describe('arabic-digits.util', () => {
             },
         };
 
-        const arResult = formatDigitsByLanguage(payload, AppLanguage.AR) as typeof payload;
+        const arResult = formatDigitsByLanguage(payload, AppLanguage.AR) as Record<string, unknown>;
         expect(arResult.id).toBe('674123abc456def789012345');
         expect(arResult.order).toBe(2);
-        expect(arResult.count).toBe(10);
+        expect(arResult.count).toBe('١٠');
+        expect(arResult.lessonsCount).toBe('٣');
+        expect(arResult.daysCount).toBe('١٥');
+        expect(arResult.totalParts).toBe('٤');
+        expect(arResult.pagination).toEqual({ page: 1, limit: 10, totalItems: 25, totalPages: 3 });
         expect(arResult.pattern).toBe('PATTERN_1');
         expect(arResult.layoutType).toBe('GRID-5');
         expect(arResult.createdAt).toBe('2026-12-26T14:00:00.000Z');
@@ -102,6 +110,10 @@ describe('arabic-digits.util', () => {
             items: ['Rule ١', 'Rule ٢'],
         };
         const enResult = formatDigitsByLanguage(enPayload, AppLanguage.EN) as typeof payload;
+        expect(enResult.count).toBe(10);
+        expect(enResult.lessonsCount).toBe(3);
+        expect(enResult.daysCount).toBe(15);
+        expect(enResult.totalParts).toBe(4);
         expect(enResult.message).toBe('Retrieved 5 items');
         expect(enResult.title).toBe('Lesson 1 - 3 steps');
         expect(enResult.nameAr).toBe('الجزء ١');
