@@ -1745,6 +1745,7 @@ export class DayService {
             }),
             lessonId: isPopulated ? lessonDoc._id!.toString() : day.lessonId.toString(),
             order: day.order ?? 1,
+            updatedAt: (day as unknown as { updatedAt?: Date }).updatedAt ?? null,
             ...(isPopulated && {
                 lesson: {
                     id: lessonDoc._id!.toString(),

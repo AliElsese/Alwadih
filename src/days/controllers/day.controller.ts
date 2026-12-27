@@ -76,6 +76,7 @@ export class DayController {
                     },
                     lessonId: '674123abc456def789012347',
                     order: 1,
+                    updatedAt: '2026-12-27T06:00:00.000Z',
                     lesson: {
                         id: '674123abc456def789012347',
                         nameAr: 'قاعدة الفتح',
@@ -646,6 +647,7 @@ export class DayController {
                         },
                         lessonId: '674123abc456def789012347',
                         order: 1,
+                        updatedAt: '2026-12-27T06:00:00.000Z',
                         lesson: {
                             id: '674123abc456def789012347',
                             nameAr: 'قاعدة الفتح',
@@ -707,6 +709,7 @@ export class DayController {
                     },
                     lessonId: '674123abc456def789012347',
                     order: 1,
+                    updatedAt: '2026-12-27T06:00:00.000Z',
                     lesson: {
                         id: '674123abc456def789012347',
                         nameAr: 'قاعدة الفتح',
@@ -805,6 +808,7 @@ export class DayController {
                     },
                     lessonId: '674123abc456def789012347',
                     order: 1,
+                    updatedAt: '2026-12-27T06:00:00.000Z',
                     lesson: {
                         id: '674123abc456def789012347',
                         nameAr: 'قاعدة الفتح',

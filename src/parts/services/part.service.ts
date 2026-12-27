@@ -74,7 +74,7 @@ export class PartService {
             const pagination = resolvePagination(query);
 
             const dbQuery = this.PartModel.find()
-                .select('partNameAr partNameEn color order')
+                .select('partNameAr partNameEn color order updatedAt')
                 .sort({ order: 1, createdAt: 1 });
             if (pagination.enabled) {
                 dbQuery.skip(pagination.skip).limit(pagination.limit);
@@ -115,7 +115,7 @@ export class PartService {
 
         const loader = async () => {
             const part = await this.PartModel.findById(id)
-                .select('partNameAr partNameEn color order')
+                .select('partNameAr partNameEn color order updatedAt')
                 .lean()
                 .exec();
             if (!part) {
@@ -295,6 +295,7 @@ export class PartService {
             partNameEn: part.partNameEn,
             color: part.color ?? null,
             order: part.order ?? 1,
+            updatedAt: (part as unknown as { updatedAt?: Date }).updatedAt ?? null,
         };
     }
 }

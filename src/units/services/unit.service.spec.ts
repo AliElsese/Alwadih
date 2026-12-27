@@ -144,6 +144,7 @@ describe('UnitService (enriched GET responses)', () => {
                     daysCount: 0,
                 },
             ],
+            updatedAt: null,
         });
 
         // Second unit has no lessons

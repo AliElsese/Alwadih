@@ -470,6 +470,7 @@ export class UnitService {
                 : unit.partId.toString(),
             lessonsCount: lessons.length,
             lessons,
+            updatedAt: (unit as unknown as { updatedAt?: Date }).updatedAt ?? null,
         };
     }
 
@@ -493,6 +494,7 @@ export class UnitService {
             partId: isPopulated ? partDoc._id!.toString() : unit.partId.toString(),
             isPublished: unit.isPublished ?? true,
             order: unit.order ?? 1,
+            updatedAt: (unit as unknown as { updatedAt?: Date }).updatedAt ?? null,
             ...(isPopulated && {
                 part: {
                     id: partDoc._id!.toString(),

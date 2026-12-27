@@ -92,6 +92,7 @@ export class LessonController {
                         partId: '674123abc456def789012345',
                         unitId: '674123abc456def789012346',
                         order: 1,
+                        updatedAt: '2026-12-27T06:00:00.000Z',
                         unit: {
                             id: '674123abc456def789012346',
                             nameAr: 'مخارج الحروف',
@@ -150,6 +151,7 @@ export class LessonController {
                     partId: '674123abc456def789012345',
                     unitId: '674123abc456def789012346',
                     order: 1,
+                    updatedAt: '2026-12-27T06:00:00.000Z',
                     days: [
                         {
                             id: '674123abc456def789012348',

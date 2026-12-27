@@ -530,6 +530,7 @@ export class LessonService {
             ...(resolvedPartId && { partId: resolvedPartId }),
             unitId: isPopulated ? unitDoc._id!.toString() : lesson.unitId.toString(),
             order: lesson.order ?? 1,
+            updatedAt: (lesson as unknown as { updatedAt?: Date }).updatedAt ?? null,
             ...(isPopulated && {
                 unit: {
                     id: unitDoc._id!.toString(),
