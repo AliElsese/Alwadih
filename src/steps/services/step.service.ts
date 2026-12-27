@@ -18,9 +18,9 @@ import { GetStepsQueryDto } from '../dtos/get-steps-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import {
+    resequenceOrdersAfterDelete,
     resolveOrderForCreate,
-    shiftOrdersAfterDelete,
-    shiftOrdersForUpdate,
+    resolveOrderForUpdate,
 } from '../../common/utils/order.util.js';
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
@@ -58,11 +58,12 @@ export class StepService {
             throw new BadRequestException(layoutValidation.message ?? msg.invalidStepData);
         }
 
-        const order = await resolveOrderForCreate(this.StepModel, createStepDto.order, {
-            parentFilter: { dayId },
-            confirmOrder: createStepDto.confirmOrder,
-            lang,
-        });
+        const order = await resolveOrderForCreate(
+            this.StepModel,
+            createStepDto.order,
+            msg.stepOrderAlreadyExists,
+            { dayId },
+        );
 
         const createdStep = await this.StepModel.create({
             ...(tabNameAr !== undefined && { tabNameAr }),
@@ -250,23 +251,17 @@ export class StepService {
             updateData.order = await resolveOrderForCreate(
                 this.StepModel,
                 updateStepDto.order,
-                {
-                    parentFilter: { dayId: targetDayId },
-                    confirmOrder: updateStepDto.confirmOrder,
-                    lang,
-                },
+                msg.stepOrderAlreadyExists,
+                { dayId: targetDayId },
             );
         } else if (updateData.order !== undefined && updateData.order !== existingStep.order) {
-            await shiftOrdersForUpdate(
+            await resolveOrderForUpdate(
                 this.StepModel,
                 existingStep._id,
                 existingStep.order,
                 updateData.order,
-                {
-                    parentFilter: { dayId: targetDayId },
-                    confirmOrder: updateStepDto.confirmOrder,
-                    lang,
-                },
+                msg.stepOrderAlreadyExists,
+                { dayId: targetDayId },
             );
         }
 
@@ -281,7 +276,7 @@ export class StepService {
             : await existingStep.populate('dayId', DAY_POPULATE_FIELDS);
 
         if (movingParent) {
-            await shiftOrdersAfterDelete(this.StepModel, existingStep.order, { dayId: oldDayId });
+            await resequenceOrdersAfterDelete(this.StepModel, { dayId: oldDayId });
         }
 
         this.cache?.invalidateCurriculum();
@@ -312,7 +307,7 @@ export class StepService {
 
         const dayId = (step.dayId as unknown as { _id?: unknown })?._id ?? step.dayId;
         await this.curriculumCleanupService.deleteFromStep(step._id);
-        await shiftOrdersAfterDelete(this.StepModel, step.order, { dayId });
+        await resequenceOrdersAfterDelete(this.StepModel, { dayId });
         this.cache?.invalidateCurriculum();
 
         return {

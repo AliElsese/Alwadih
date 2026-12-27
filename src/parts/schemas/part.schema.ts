@@ -1,5 +1,6 @@
-import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { Document } from "mongoose";
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Document } from 'mongoose';
+import { PartColor } from '../enums/part-color.enum.js';
 
 @Schema({ timestamps: true })
 export class Part extends Document {
@@ -8,6 +9,9 @@ export class Part extends Document {
 
     @Prop({ required: true })
     partNameEn: string;
+
+    @Prop({ type: String, enum: Object.values(PartColor) })
+    color?: PartColor;
 
     @Prop({ type: Number, required: true, min: 1, index: true })
     order: number;

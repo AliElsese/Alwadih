@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsDefined, IsEnum, IsInt, IsMongoId, IsNotEmpty, IsObject, IsOptional, IsString, Min } from 'class-validator';
+import { IsDefined, IsEnum, IsInt, IsMongoId, IsNotEmpty, IsObject, IsOptional, IsString, Min } from 'class-validator';
 import { PhaseType } from '../../days/enums/phase-type.enum.js';
 import { StepLayoutType } from '../enums/step.enum.js';
 import { IsArabicText, IsEnglishText } from '../../common/validators/language-text.validator.js';
@@ -73,7 +73,7 @@ export class CreateStepDto {
     phaseType: PhaseType;
 
     @ApiPropertyOptional({
-        description: 'Display order of the step inside its day (starts at 1). Omit to auto-increment; if already taken, shifts existing steps down.',
+        description: 'Display order of the step inside its day (starts at 1). Omit to auto-increment; must be unique within the day if provided.',
         example: 1,
         minimum: 1,
     })
@@ -81,12 +81,4 @@ export class CreateStepDto {
     @IsInt({ message: 'Order must be an integer.' })
     @Min(1, { message: 'Order must be at least 1.' })
     order?: number;
-
-    @ApiPropertyOptional({
-        description: 'Set to `true` to confirm an out-of-sequence `order` after receiving an `ORDER_GAP_WARNING`.',
-        example: false,
-    })
-    @IsOptional()
-    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
-    confirmOrder?: boolean;
 }

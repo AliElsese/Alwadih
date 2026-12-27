@@ -1,6 +1,7 @@
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
-import { IsArabicText, IsEnglishText } from "../../common/validators/language-text.validator.js";
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import { IsArabicText, IsEnglishText } from '../../common/validators/language-text.validator.js';
+import { PartColor } from '../enums/part-color.enum.js';
 
 export class AddPartDto {
     @ApiProperty({
@@ -21,8 +22,17 @@ export class AddPartDto {
     @IsEnglishText({ message: 'English part name must contain English text only.' })
     partNameEn: string;
 
+    @ApiProperty({
+        description: 'Theme color of the curriculum part.',
+        enum: PartColor,
+        example: PartColor.RED,
+    })
+    @IsNotEmpty({ message: 'Part color is required.' })
+    @IsEnum(PartColor, { message: 'Part color must be one of: GREEN, RED, BLUE.' })
+    color: PartColor;
+
     @ApiPropertyOptional({
-        description: 'Display order of the part (starts at 1). Omit to auto-increment; if already taken, shifts existing items down.',
+        description: 'Display order of the part (starts at 1). Omit to auto-increment; must be unique if provided.',
         example: 1,
         minimum: 1,
     })
@@ -30,12 +40,4 @@ export class AddPartDto {
     @IsInt({ message: 'Order must be an integer.' })
     @Min(1, { message: 'Order must be at least 1.' })
     order?: number;
-
-    @ApiPropertyOptional({
-        description: 'Set to `true` to confirm an out-of-sequence `order` after receiving an `ORDER_GAP_WARNING`.',
-        example: false,
-    })
-    @IsOptional()
-    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
-    confirmOrder?: boolean;
 }

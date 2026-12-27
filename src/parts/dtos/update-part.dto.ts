@@ -1,6 +1,7 @@
-import { ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Min } from "class-validator";
-import { IsArabicText, IsEnglishText } from "../../common/validators/language-text.validator.js";
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import { IsArabicText, IsEnglishText } from '../../common/validators/language-text.validator.js';
+import { PartColor } from '../enums/part-color.enum.js';
 
 export class UpdatePartDto {
     @ApiPropertyOptional({
@@ -24,7 +25,16 @@ export class UpdatePartDto {
     partNameEn?: string;
 
     @ApiPropertyOptional({
-        description: 'Updated display order of the part (starts at 1). Shifts sibling items automatically.',
+        description: 'Updated theme color of the curriculum part.',
+        enum: PartColor,
+        example: PartColor.BLUE,
+    })
+    @IsOptional()
+    @IsEnum(PartColor, { message: 'Part color must be one of: GREEN, RED, BLUE.' })
+    color?: PartColor;
+
+    @ApiPropertyOptional({
+        description: 'Updated display order of the part (starts at 1). Must be unique if provided.',
         example: 2,
         minimum: 1,
     })
@@ -32,13 +42,4 @@ export class UpdatePartDto {
     @IsInt({ message: 'Order must be an integer.' })
     @Min(1, { message: 'Order must be at least 1.' })
     order?: number;
-
-    @ApiPropertyOptional({
-        description: 'Set to `true` to confirm an out-of-sequence `order` after receiving an `ORDER_GAP_WARNING`.',
-        example: false,
-    })
-    @IsOptional()
-    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
-    confirmOrder?: boolean;
 }
-

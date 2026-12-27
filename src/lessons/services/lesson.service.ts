@@ -19,9 +19,9 @@ import { GetLessonsQueryDto } from '../dtos/get-lessons-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import {
+    resequenceOrdersAfterDelete,
     resolveOrderForCreate,
-    shiftOrdersAfterDelete,
-    shiftOrdersForUpdate,
+    resolveOrderForUpdate,
 } from '../../common/utils/order.util.js';
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { syncUnitLabels } from '../../common/utils/unit-label.util.js';
@@ -57,11 +57,12 @@ export class LessonService {
         await this.ensurePartExists(partId, msg);
         await this.ensureUnitExists(unitId, msg, partId);
         await this.ensureUniqueNamesInUnit(msg, unitId, nameAr, nameEn);
-        const order = await resolveOrderForCreate(this.LessonModel, createLessonDto.order, {
-            parentFilter: { unitId },
-            confirmOrder: createLessonDto.confirmOrder,
-            lang,
-        });
+        const order = await resolveOrderForCreate(
+            this.LessonModel,
+            createLessonDto.order,
+            msg.lessonOrderAlreadyExists,
+            { unitId },
+        );
 
         const isPublished = createLessonDto.isPublished !== undefined ? createLessonDto.isPublished : true;
 
@@ -271,23 +272,17 @@ export class LessonService {
             updateData.order = await resolveOrderForCreate(
                 this.LessonModel,
                 updateLessonDto.order,
-                {
-                    parentFilter: { unitId: targetUnitId },
-                    confirmOrder: updateLessonDto.confirmOrder,
-                    lang,
-                },
+                msg.lessonOrderAlreadyExists,
+                { unitId: targetUnitId },
             );
         } else if (updateData.order !== undefined && updateData.order !== existingLesson.order) {
-            await shiftOrdersForUpdate(
+            await resolveOrderForUpdate(
                 this.LessonModel,
                 existingLesson._id,
                 existingLesson.order,
                 updateData.order,
-                {
-                    parentFilter: { unitId: targetUnitId },
-                    confirmOrder: updateLessonDto.confirmOrder,
-                    lang,
-                },
+                msg.lessonOrderAlreadyExists,
+                { unitId: targetUnitId },
             );
         }
 
@@ -300,7 +295,7 @@ export class LessonService {
             : existingLesson;
 
         if (movingParent) {
-            await shiftOrdersAfterDelete(this.LessonModel, existingLesson.order, { unitId: oldUnitId });
+            await resequenceOrdersAfterDelete(this.LessonModel, { unitId: oldUnitId });
             await Promise.all([
                 syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, existingLesson.unitId),
                 syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, updateData.unitId!),
@@ -334,7 +329,7 @@ export class LessonService {
         const unitId = lesson.unitId;
         const deletedCounts = await this.curriculumCleanupService.deleteFromLesson(lesson._id);
         await Promise.all([
-            shiftOrdersAfterDelete(this.LessonModel, lesson.order, { unitId }),
+            resequenceOrdersAfterDelete(this.LessonModel, { unitId }),
             syncUnitLabels(this.UnitModel, this.PartModel, this.LessonModel, unitId),
         ]);
         this.cache?.invalidateCurriculum();

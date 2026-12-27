@@ -172,7 +172,8 @@ const EXACT_VALIDATION_TRANSLATIONS: Readonly<Record<string, string>> = {
     'limit must not exceed 100.': 'يجب ألا يتجاوز الحد الأقصى للعناصر (limit) 100.',
 
     'isPublished must be a boolean value.': 'يجب أن تكون قيمة النشر (isPublished) منطقية (true أو false).',
-    'confirmOrder must be a boolean value.': 'يجب أن تكون قيمة تأكيد الترتيب (confirmOrder) منطقية (true أو false).',
+    'Part color is required.': 'لون الجزء مطلوب.',
+    'Part color must be one of: GREEN, RED, BLUE.': 'يجب أن يكون لون الجزء واحداً من: GREEN أو RED أو BLUE.',
 
     'Day pattern is required.': 'نمط اليوم مطلوب.',
     'Pattern must be a valid DayPattern (PATTERN_1 through PATTERN_16).':

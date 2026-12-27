@@ -22,10 +22,9 @@ import { UpdateDayPhaseContentDto } from '../dtos/update-day-phase-content.dto.j
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import {
-    buildOrderGapWarning,
+    resequenceOrdersAfterDelete,
     resolveOrderForCreate,
-    shiftOrdersAfterDelete,
-    shiftOrdersForUpdate,
+    resolveOrderForUpdate,
 } from '../../common/utils/order.util.js';
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { CurriculumCleanupService } from '../../common/curriculum/curriculum-cleanup.service.js';
@@ -104,11 +103,12 @@ export class DayService {
         this.validatePageRange(fromPage, toPage, msg);
         await this.ensureLessonExists(lessonId, msg);
         await this.ensureUniqueNamesInLesson(msg, lessonId, nameAr, nameEn);
-        const order = await resolveOrderForCreate(this.DayModel, createDayDto.order, {
-            parentFilter: { lessonId },
-            confirmOrder: createDayDto.confirmOrder,
-            lang,
-        });
+        const order = await resolveOrderForCreate(
+            this.DayModel,
+            createDayDto.order,
+            msg.dayOrderAlreadyExists,
+            { lessonId },
+        );
 
         const createdDay = await this.DayModel.create({
             nameAr,
@@ -242,22 +242,8 @@ export class DayService {
             if (item.order === undefined) {
                 resolvedOrder = expectedOrder;
             } else if (occupied.has(item.order)) {
-                for (const ex of virtualExisting) {
-                    if (ex.order >= item.order) {
-                        ex.order += 1;
-                    }
-                }
-                for (const doc of docsToInsert) {
-                    if (doc.order >= item.order) {
-                        doc.order += 1;
-                    }
-                }
-                resolvedOrder = item.order;
+                throw new ConflictException(msg.stepOrderAlreadyExists);
             } else {
-                const confirmed = Boolean(item.confirmOrder ?? createDayContentDto.confirmOrder);
-                if (item.order !== expectedOrder && !confirmed) {
-                    throw buildOrderGapWarning(item.order, expectedOrder, lang, `steps[${i}]`);
-                }
                 resolvedOrder = item.order;
             }
 
@@ -338,14 +324,12 @@ export class DayService {
         }
 
         const mappedDto: CreateDayContentDto = {
-            confirmOrder: dto.confirmOrder,
             steps: dto.steps.map((s) => ({
                 phaseType,
                 layoutType: s.layoutType,
                 tabNameAr: s.tabNameAr,
                 tabNameEn: s.tabNameEn,
                 order: s.order,
-                confirmOrder: s.confirmOrder,
                 data: s.data,
             })),
         };
@@ -514,17 +498,8 @@ export class DayService {
             if (item.order === undefined) {
                 resolvedOrder = expectedOrder;
             } else if (occupied.has(item.order)) {
-                for (const planned of plannedSteps) {
-                    if (planned.order >= item.order) {
-                        planned.order += 1;
-                    }
-                }
-                resolvedOrder = item.order;
+                throw new ConflictException(msg.stepOrderAlreadyExists);
             } else {
-                const confirmed = Boolean(item.confirmOrder ?? updateDayContentDto.confirmOrder);
-                if (item.order > expectedOrder && !confirmed) {
-                    throw buildOrderGapWarning(item.order, expectedOrder, lang, `steps[${i}]`);
-                }
                 resolvedOrder = item.order;
             }
 
@@ -662,7 +637,7 @@ export class DayService {
      * Phase-scoped bulk update/sync for a single phase of an existing day's content:
      * - Operates only on steps belonging to `(dayId, phaseType)`; preserves all other phases.
      * - Updates matching `id`s in-place, inserts steps without `id`, deletes omitted steps of this phase.
-     * - Supports dynamic ordering (auto-increment, collision shifting across the day, ORDER_GAP_WARNING + confirmOrder),
+     * - Supports dynamic ordering (auto-increment on omit, uniqueness check on explicit order, resequence on delete),
      *   delete compaction, inline R2 audio uploads (`file:<fieldName>`), and `audio` metadata normalization.
      * - Never modifies `day.isPublished`.
      */
@@ -755,22 +730,8 @@ export class DayService {
             if (item.order === undefined) {
                 resolvedOrder = expectedOrder;
             } else if (occupied.has(item.order)) {
-                for (const other of virtualOthers) {
-                    if (other.order >= item.order) {
-                        other.order += 1;
-                    }
-                }
-                for (const planned of plannedPhaseSteps) {
-                    if (planned.order >= item.order) {
-                        planned.order += 1;
-                    }
-                }
-                resolvedOrder = item.order;
+                throw new ConflictException(msg.stepOrderAlreadyExists);
             } else {
-                const confirmed = Boolean(item.confirmOrder ?? dto.confirmOrder);
-                if (item.order > expectedOrder && !confirmed) {
-                    throw buildOrderGapWarning(item.order, expectedOrder, lang, `steps[${i}]`);
-                }
                 resolvedOrder = item.order;
             }
 
@@ -894,20 +855,9 @@ export class DayService {
                 await this.StepModel.insertMany(toInsert);
             }
 
-            // 5. Compact any unused deleted orders from this phase so remaining day steps stay contiguous
+            // 5. Resequence remaining day steps to contiguous 1..N after deletions
             if (omittedPhaseSteps.length > 0) {
-                const usedOrdersAfterWrite = new Set<number>([
-                    ...virtualOthers.map((s) => s.order),
-                    ...plannedPhaseSteps.map((p) => p.order),
-                ]);
-                const unusedDeletedOrders = omittedPhaseSteps
-                    .map((s) => s.order)
-                    .filter((ord) => !usedOrdersAfterWrite.has(ord))
-                    .sort((a, b) => b - a);
-
-                for (const deletedOrder of unusedDeletedOrders) {
-                    await shiftOrdersAfterDelete(this.StepModel, deletedOrder, { dayId: day._id });
-                }
+                await resequenceOrdersAfterDelete(this.StepModel, { dayId: day._id });
             }
 
             // 6. Return authoritative ordered steps of THIS phase + day summary
@@ -1300,23 +1250,17 @@ export class DayService {
             updateData.order = await resolveOrderForCreate(
                 this.DayModel,
                 updateDayDto.order,
-                {
-                    parentFilter: { lessonId: targetLessonId },
-                    confirmOrder: updateDayDto.confirmOrder,
-                    lang,
-                },
+                msg.dayOrderAlreadyExists,
+                { lessonId: targetLessonId },
             );
         } else if (updateData.order !== undefined && updateData.order !== existingDay.order) {
-            await shiftOrdersForUpdate(
+            await resolveOrderForUpdate(
                 this.DayModel,
                 existingDay._id,
                 existingDay.order,
                 updateData.order,
-                {
-                    parentFilter: { lessonId: targetLessonId },
-                    confirmOrder: updateDayDto.confirmOrder,
-                    lang,
-                },
+                msg.dayOrderAlreadyExists,
+                { lessonId: targetLessonId },
             );
         }
 
@@ -1329,7 +1273,7 @@ export class DayService {
             : existingDay;
 
         if (movingParent) {
-            await shiftOrdersAfterDelete(this.DayModel, existingDay.order, { lessonId: oldLessonId });
+            await resequenceOrdersAfterDelete(this.DayModel, { lessonId: oldLessonId });
             await Promise.all([
                 this.syncLessonDaysCount(oldLessonId),
                 this.syncLessonDaysCount(targetLessonId),
@@ -1366,7 +1310,7 @@ export class DayService {
         const lessonId = day.lessonId?._id?.toString() ?? day.lessonId.toString();
         const deletedCounts = await this.curriculumCleanupService.deleteFromDay(day._id);
         await Promise.all([
-            shiftOrdersAfterDelete(this.DayModel, day.order, { lessonId }),
+            resequenceOrdersAfterDelete(this.DayModel, { lessonId }),
             this.syncLessonDaysCount(lessonId),
         ]);
         this.cache?.invalidateCurriculum();

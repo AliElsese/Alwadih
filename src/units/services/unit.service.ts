@@ -17,9 +17,9 @@ import { GetUnitsQueryDto } from '../dtos/get-units-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import {
+    resequenceOrdersAfterDelete,
     resolveOrderForCreate,
-    shiftOrdersAfterDelete,
-    shiftOrdersForUpdate,
+    resolveOrderForUpdate,
 } from '../../common/utils/order.util.js';
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { buildUnitLabels } from '../../common/utils/unit-label.util.js';
@@ -51,11 +51,12 @@ export class UnitService {
 
         const part = await this.ensurePartExists(partId, msg);
         await this.ensureUniqueNamesInPart(msg, partId, nameAr, nameEn);
-        const order = await resolveOrderForCreate(this.UnitModel, createUnitDto.order, {
-            parentFilter: { partId },
-            confirmOrder: createUnitDto.confirmOrder,
-            lang,
-        });
+        const order = await resolveOrderForCreate(
+            this.UnitModel,
+            createUnitDto.order,
+            msg.unitOrderAlreadyExists,
+            { partId },
+        );
 
         const { labelAr, labelEn } = buildUnitLabels(part.partNameAr, part.partNameEn, 0);
         const isPublished = createUnitDto.isPublished !== undefined ? createUnitDto.isPublished : true;
@@ -238,23 +239,17 @@ export class UnitService {
             updateData.order = await resolveOrderForCreate(
                 this.UnitModel,
                 updateUnitDto.order,
-                {
-                    parentFilter: { partId: targetPartId },
-                    confirmOrder: updateUnitDto.confirmOrder,
-                    lang,
-                },
+                msg.unitOrderAlreadyExists,
+                { partId: targetPartId },
             );
         } else if (updateData.order !== undefined && updateData.order !== existingUnit.order) {
-            await shiftOrdersForUpdate(
+            await resolveOrderForUpdate(
                 this.UnitModel,
                 existingUnit._id,
                 existingUnit.order,
                 updateData.order,
-                {
-                    parentFilter: { partId: targetPartId },
-                    confirmOrder: updateUnitDto.confirmOrder,
-                    lang,
-                },
+                msg.unitOrderAlreadyExists,
+                { partId: targetPartId },
             );
         }
 
@@ -269,7 +264,7 @@ export class UnitService {
             : await existingUnit.populate('partId', 'partNameAr partNameEn');
 
         if (movingParent) {
-            await shiftOrdersAfterDelete(this.UnitModel, existingUnit.order, { partId: oldPartId });
+            await resequenceOrdersAfterDelete(this.UnitModel, { partId: oldPartId });
         }
 
         this.cache?.invalidateCurriculum();
@@ -300,7 +295,7 @@ export class UnitService {
 
         const partId = (unit.partId as unknown as { _id?: unknown })?._id ?? unit.partId;
         const deletedCounts = await this.curriculumCleanupService.deleteFromUnit(unit._id);
-        await shiftOrdersAfterDelete(this.UnitModel, unit.order, { partId });
+        await resequenceOrdersAfterDelete(this.UnitModel, { partId });
         this.cache?.invalidateCurriculum();
 
         return {

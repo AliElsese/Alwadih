@@ -9,10 +9,11 @@ import { UpdatePartDto } from '../dtos/update-part.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import {
+    resequenceOrdersAfterDelete,
     resolveOrderForCreate,
-    shiftOrdersAfterDelete,
-    shiftOrdersForUpdate,
+    resolveOrderForUpdate,
 } from '../../common/utils/order.util.js';
+import { PartColor } from '../enums/part-color.enum.js';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import { buildPaginationMeta, resolvePagination } from '../../common/utils/pagination.util.js';
 import { syncUnitLabelsForPart } from '../../common/utils/unit-label.util.js';
@@ -41,14 +42,16 @@ export class PartService {
         const partNameEn = addPartDto.partNameEn.trim();
 
         await this.ensureUniquePartNames(msg, partNameAr, partNameEn);
-        const order = await resolveOrderForCreate(this.PartModel, addPartDto.order, {
-            confirmOrder: addPartDto.confirmOrder,
-            lang,
-        });
+        const order = await resolveOrderForCreate(
+            this.PartModel,
+            addPartDto.order,
+            msg.partOrderAlreadyExists,
+        );
 
         const createdPart = await this.PartModel.create({
             partNameAr,
             partNameEn,
+            color: addPartDto.color,
             order,
         });
         this.cache?.invalidateCurriculum();
@@ -71,7 +74,7 @@ export class PartService {
             const pagination = resolvePagination(query);
 
             const dbQuery = this.PartModel.find()
-                .select('partNameAr partNameEn order')
+                .select('partNameAr partNameEn color order')
                 .sort({ order: 1, createdAt: 1 });
             if (pagination.enabled) {
                 dbQuery.skip(pagination.skip).limit(pagination.limit);
@@ -112,7 +115,7 @@ export class PartService {
 
         const loader = async () => {
             const part = await this.PartModel.findById(id)
-                .select('partNameAr partNameEn order')
+                .select('partNameAr partNameEn color order')
                 .lean()
                 .exec();
             if (!part) {
@@ -152,13 +155,16 @@ export class PartService {
             throw new NotFoundException(msg.partNotFound);
         }
 
-        const updateData: Partial<{ partNameAr: string; partNameEn: string; order: number }> = {};
+        const updateData: Partial<{ partNameAr: string; partNameEn: string; color: PartColor; order: number }> = {};
 
         if (updatePartDto.partNameAr !== undefined) {
             updateData.partNameAr = updatePartDto.partNameAr.trim();
         }
         if (updatePartDto.partNameEn !== undefined) {
             updateData.partNameEn = updatePartDto.partNameEn.trim();
+        }
+        if (updatePartDto.color !== undefined) {
+            updateData.color = updatePartDto.color;
         }
         if (updatePartDto.order !== undefined) {
             updateData.order = updatePartDto.order;
@@ -172,12 +178,12 @@ export class PartService {
         );
 
         if (updateData.order !== undefined && updateData.order !== existingPart.order) {
-            await shiftOrdersForUpdate(
+            await resolveOrderForUpdate(
                 this.PartModel,
                 existingPart._id,
                 existingPart.order,
                 updateData.order,
-                { confirmOrder: updatePartDto.confirmOrder, lang },
+                msg.partOrderAlreadyExists,
             );
         }
 
@@ -227,7 +233,7 @@ export class PartService {
         }
 
         const deletedCounts = await this.curriculumCleanupService.deleteFromPart(part._id);
-        await shiftOrdersAfterDelete(this.PartModel, part.order);
+        await resequenceOrdersAfterDelete(this.PartModel);
         this.cache?.invalidateCurriculum();
 
         return {
@@ -287,6 +293,7 @@ export class PartService {
             id: part._id.toString(),
             partNameAr: part.partNameAr,
             partNameEn: part.partNameEn,
+            color: part.color ?? null,
             order: part.order ?? 1,
         };
     }

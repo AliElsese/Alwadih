@@ -1,233 +1,165 @@
-import { describe, it, expect, vi } from 'vitest';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
+import type { Model } from 'mongoose';
 import {
     ensureUniqueOrder,
     getNextOrder,
+    resequenceOrdersAfterDelete,
     resolveOrderForCreate,
-    shiftOrdersAfterDelete,
-    shiftOrdersForUpdate,
+    resolveOrderForUpdate,
 } from './order.util.js';
 
-function mockChain(result: unknown) {
-    return {
-        sort: vi.fn().mockReturnValue({
-            select: vi.fn().mockReturnValue({
-                lean: vi.fn().mockReturnValue({
-                    exec: vi.fn().mockResolvedValue(result),
-                }),
-            }),
-        }),
-        select: vi.fn().mockReturnValue({
-            lean: vi.fn().mockReturnValue({
-                exec: vi.fn().mockResolvedValue(result),
-            }),
-        }),
+function createQueryChain<T>(result: T) {
+    const chain = {
+        sort: vi.fn().mockReturnThis(),
+        select: vi.fn().mockReturnThis(),
+        lean: vi.fn().mockReturnThis(),
+        exec: vi.fn().mockResolvedValue(result),
     };
+    return chain;
 }
 
 describe('order.util', () => {
-    describe('ensureUniqueOrder', () => {
-        it('passes when no document has the same order', async () => {
-            const mockModel: any = {
-                findOne: vi.fn().mockReturnValue(mockChain(null)),
-            };
+    describe('getNextOrder', () => {
+        it('returns 1 when collection is empty', async () => {
+            const mockModel = {
+                findOne: vi.fn().mockReturnValue(createQueryChain(null)),
+            } as unknown as Model<unknown>;
 
-            await expect(
-                ensureUniqueOrder(mockModel, 1, 'Order already exists.', { partId: 'p1' }),
-            ).resolves.toBeUndefined();
-
-            expect(mockModel.findOne).toHaveBeenCalledWith({ partId: 'p1', order: 1 });
+            expect(await getNextOrder(mockModel, { partId: 'p1' })).toBe(1);
         });
 
-        it('throws ConflictException when a duplicate order exists in scope', async () => {
-            const mockModel: any = {
-                findOne: vi.fn().mockReturnValue(mockChain({ _id: 'existing-id' })),
-            };
+        it('returns maxOrder + 1 when documents exist', async () => {
+            const mockModel = {
+                findOne: vi.fn().mockReturnValue(createQueryChain({ order: 4 })),
+            } as unknown as Model<unknown>;
 
-            await expect(
-                ensureUniqueOrder(mockModel, 2, 'Order already exists.', { unitId: 'u1' }, 'current-id'),
-            ).rejects.toThrow(ConflictException);
+            expect(await getNextOrder(mockModel, { partId: 'p1' })).toBe(5);
         });
     });
 
-    describe('getNextOrder', () => {
-        it('returns 1 when scope is empty', async () => {
-            const mockModel: any = {
-                findOne: vi.fn().mockReturnValue(mockChain(null)),
-            };
-            await expect(getNextOrder(mockModel, { partId: 'p1' })).resolves.toBe(1);
+    describe('ensureUniqueOrder', () => {
+        it('throws ConflictException when order already exists', async () => {
+            const mockModel = {
+                findOne: vi.fn().mockReturnValue(createQueryChain({ _id: 'existing-id' })),
+            } as unknown as Model<unknown>;
+
+            await expect(
+                ensureUniqueOrder(mockModel, 2, 'Order already exists.', { partId: 'p1' }),
+            ).rejects.toThrow(ConflictException);
         });
 
-        it('returns maxOrder + 1 when items exist', async () => {
-            const mockModel: any = {
-                findOne: vi.fn().mockReturnValue(mockChain({ order: 3 })),
-            };
-            await expect(getNextOrder(mockModel, { partId: 'p1' })).resolves.toBe(4);
+        it('passes when order does not exist', async () => {
+            const mockModel = {
+                findOne: vi.fn().mockReturnValue(createQueryChain(null)),
+            } as unknown as Model<unknown>;
+
+            await expect(
+                ensureUniqueOrder(mockModel, 2, 'Order already exists.', { partId: 'p1' }),
+            ).resolves.toBeUndefined();
         });
     });
 
     describe('resolveOrderForCreate', () => {
         it('auto-increments when requestedOrder is omitted', async () => {
-            const mockModel: any = {
-                findOne: vi.fn().mockReturnValue(mockChain({ order: 2 })),
-            };
-            const order = await resolveOrderForCreate(mockModel, undefined, { parentFilter: { partId: 'p1' } });
-            expect(order).toBe(3);
+            const mockModel = {
+                findOne: vi.fn().mockReturnValue(createQueryChain({ order: 3 })),
+            } as unknown as Model<unknown>;
+
+            const order = await resolveOrderForCreate(mockModel, undefined, 'Conflict', { partId: 'p1' });
+            expect(order).toBe(4);
         });
 
-        it('shifts existing items >= requestedOrder by +1 in descending order on collision', async () => {
-            const bulkWrite = vi.fn().mockResolvedValue({});
-            const mockModel: any = {
-                findOne: vi
-                    .fn()
-                    .mockReturnValueOnce(mockChain({ order: 3 })) // getNextOrder -> 4
-                    .mockReturnValueOnce(mockChain({ _id: 'doc-2' })), // collision at 2
-                find: vi.fn().mockReturnValue(
-                    mockChain([
-                        { _id: 'doc-3', order: 3 },
-                        { _id: 'doc-2', order: 2 },
-                    ]),
-                ),
-                bulkWrite,
-            };
+        it('accepts explicit non-duplicate order without gap warning', async () => {
+            const mockModel = {
+                findOne: vi.fn().mockReturnValue(createQueryChain(null)),
+            } as unknown as Model<unknown>;
 
-            const order = await resolveOrderForCreate(mockModel, 2, { parentFilter: { partId: 'p1' } });
-            expect(order).toBe(2);
-            expect(bulkWrite).toHaveBeenCalledWith(
-                [
-                    { updateOne: { filter: { _id: 'doc-3' }, update: { $set: { order: 4 } } } },
-                    { updateOne: { filter: { _id: 'doc-2' }, update: { $set: { order: 3 } } } },
-                ],
-                { ordered: true },
-            );
-        });
-
-        it('throws ORDER_GAP_WARNING when requestedOrder skips sequence without confirmOrder', async () => {
-            const mockModel: any = {
-                findOne: vi
-                    .fn()
-                    .mockReturnValueOnce(mockChain({ order: 3 })) // expected = 4
-                    .mockReturnValueOnce(mockChain(null)), // no collision at 7
-            };
-
-            try {
-                await resolveOrderForCreate(mockModel, 7, { lang: 'ar' });
-                expect.unreachable('Should have thrown BadRequestException');
-            } catch (err) {
-                expect(err).toBeInstanceOf(BadRequestException);
-                const resp = (err as BadRequestException).getResponse() as Record<string, unknown>;
-                expect(resp.code).toBe('ORDER_GAP_WARNING');
-                expect(resp.requestedOrder).toBe(7);
-                expect(resp.expectedOrder).toBe(4);
-            }
-        });
-
-        it('accepts out-of-sequence order when confirmOrder is true', async () => {
-            const mockModel: any = {
-                findOne: vi
-                    .fn()
-                    .mockReturnValueOnce(mockChain({ order: 3 }))
-                    .mockReturnValueOnce(mockChain(null)),
-            };
-
-            const order = await resolveOrderForCreate(mockModel, 7, { confirmOrder: true });
+            const order = await resolveOrderForCreate(mockModel, 7, 'Conflict', { partId: 'p1' });
             expect(order).toBe(7);
         });
+
+        it('throws ConflictException when explicit order already exists', async () => {
+            const mockModel = {
+                findOne: vi.fn().mockReturnValue(createQueryChain({ _id: 'doc-2' })),
+            } as unknown as Model<unknown>;
+
+            await expect(
+                resolveOrderForCreate(mockModel, 2, 'Order already exists.', { partId: 'p1' }),
+            ).rejects.toThrow(ConflictException);
+        });
     });
 
-    describe('shiftOrdersForUpdate', () => {
-        it('shifts intervening siblings +1 descending when moving up (4 -> 2)', async () => {
+    describe('resolveOrderForUpdate', () => {
+        it('returns immediately when newOrder equals oldOrder', async () => {
+            const mockModel = {
+                findOne: vi.fn(),
+            } as unknown as Model<unknown>;
+
+            const order = await resolveOrderForUpdate(mockModel, 'doc-1', 2, 2, 'Conflict');
+            expect(order).toBe(2);
+            expect(mockModel.findOne).not.toHaveBeenCalled();
+        });
+
+        it('throws ConflictException when newOrder collides with another sibling', async () => {
+            const mockModel = {
+                findOne: vi.fn().mockReturnValue(createQueryChain({ _id: 'doc-other' })),
+            } as unknown as Model<unknown>;
+
+            await expect(
+                resolveOrderForUpdate(mockModel, 'doc-1', 1, 3, 'Order already exists.'),
+            ).rejects.toThrow(ConflictException);
+        });
+
+        it('accepts newOrder when it is free', async () => {
+            const mockModel = {
+                findOne: vi.fn().mockReturnValue(createQueryChain(null)),
+            } as unknown as Model<unknown>;
+
+            const order = await resolveOrderForUpdate(mockModel, 'doc-1', 1, 5, 'Conflict');
+            expect(order).toBe(5);
+        });
+    });
+
+    describe('resequenceOrdersAfterDelete', () => {
+        it('resequences all remaining documents to contiguous 1..N order', async () => {
             const bulkWrite = vi.fn().mockResolvedValue({});
-            const updateOne = vi.fn().mockReturnValue({ exec: vi.fn().mockResolvedValue({}) });
-            const mockModel: any = {
-                findOne: vi
-                    .fn()
-                    .mockReturnValueOnce(mockChain({ _id: 'doc-2' })) // collision at 2
-                    .mockReturnValueOnce(mockChain({ order: 4 })), // getNextOrder -> 5
-                updateOne,
+            const mockModel = {
                 find: vi.fn().mockReturnValue(
-                    mockChain([
+                    createQueryChain([
+                        { _id: 'doc-1', order: 1 },
                         { _id: 'doc-3', order: 3 },
+                        { _id: 'doc-5', order: 5 },
+                    ]),
+                ),
+                bulkWrite,
+            } as unknown as Model<unknown>;
+
+            await resequenceOrdersAfterDelete(mockModel, { partId: 'p1' });
+
+            expect(bulkWrite).toHaveBeenCalledWith(
+                [
+                    { updateOne: { filter: { _id: 'doc-3' }, update: { $set: { order: 2 } } } },
+                    { updateOne: { filter: { _id: 'doc-5' }, update: { $set: { order: 3 } } } },
+                ],
+                { ordered: true },
+            );
+        });
+
+        it('skips bulkWrite when remaining orders are already contiguous 1..N', async () => {
+            const bulkWrite = vi.fn();
+            const mockModel = {
+                find: vi.fn().mockReturnValue(
+                    createQueryChain([
+                        { _id: 'doc-1', order: 1 },
                         { _id: 'doc-2', order: 2 },
                     ]),
                 ),
                 bulkWrite,
-            };
+            } as unknown as Model<unknown>;
 
-            const order = await shiftOrdersForUpdate(mockModel, 'doc-4', 4, 2);
-            expect(order).toBe(2);
-            expect(updateOne).toHaveBeenCalledWith({ _id: 'doc-4' }, { $set: { order: 1_000_005 } });
-            expect(bulkWrite).toHaveBeenCalledWith(
-                [
-                    { updateOne: { filter: { _id: 'doc-3' }, update: { $set: { order: 4 } } } },
-                    { updateOne: { filter: { _id: 'doc-2' }, update: { $set: { order: 3 } } } },
-                ],
-                { ordered: true },
-            );
-        });
-
-        it('shifts intervening siblings -1 ascending when moving down (2 -> 4)', async () => {
-            const bulkWrite = vi.fn().mockResolvedValue({});
-            const updateOne = vi.fn().mockReturnValue({ exec: vi.fn().mockResolvedValue({}) });
-            const mockModel: any = {
-                findOne: vi
-                    .fn()
-                    .mockReturnValueOnce(mockChain({ _id: 'doc-4' })) // collision at 4
-                    .mockReturnValueOnce(mockChain({ order: 4 })), // getNextOrder -> 5
-                updateOne,
-                find: vi.fn().mockReturnValue(
-                    mockChain([
-                        { _id: 'doc-3', order: 3 },
-                        { _id: 'doc-4', order: 4 },
-                    ]),
-                ),
-                bulkWrite,
-            };
-
-            const order = await shiftOrdersForUpdate(mockModel, 'doc-2', 2, 4);
-            expect(order).toBe(4);
-            expect(bulkWrite).toHaveBeenCalledWith(
-                [
-                    { updateOne: { filter: { _id: 'doc-3' }, update: { $set: { order: 2 } } } },
-                    { updateOne: { filter: { _id: 'doc-4' }, update: { $set: { order: 3 } } } },
-                ],
-                { ordered: true },
-            );
-        });
-
-        it('throws ORDER_GAP_WARNING on update to non-existent out-of-sequence order without confirmOrder', async () => {
-            const mockModel: any = {
-                findOne: vi
-                    .fn()
-                    .mockReturnValueOnce(mockChain(null)) // no collision at 7
-                    .mockReturnValueOnce(mockChain({ order: 4 })), // maxOther = 4
-            };
-
-            await expect(shiftOrdersForUpdate(mockModel, 'doc-2', 2, 7)).rejects.toThrow(BadRequestException);
-        });
-    });
-
-    describe('shiftOrdersAfterDelete', () => {
-        it('shifts items with order > deletedOrder by -1 in ascending order', async () => {
-            const bulkWrite = vi.fn().mockResolvedValue({});
-            const mockModel: any = {
-                find: vi.fn().mockReturnValue(
-                    mockChain([
-                        { _id: 'doc-3', order: 3 },
-                        { _id: 'doc-4', order: 4 },
-                    ]),
-                ),
-                bulkWrite,
-            };
-
-            await shiftOrdersAfterDelete(mockModel, 2, { partId: 'p1' });
-            expect(bulkWrite).toHaveBeenCalledWith(
-                [
-                    { updateOne: { filter: { _id: 'doc-3' }, update: { $set: { order: 2 } } } },
-                    { updateOne: { filter: { _id: 'doc-4' }, update: { $set: { order: 3 } } } },
-                ],
-                { ordered: true },
-            );
+            await resequenceOrdersAfterDelete(mockModel);
+            expect(bulkWrite).not.toHaveBeenCalled();
         });
     });
 });

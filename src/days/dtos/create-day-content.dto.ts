@@ -3,7 +3,6 @@ import { Transform, Type, plainToInstance } from 'class-transformer';
 import {
     ArrayNotEmpty,
     IsArray,
-    IsBoolean,
     IsDefined,
     IsEnum,
     IsInt,
@@ -55,7 +54,7 @@ export class DayContentStepItemDto {
     tabNameEn?: string;
 
     @ApiPropertyOptional({
-        description: 'Display order of the step inside this day (starts at 1). Omit to auto-increment; if already taken, shifts existing steps down.',
+        description: 'Display order of the step inside this day (starts at 1). Omit to auto-increment; must be unique within the day if provided.',
         example: 1,
         minimum: 1,
     })
@@ -63,14 +62,6 @@ export class DayContentStepItemDto {
     @IsInt({ message: 'Order must be an integer.' })
     @Min(1, { message: 'Order must be at least 1.' })
     order?: number;
-
-    @ApiPropertyOptional({
-        description: 'Set to `true` to confirm an out-of-sequence `order` for this step after receiving an `ORDER_GAP_WARNING`.',
-        example: false,
-    })
-    @IsOptional()
-    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
-    confirmOrder?: boolean;
 
     @ApiProperty({
         description: 'Layout-specific JSON payload (for BLOCKS: `{ blocks: [{ layoutType, data }] }`).',
@@ -124,17 +115,4 @@ export class CreateDayContentDto {
     @ValidateNested({ each: true })
     @Type(() => DayContentStepItemDto)
     steps: DayContentStepItemDto[];
-
-    @ApiPropertyOptional({
-        description: 'Set to `true` to confirm out-of-sequence step orders in this batch after receiving an `ORDER_GAP_WARNING`.',
-        example: false,
-    })
-    @Transform(({ value }) => {
-        if (value === 'true') return true;
-        if (value === 'false') return false;
-        return value;
-    })
-    @IsOptional()
-    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
-    confirmOrder?: boolean;
 }

@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type, plainToInstance } from 'class-transformer';
 import {
     IsArray,
-    IsBoolean,
     IsEnum,
     IsInt,
     IsMongoId,
@@ -67,7 +66,7 @@ export class UpdateDayContentStepItemDto {
     tabNameEn?: string;
 
     @ApiPropertyOptional({
-        description: 'Global 1-based display order of the step within the day. Omit to auto-increment; if taken by another step in the payload, shifts colliding steps down.',
+        description: 'Global 1-based display order of the step within the day. Omit to auto-increment; must be unique within the day if provided.',
         example: 1,
         minimum: 1,
     })
@@ -75,14 +74,6 @@ export class UpdateDayContentStepItemDto {
     @IsInt({ message: 'order must be an integer.' })
     @Min(1, { message: 'order must be at least 1.' })
     order?: number;
-
-    @ApiPropertyOptional({
-        description: 'Set to `true` to confirm an out-of-sequence `order` for this step after receiving an `ORDER_GAP_WARNING`.',
-        example: false,
-    })
-    @IsOptional()
-    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
-    confirmOrder?: boolean;
 
     @ApiProperty({
         description: 'Structured step payload containing `blocks: [{ layoutType, data }]`.',
@@ -125,17 +116,4 @@ export class UpdateDayContentDto {
     @ValidateNested({ each: true })
     @Type(() => UpdateDayContentStepItemDto)
     steps: UpdateDayContentStepItemDto[];
-
-    @ApiPropertyOptional({
-        description: 'Set to `true` to confirm out-of-sequence step orders in this batch after receiving an `ORDER_GAP_WARNING`.',
-        example: false,
-    })
-    @Transform(({ value }) => {
-        if (value === 'true') return true;
-        if (value === 'false') return false;
-        return value;
-    })
-    @IsOptional()
-    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
-    confirmOrder?: boolean;
 }

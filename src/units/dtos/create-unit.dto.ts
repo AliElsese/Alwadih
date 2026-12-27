@@ -30,7 +30,7 @@ export class CreateUnitDto {
     isPublished?: boolean;
 
     @ApiPropertyOptional({
-        description: 'Display order of the unit inside its part (starts at 1). Omit to auto-increment; if already taken, shifts existing items down.',
+        description: 'Display order of the unit inside its part (starts at 1). Omit to auto-increment; must be unique within the part if provided.',
         example: 1,
         minimum: 1,
     })
@@ -38,12 +38,4 @@ export class CreateUnitDto {
     @IsInt({ message: 'Order must be an integer.' })
     @Min(1, { message: 'Order must be at least 1.' })
     order?: number;
-
-    @ApiPropertyOptional({
-        description: 'Set to `true` to confirm an out-of-sequence `order` after receiving an `ORDER_GAP_WARNING`.',
-        example: false,
-    })
-    @IsOptional()
-    @IsBoolean({ message: 'confirmOrder must be a boolean value.' })
-    confirmOrder?: boolean;
 }
