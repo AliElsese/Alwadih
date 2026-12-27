@@ -11,6 +11,7 @@ import { Model, Types, isValidObjectId } from 'mongoose';
 import { Day } from '../schemas/day.schema.js';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
 import { Part } from '../../parts/schemas/part.schema.js';
+import { Unit } from '../../units/schemas/unit.schema.js';
 import { Step } from '../../steps/schemas/step.schema.js';
 import { CreateDayDto } from '../dtos/create-day.dto.js';
 import { UpdateDayDto } from '../dtos/update-day.dto.js';
@@ -81,6 +82,7 @@ export class DayService {
         @Optional() private readonly r2StorageService?: R2StorageService,
         @Optional() private readonly cache?: AppCacheService,
         @Optional() @InjectModel(Part.name) private PartModel?: Model<Part>,
+        @Optional() @InjectModel(Unit.name) private UnitModel?: Model<Unit>,
     ) { }
 
     /**
@@ -1097,7 +1099,7 @@ export class DayService {
     }
 
     /**
-     * Retrieves all days, optionally filtered by lessonId.
+     * Retrieves all days, optionally filtered by partId and/or lessonId.
      */
     async getAllDays(
         query: GetDaysQueryDto,
@@ -1105,11 +1107,42 @@ export class DayService {
     ) {
         const loader = async () => {
             const msg = getMessages(lang);
-            const filter: Record<string, string> = {};
+            const filter: Record<string, unknown> = {};
+
+            let partLessonIds: Types.ObjectId[] | undefined;
+            if (query.partId) {
+                if (!isValidObjectId(query.partId)) {
+                    throw new BadRequestException(msg.invalidPartId);
+                }
+                const part = this.PartModel
+                    ? await this.PartModel.findById(query.partId).select('_id').lean().exec()
+                    : null;
+                if (!part) {
+                    throw new NotFoundException(msg.partNotFound);
+                }
+
+                const unitsInPart = this.UnitModel
+                    ? await this.UnitModel.find({ partId: query.partId }).select('_id').lean().exec()
+                    : [];
+                const unitIds = unitsInPart.map((u) => u._id);
+                const lessonsInPart = unitIds.length > 0
+                    ? await this.LessonModel.find({ unitId: { $in: unitIds } }).select('_id').lean().exec()
+                    : [];
+                partLessonIds = lessonsInPart.map((l) => l._id as Types.ObjectId);
+            }
 
             if (query.lessonId) {
                 await this.ensureLessonExists(query.lessonId, msg);
-                filter.lessonId = query.lessonId;
+                if (
+                    partLessonIds !== undefined &&
+                    !partLessonIds.some((id) => id.toString() === query.lessonId)
+                ) {
+                    filter.lessonId = { $in: [] };
+                } else {
+                    filter.lessonId = query.lessonId;
+                }
+            } else if (partLessonIds !== undefined) {
+                filter.lessonId = { $in: partLessonIds };
             }
 
             const pagination = resolvePagination(query);
@@ -1137,7 +1170,7 @@ export class DayService {
         };
 
         if (this.cache) {
-            const cacheKey = `${CACHE_PREFIX.CURRICULUM}days:list:${lang}:${query.lessonId ?? 'all'}:${query.page ?? 'all'}:${query.limit ?? 'all'}`;
+            const cacheKey = `${CACHE_PREFIX.CURRICULUM}days:list:${lang}:${query.partId ?? 'all'}:${query.lessonId ?? 'all'}:${query.page ?? 'all'}:${query.limit ?? 'all'}`;
             return this.cache.getOrSet(cacheKey, CACHE_TTL_MS.CURRICULUM, loader);
         }
 

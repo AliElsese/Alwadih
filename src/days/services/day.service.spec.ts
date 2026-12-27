@@ -18,6 +18,7 @@ describe('DayService & Day/Step integration', () => {
     let lessonModelMock: any;
     let stepModelForDayMock: any;
     let partModelMock: any;
+    let unitModelMock: any;
     let cleanupServiceMock: any;
     let r2StorageMock: any;
     let dayService: DayService;
@@ -107,6 +108,16 @@ describe('DayService & Day/Step integration', () => {
             }),
         };
 
+        unitModelMock = {
+            find: vi.fn().mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([]),
+                    }),
+                }),
+            }),
+        };
+
         dayService = new DayService(
             dayModelMock,
             lessonModelMock,
@@ -115,6 +126,7 @@ describe('DayService & Day/Step integration', () => {
             r2StorageMock,
             undefined,
             partModelMock,
+            unitModelMock,
         );
     });
 
@@ -1495,5 +1507,92 @@ describe('DayService & Day/Step integration', () => {
 
         await expect(dayService.getDayPatterns(AppLanguage.EN, 'not-an-id')).rejects.toThrow(BadRequestException);
         await expect(dayService.getDayPatterns(AppLanguage.EN, missingId.toString())).rejects.toThrow(NotFoundException);
+    });
+
+    it('getAllDays filters days by optional partId across its units and lessons', async () => {
+        const partId = new Types.ObjectId();
+        const unitId = new Types.ObjectId();
+        const lessonId = new Types.ObjectId();
+        const dayId = new Types.ObjectId();
+
+        partModelMock.findById = vi.fn().mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({ _id: partId }),
+                }),
+            }),
+        });
+        unitModelMock.find = vi.fn().mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue([{ _id: unitId }]),
+                }),
+            }),
+        });
+        lessonModelMock.find = vi.fn().mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue([{ _id: lessonId }]),
+                }),
+            }),
+        });
+        dayModelMock.find = vi.fn().mockReturnValue({
+            sort: vi.fn().mockReturnValue({
+                populate: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue([
+                            {
+                                _id: dayId,
+                                nameAr: 'اليوم الأول',
+                                nameEn: 'Day 1',
+                                hintAr: 'تلميح',
+                                hintEn: 'Hint',
+                                headerTextAr: 'عنوان',
+                                headerTextEn: 'Header',
+                                purposeAr: 'هدف',
+                                purposeEn: 'Purpose',
+                                fromPage: 1,
+                                toPage: 2,
+                                pattern: DayPattern.PATTERN_1,
+                                dayPhases: [PhaseType.LEARNING],
+                                expectedTime: 15,
+                                isPublished: true,
+                                order: 1,
+                                lessonId: {
+                                    _id: lessonId,
+                                    nameAr: 'الدرس الأول',
+                                    nameEn: 'Lesson 1',
+                                    days: 1,
+                                    order: 1,
+                                    unitId: {
+                                        _id: unitId,
+                                        nameAr: 'الوحدة الأولى',
+                                        nameEn: 'Unit 1',
+                                        order: 1,
+                                        partId: {
+                                            _id: partId,
+                                            partNameAr: 'الجزء الثاني',
+                                            partNameEn: 'Part 2',
+                                            order: 2,
+                                        },
+                                    },
+                                },
+                            },
+                        ]),
+                    }),
+                }),
+            }),
+        });
+
+        const res = await dayService.getAllDays({ partId: partId.toString() }, AppLanguage.EN);
+        expect(dayModelMock.find).toHaveBeenCalledWith({ lessonId: { $in: [lessonId] } });
+        expect(res.count).toBe(1);
+        expect(res.days[0].id).toBe(dayId.toString());
+        expect(res.days[0].partId).toEqual({
+            id: partId.toString(),
+            partNameAr: 'الجزء الثاني',
+            partNameEn: 'Part 2',
+            order: 2,
+        });
     });
 });
