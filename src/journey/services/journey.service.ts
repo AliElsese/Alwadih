@@ -68,12 +68,14 @@ export class JourneyService {
 
     /**
      * Retrieves the educational journey for the given user.
-     * Returns parts, their availability, visited units, and lessons with status and day count.
+     * Also records daily app-open activity (once per local calendar day) to update the learner's streak.
      */
     async getLearningJourney(
         userId: string,
         query: GetJourneyQueryDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+        deviceTimezone?: string,
+        now: Date = new Date(),
     ) {
         const msg = getMessages(lang);
         this.validateUserId(userId, msg);
@@ -90,6 +92,27 @@ export class JourneyService {
 
         // Fetch or initialize user progress
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
+
+        // Update app-open streak once per local calendar day on GET /journey
+        const effectiveTimezone = await this.resolveEffectiveTimezone(userId, deviceTimezone);
+        const todayLocalDate = getLocalDateString(now, effectiveTimezone);
+        const previousActiveDate = progress.lastActiveLocalDate ?? progress.lastCompletedLocalDate ?? null;
+
+        if (previousActiveDate !== todayLocalDate) {
+            const updatedStreak = computeUpdatedStreak({
+                currentStreak: progress.currentStreak ?? 0,
+                longestStreak: progress.longestStreak ?? 0,
+                lastActiveLocalDate: previousActiveDate,
+                activityLocalDate: todayLocalDate,
+            });
+            progress.currentStreak = updatedStreak.currentStreak;
+            progress.longestStreak = updatedStreak.longestStreak;
+            progress.lastActiveLocalDate = updatedStreak.lastActiveLocalDate;
+
+            if (typeof progress.save === 'function') {
+                await progress.save();
+            }
+        }
 
         // Build lookup sets for quick completion and current position checks
         const completedPartSet = new Set(progress.completedPartIds.map((id) => id.toString()));
@@ -215,8 +238,7 @@ export class JourneyService {
             });
         }
 
-        const effectiveTimezone = await this.resolveEffectiveTimezone(userId);
-        const metrics = this.buildProgressMetrics(progress, effectiveTimezone);
+        const metrics = this.buildProgressMetrics(progress, effectiveTimezone, now);
         const certificates = this.buildCertificatesSummary(parts, units, progress);
 
         return {
@@ -578,16 +600,7 @@ export class JourneyService {
                 timezone: effectiveTimezone,
                 pointsAwarded,
             });
-
-            const updatedStreak = computeUpdatedStreak({
-                currentStreak: progress.currentStreak ?? 0,
-                longestStreak: progress.longestStreak ?? 0,
-                lastCompletedLocalDate: progress.lastCompletedLocalDate,
-                completionLocalDate,
-            });
-            progress.currentStreak = updatedStreak.currentStreak;
-            progress.longestStreak = updatedStreak.longestStreak;
-            progress.lastCompletedLocalDate = updatedStreak.lastCompletedLocalDate;
+            progress.lastCompletedLocalDate = completionLocalDate;
         }
 
         const completedDaySet = new Set((progress.completedDayIds ?? []).map((id) => id.toString()));
@@ -1035,9 +1048,10 @@ export class JourneyService {
         now: Date = new Date(),
     ) {
         const todayLocalDate = getLocalDateString(now, effectiveTimezone);
+        const lastActiveDate = progress.lastActiveLocalDate ?? progress.lastCompletedLocalDate ?? null;
         const liveStreak = getLiveStreak({
             currentStreak: progress.currentStreak ?? 0,
-            lastCompletedLocalDate: progress.lastCompletedLocalDate,
+            lastActiveLocalDate: lastActiveDate,
             todayLocalDate,
         });
 
@@ -1048,6 +1062,7 @@ export class JourneyService {
             completedPartsCount: progress.completedPartIds?.length ?? 0,
             currentStreak: liveStreak,
             longestStreak: progress.longestStreak ?? 0,
+            lastActiveLocalDate: lastActiveDate,
             lastCompletedLocalDate: progress.lastCompletedLocalDate ?? null,
             timezone: effectiveTimezone,
         };

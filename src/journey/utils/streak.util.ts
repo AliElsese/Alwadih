@@ -32,25 +32,34 @@ export function getPreviousCalendarDate(localDate: string): string {
 export function computeUpdatedStreak(params: {
     currentStreak: number;
     longestStreak: number;
-    lastCompletedLocalDate?: string | null;
-    completionLocalDate: string;
+    lastActiveLocalDate?: string | null;
+    activityLocalDate: string;
 }): {
     currentStreak: number;
     longestStreak: number;
-    lastCompletedLocalDate: string;
+    lastActiveLocalDate: string;
     streakIncremented: boolean;
 } {
-    const { lastCompletedLocalDate, completionLocalDate } = params;
+    const { lastActiveLocalDate, activityLocalDate } = params;
     let currentStreak = params.currentStreak || 0;
     let longestStreak = params.longestStreak || 0;
     let streakIncremented = false;
 
-    if (!lastCompletedLocalDate) {
+    if (!lastActiveLocalDate) {
         currentStreak = 1;
         streakIncremented = true;
-    } else if (lastCompletedLocalDate === completionLocalDate) {
+    } else if (lastActiveLocalDate === activityLocalDate) {
         currentStreak = Math.max(currentStreak, 1);
-    } else if (lastCompletedLocalDate === getPreviousCalendarDate(completionLocalDate)) {
+    } else if (activityLocalDate < lastActiveLocalDate) {
+        // Westward timezone change does not break or rewrite an active streak
+        currentStreak = Math.max(currentStreak, 1);
+        return {
+            currentStreak,
+            longestStreak: Math.max(longestStreak, currentStreak),
+            lastActiveLocalDate,
+            streakIncremented: false,
+        };
+    } else if (lastActiveLocalDate === getPreviousCalendarDate(activityLocalDate)) {
         currentStreak = Math.max(currentStreak, 0) + 1;
         streakIncremented = true;
     } else {
@@ -63,22 +72,23 @@ export function computeUpdatedStreak(params: {
     return {
         currentStreak,
         longestStreak,
-        lastCompletedLocalDate: completionLocalDate,
+        lastActiveLocalDate: activityLocalDate,
         streakIncremented,
     };
 }
 
 export function getLiveStreak(params: {
     currentStreak: number;
-    lastCompletedLocalDate?: string | null;
+    lastActiveLocalDate?: string | null;
     todayLocalDate: string;
 }): number {
-    const { currentStreak, lastCompletedLocalDate, todayLocalDate } = params;
-    if (!lastCompletedLocalDate || !currentStreak) return 0;
+    const { currentStreak, lastActiveLocalDate, todayLocalDate } = params;
+    if (!lastActiveLocalDate || !currentStreak) return 0;
 
     if (
-        lastCompletedLocalDate === todayLocalDate ||
-        lastCompletedLocalDate === getPreviousCalendarDate(todayLocalDate)
+        lastActiveLocalDate === todayLocalDate ||
+        lastActiveLocalDate === getPreviousCalendarDate(todayLocalDate) ||
+        todayLocalDate < lastActiveLocalDate
     ) {
         return currentStreak;
     }

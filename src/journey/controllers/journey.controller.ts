@@ -25,8 +25,15 @@ export class JourneyController {
 
     @Get()
     @ApiOperation({
-        summary: 'Get user learning journey',
-        description: 'Retrieves curriculum parts, published units (`isPublished: true` only), and lessons with completion/unlock status (`COMPLETED`, `CURRENT`, `LOCKED`).',
+        summary: 'Get user learning journey (and update daily app-open streak)',
+        description:
+            'Retrieves curriculum parts, published units (`isPublished: true` only), and lessons with completion/unlock status (`COMPLETED`, `CURRENT`, `LOCKED`). Also records daily app-open activity (once per local calendar day in the learner saved IANA timezone) to update `currentStreak` and `longestStreak`.',
+    })
+    @ApiHeader({
+        name: 'x-timezone',
+        required: false,
+        description: 'Optional device IANA timezone used only to initialize the learner account timezone if not yet saved.',
+        example: 'Africa/Cairo',
     })
     @ApiResponse({
         status: 200,
@@ -73,6 +80,7 @@ export class JourneyController {
                     completedPartsCount: 0,
                     currentStreak: 2,
                     longestStreak: 2,
+                    lastActiveLocalDate: '2026-12-27',
                     lastCompletedLocalDate: '2026-12-27',
                     timezone: 'Africa/Cairo',
                 },
@@ -98,8 +106,9 @@ export class JourneyController {
         @Req() req: any,
         @Query() query: GetJourneyQueryDto,
         @Language() lang: AppLanguage,
+        @Headers('x-timezone') headerTimezone?: string,
     ) {
-        return this.journeyService.getLearningJourney(req.user.userId, query, lang);
+        return this.journeyService.getLearningJourney(req.user.userId, query, lang, headerTimezone);
     }
 
     @Get('progress')
@@ -382,7 +391,7 @@ export class JourneyController {
     @ApiOperation({
         summary: 'Mark a day as completed (day_completed event)',
         description:
-            'Records Day completion once all Day content is complete. Awards fixed 10 points once per Day (idempotent), updates consecutive-day streak using the saved IANA account timezone (or initializes it from device timezone if missing), distinguishes Day vs Lesson vs Part completion, unlocks Part 2 only after all of Part 1 is complete, and returns certificate eligibility and nextAction.',
+            'Records Day completion once all Day content is complete. Awards fixed 10 points once per Day (idempotent), distinguishes Day vs Lesson vs Part completion, unlocks Part 2 only after all of Part 1 is complete, and returns certificate eligibility, current metrics, and nextAction.',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiHeader({

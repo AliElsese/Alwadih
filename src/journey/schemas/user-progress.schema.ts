@@ -81,6 +81,9 @@ export class UserProgress extends Document {
     longestStreak: number;
 
     @Prop({ type: String, default: null })
+    lastActiveLocalDate?: string | null;
+
+    @Prop({ type: String, default: null })
     lastCompletedLocalDate?: string | null;
 
     @Prop({ type: [DayCompletionRecordSchema], default: [] })

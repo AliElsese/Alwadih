@@ -34,26 +34,26 @@ describe('streak.util', () => {
         expect(getPreviousCalendarDate('2026-03-01')).toBe('2026-02-28');
     });
 
-    it('increments streak on consecutive days, holds on same day, and resets on gaps', () => {
+    it('increments streak on consecutive days, holds on same day, preserves on westward shift, and resets on gaps', () => {
         const day1 = computeUpdatedStreak({
             currentStreak: 0,
             longestStreak: 0,
-            lastCompletedLocalDate: null,
-            completionLocalDate: '2026-12-25',
+            lastActiveLocalDate: null,
+            activityLocalDate: '2026-12-25',
         });
         expect(day1).toEqual({
             currentStreak: 1,
             longestStreak: 1,
-            lastCompletedLocalDate: '2026-12-25',
+            lastActiveLocalDate: '2026-12-25',
             streakIncremented: true,
         });
 
-        // Second day completed on the same calendar date should NOT increment streak
+        // Second open on the same calendar date should NOT increment streak
         const sameDay = computeUpdatedStreak({
             currentStreak: day1.currentStreak,
             longestStreak: day1.longestStreak,
-            lastCompletedLocalDate: day1.lastCompletedLocalDate,
-            completionLocalDate: '2026-12-25',
+            lastActiveLocalDate: day1.lastActiveLocalDate,
+            activityLocalDate: '2026-12-25',
         });
         expect(sameDay.currentStreak).toBe(1);
         expect(sameDay.streakIncremented).toBe(false);
@@ -62,19 +62,30 @@ describe('streak.util', () => {
         const day2 = computeUpdatedStreak({
             currentStreak: sameDay.currentStreak,
             longestStreak: sameDay.longestStreak,
-            lastCompletedLocalDate: sameDay.lastCompletedLocalDate,
-            completionLocalDate: '2026-12-26',
+            lastActiveLocalDate: sameDay.lastActiveLocalDate,
+            activityLocalDate: '2026-12-26',
         });
         expect(day2.currentStreak).toBe(2);
         expect(day2.longestStreak).toBe(2);
         expect(day2.streakIncremented).toBe(true);
 
+        // Westward timezone shift (local date earlier than lastActiveLocalDate) preserves streak
+        const westwardShift = computeUpdatedStreak({
+            currentStreak: day2.currentStreak,
+            longestStreak: day2.longestStreak,
+            lastActiveLocalDate: day2.lastActiveLocalDate,
+            activityLocalDate: '2026-12-25',
+        });
+        expect(westwardShift.currentStreak).toBe(2);
+        expect(westwardShift.lastActiveLocalDate).toBe('2026-12-26');
+        expect(westwardShift.streakIncremented).toBe(false);
+
         // Gap of 2 days resets currentStreak to 1 while preserving longestStreak = 2
         const afterGap = computeUpdatedStreak({
             currentStreak: day2.currentStreak,
             longestStreak: day2.longestStreak,
-            lastCompletedLocalDate: day2.lastCompletedLocalDate,
-            completionLocalDate: '2026-12-28',
+            lastActiveLocalDate: day2.lastActiveLocalDate,
+            activityLocalDate: '2026-12-28',
         });
         expect(afterGap.currentStreak).toBe(1);
         expect(afterGap.longestStreak).toBe(2);
@@ -84,7 +95,7 @@ describe('streak.util', () => {
         expect(
             getLiveStreak({
                 currentStreak: 4,
-                lastCompletedLocalDate: '2026-12-27',
+                lastActiveLocalDate: '2026-12-27',
                 todayLocalDate: '2026-12-27',
             }),
         ).toBe(4);
@@ -92,7 +103,7 @@ describe('streak.util', () => {
         expect(
             getLiveStreak({
                 currentStreak: 4,
-                lastCompletedLocalDate: '2026-12-26',
+                lastActiveLocalDate: '2026-12-26',
                 todayLocalDate: '2026-12-27',
             }),
         ).toBe(4);
@@ -100,7 +111,7 @@ describe('streak.util', () => {
         expect(
             getLiveStreak({
                 currentStreak: 4,
-                lastCompletedLocalDate: '2026-12-25',
+                lastActiveLocalDate: '2026-12-25',
                 todayLocalDate: '2026-12-27',
             }),
         ).toBe(0);

@@ -589,6 +589,9 @@ describe('JourneyService', () => {
             completedDayIds: [],
             completedPhaseIds: [],
             completedStepIds: [],
+            lastActiveLocalDate: '2026-12-27',
+            currentStreak: 1,
+            longestStreak: 1,
             save: saveMock,
         };
 
@@ -596,7 +599,13 @@ describe('JourneyService', () => {
             exec: vi.fn().mockResolvedValue(staleProgressDoc),
         });
 
-        const res = await service.getLearningJourney(mockUserId, {}, AppLanguage.AR);
+        const res = await service.getLearningJourney(
+            mockUserId,
+            {},
+            AppLanguage.AR,
+            'UTC',
+            new Date('2026-12-27T12:00:00.000Z'),
+        );
 
         expect(saveMock).toHaveBeenCalledTimes(1);
         expect(staleProgressDoc.currentPartId).toEqual(mockPart1Id);
@@ -641,7 +650,82 @@ describe('JourneyService', () => {
         expect(progressDoc.completedDayIds).toHaveLength(0);
     });
 
-    it('should award exactly 10 points once per Day, update streak, and NOT complete the Lesson until all Days finish', async () => {
+    it('should update streak on GET /journey (app-open) once per day, increment on consecutive days, and reset on gaps', async () => {
+        const saveMock = vi.fn().mockResolvedValue(undefined);
+        const progressDoc: any = {
+            userId: new Types.ObjectId(mockUserId),
+            currentPartId: mockPart1Id,
+            currentUnitId: mockUnit1Id,
+            currentLessonId: mockLesson1Id,
+            currentDayId: mockDay1Id,
+            completedPartIds: [],
+            completedUnitIds: [],
+            completedLessonIds: [],
+            completedDayIds: [],
+            completedStepIds: [],
+            totalPoints: 0,
+            currentStreak: 0,
+            longestStreak: 0,
+            lastActiveLocalDate: null,
+            lastCompletedLocalDate: null,
+            dayCompletions: [],
+            save: saveMock,
+        };
+
+        mockUserProgressModel.findOne.mockReturnValue({
+            exec: vi.fn().mockResolvedValue(progressDoc),
+        });
+
+        // Day 1 first open -> streak becomes 1 and saves once
+        const open1 = await service.getLearningJourney(
+            mockUserId,
+            {},
+            AppLanguage.EN,
+            'Africa/Cairo',
+            new Date('2026-12-25T10:00:00.000Z'),
+        );
+        expect(open1.metrics?.currentStreak).toBe(1);
+        expect(open1.metrics?.longestStreak).toBe(1);
+        expect(open1.metrics?.lastActiveLocalDate).toBe('2026-12-25');
+        expect(saveMock).toHaveBeenCalledTimes(1);
+
+        // Day 1 second open -> streak remains 1 and does NOT write to DB again
+        const open1Again = await service.getLearningJourney(
+            mockUserId,
+            {},
+            AppLanguage.EN,
+            'Africa/Cairo',
+            new Date('2026-12-25T18:00:00.000Z'),
+        );
+        expect(open1Again.metrics?.currentStreak).toBe(1);
+        expect(saveMock).toHaveBeenCalledTimes(1);
+
+        // Day 2 open -> consecutive day increments streak to 2
+        const open2 = await service.getLearningJourney(
+            mockUserId,
+            {},
+            AppLanguage.EN,
+            'Africa/Cairo',
+            new Date('2026-12-26T09:00:00.000Z'),
+        );
+        expect(open2.metrics?.currentStreak).toBe(2);
+        expect(open2.metrics?.longestStreak).toBe(2);
+        expect(saveMock).toHaveBeenCalledTimes(2);
+
+        // Gap of 2 days (Dec 28) -> resets currentStreak to 1, preserves longestStreak = 2
+        const openAfterGap = await service.getLearningJourney(
+            mockUserId,
+            {},
+            AppLanguage.EN,
+            'Africa/Cairo',
+            new Date('2026-12-28T09:00:00.000Z'),
+        );
+        expect(openAfterGap.metrics?.currentStreak).toBe(1);
+        expect(openAfterGap.metrics?.longestStreak).toBe(2);
+        expect(saveMock).toHaveBeenCalledTimes(3);
+    });
+
+    it('should award exactly 10 points once per Day without mutating streak, and NOT complete the Lesson until all Days finish', async () => {
         const mockUserModel: any = {
             findById: vi.fn().mockReturnValue({
                 select: vi.fn().mockReturnValue({
@@ -678,8 +762,9 @@ describe('JourneyService', () => {
             completedDayIds: [] as Types.ObjectId[],
             completedStepIds: [] as Types.ObjectId[],
             totalPoints: 0,
-            currentStreak: 0,
-            longestStreak: 0,
+            currentStreak: 1,
+            longestStreak: 1,
+            lastActiveLocalDate: '2026-12-26',
             lastCompletedLocalDate: null as string | null,
             dayCompletions: [] as any[],
             save: vi.fn().mockResolvedValue(undefined),
@@ -821,7 +906,8 @@ describe('JourneyService', () => {
         expect(day2Res.completion.pointsAwarded).toBe(10);
         expect(day2Res.metrics.totalPoints).toBe(20);
         expect(day2Res.metrics.completedLessonsCount).toBe(1);
-        expect(day2Res.metrics.currentStreak).toBe(2);
+        // completeDay does not mutate streak; streak is tracked on GET /journey
+        expect(day2Res.metrics.currentStreak).toBe(1);
         expect(day2Res.certificates.part1Eligible).toBe(false);
         expect(day2Res.nextAction.type).toBe('NEXT_LESSON');
         expect(day2Res.nextAction.lessonId).toBe(mockLesson2Id.toString());
@@ -843,8 +929,7 @@ describe('JourneyService', () => {
         expect(day3Res.completion.pointsAwarded).toBe(10);
         expect(day3Res.metrics.totalPoints).toBe(30);
         expect(day3Res.metrics.completedLessonsCount).toBe(2);
-        // Same calendar date as Day 2 -> streak remains 2
-        expect(day3Res.metrics.currentStreak).toBe(2);
+        expect(day3Res.metrics.currentStreak).toBe(1);
         expect(day3Res.certificates.part1Eligible).toBe(true);
         expect(day3Res.certificates.part2Eligible).toBe(false);
     });
