@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsMongoId, IsOptional } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsMongoId, IsOptional } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 
 export class GetDaysQueryDto extends PaginationQueryDto {
@@ -18,4 +19,18 @@ export class GetDaysQueryDto extends PaginationQueryDto {
     @IsOptional()
     @IsMongoId({ message: 'Lesson ID must be a valid MongoDB ObjectId.' })
     lessonId?: string;
+
+    @ApiPropertyOptional({
+        description: 'Optional filter by publication status (`true`/`1` or `false`/`0`).',
+        example: true,
+        type: Boolean,
+    })
+    @IsOptional()
+    @Transform(({ value }) => {
+        if (value === true || value === 'true' || value === 1 || value === '1') return true;
+        if (value === false || value === 'false' || value === 0 || value === '0') return false;
+        return value;
+    })
+    @IsBoolean({ message: 'isPublished must be a boolean value.' })
+    isPublished?: boolean;
 }

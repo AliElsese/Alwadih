@@ -1584,8 +1584,8 @@ describe('DayService & Day/Step integration', () => {
             }),
         });
 
-        const res = await dayService.getAllDays({ partId: partId.toString() }, AppLanguage.EN);
-        expect(dayModelMock.find).toHaveBeenCalledWith({ lessonId: { $in: [lessonId] } });
+        const res = await dayService.getAllDays({ partId: partId.toString(), isPublished: '1' as unknown as boolean }, AppLanguage.EN);
+        expect(dayModelMock.find).toHaveBeenCalledWith({ isPublished: true, lessonId: { $in: [lessonId] } });
         expect(res.count).toBe(1);
         expect(res.days[0].id).toBe(dayId.toString());
         expect(res.days[0].partId).toEqual({
@@ -1594,5 +1594,8 @@ describe('DayService & Day/Step integration', () => {
             partNameEn: 'Part 2',
             order: 2,
         });
+
+        await dayService.getAllDays({ isPublished: '0' as unknown as boolean }, AppLanguage.EN);
+        expect(dayModelMock.find).toHaveBeenLastCalledWith({ isPublished: false });
     });
 });

@@ -607,7 +607,7 @@ export class DayController {
     }
 
     @Get()
-    @ApiOperation({ summary: 'Get all days', description: 'Retrieves all days sorted by `order`, optionally filtered by `partId` and/or `lessonId`, including each day\'s populated `partId` object (`id`, `partNameAr`, `partNameEn`, `order`), `unit` object, and linked `lesson`.' })
+    @ApiOperation({ summary: 'Get all days', description: 'Retrieves all days sorted by `order`, optionally filtered by `partId`, `lessonId`, and/or `isPublished` (`true`/`1` or `false`/`0`), including each day\'s populated `partId` object (`id`, `partNameAr`, `partNameEn`, `order`), `unit` object, and linked `lesson`.' })
     @ApiResponse({
         status: 200,
         description: 'Days retrieved successfully.',

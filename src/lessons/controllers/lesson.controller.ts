@@ -71,7 +71,7 @@ export class LessonController {
     @Get()
     @ApiOperation({
         summary: 'Get all lessons',
-        description: 'Retrieves all lessons sorted by `order`, optionally filtered by `partId` and/or `unitId`. Each lesson includes its parent `partId`, `fromPage`, `toPage`, `isPublished`, `daysCount`, and sorted `days` (with `pattern` and `dayPhases`).',
+        description: 'Retrieves all lessons sorted by `order`, optionally filtered by `partId`, `unitId`, and/or `isPublished` (`true`/`1` or `false`/`0`). Each lesson includes its parent `partId`, `fromPage`, `toPage`, `isPublished`, `daysCount`, and sorted `days` (with `pattern` and `dayPhases`).',
     })
     @ApiResponse({
         status: 200,

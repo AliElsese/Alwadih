@@ -1099,15 +1099,27 @@ export class DayService {
     }
 
     /**
-     * Retrieves all days, optionally filtered by partId and/or lessonId.
+     * Retrieves all days, optionally filtered by partId, lessonId, and/or isPublished.
      */
     async getAllDays(
         query: GetDaysQueryDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
+        const rawPublished = query.isPublished as unknown;
+        const isPublishedFilter =
+            rawPublished === true || rawPublished === 'true' || rawPublished === 1 || rawPublished === '1'
+                ? true
+                : rawPublished === false || rawPublished === 'false' || rawPublished === 0 || rawPublished === '0'
+                    ? false
+                    : undefined;
+
         const loader = async () => {
             const msg = getMessages(lang);
             const filter: Record<string, unknown> = {};
+
+            if (isPublishedFilter !== undefined) {
+                filter.isPublished = isPublishedFilter;
+            }
 
             let partLessonIds: Types.ObjectId[] | undefined;
             if (query.partId) {
@@ -1170,7 +1182,7 @@ export class DayService {
         };
 
         if (this.cache) {
-            const cacheKey = `${CACHE_PREFIX.CURRICULUM}days:list:${lang}:${query.partId ?? 'all'}:${query.lessonId ?? 'all'}:${query.page ?? 'all'}:${query.limit ?? 'all'}`;
+            const cacheKey = `${CACHE_PREFIX.CURRICULUM}days:list:${lang}:${query.partId ?? 'all'}:${query.lessonId ?? 'all'}:${isPublishedFilter ?? 'all'}:${query.page ?? 'all'}:${query.limit ?? 'all'}`;
             return this.cache.getOrSet(cacheKey, CACHE_TTL_MS.CURRICULUM, loader);
         }
 

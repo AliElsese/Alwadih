@@ -88,15 +88,27 @@ export class LessonService {
     }
 
     /**
-     * Retrieves all lessons, optionally filtered by partId and/or unitId.
+     * Retrieves all lessons, optionally filtered by partId, unitId, and/or isPublished.
      */
     async getAllLessons(
         query: GetLessonsQueryDto,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
     ) {
+        const rawPublished = query.isPublished as unknown;
+        const isPublishedFilter =
+            rawPublished === true || rawPublished === 'true' || rawPublished === 1 || rawPublished === '1'
+                ? true
+                : rawPublished === false || rawPublished === 'false' || rawPublished === 0 || rawPublished === '0'
+                    ? false
+                    : undefined;
+
         const loader = async () => {
             const msg = getMessages(lang);
             const filter: Record<string, unknown> = {};
+
+            if (isPublishedFilter !== undefined) {
+                filter.isPublished = isPublishedFilter;
+            }
 
             if (query.partId) {
                 await this.ensurePartExists(query.partId, msg);
@@ -141,7 +153,7 @@ export class LessonService {
         };
 
         if (this.cache) {
-            const cacheKey = `${CACHE_PREFIX.CURRICULUM}lessons:list:${lang}:${query.partId ?? 'all'}:${query.unitId ?? 'all'}:${query.page ?? 'all'}:${query.limit ?? 'all'}`;
+            const cacheKey = `${CACHE_PREFIX.CURRICULUM}lessons:list:${lang}:${query.partId ?? 'all'}:${query.unitId ?? 'all'}:${isPublishedFilter ?? 'all'}:${query.page ?? 'all'}:${query.limit ?? 'all'}`;
             return this.cache.getOrSet(cacheKey, CACHE_TTL_MS.CURRICULUM, loader);
         }
 
