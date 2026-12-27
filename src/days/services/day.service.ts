@@ -10,6 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import { Day } from '../schemas/day.schema.js';
 import { Lesson } from '../../lessons/schemas/lesson.schema.js';
+import { Part } from '../../parts/schemas/part.schema.js';
 import { Step } from '../../steps/schemas/step.schema.js';
 import { CreateDayDto } from '../dtos/create-day.dto.js';
 import { UpdateDayDto } from '../dtos/update-day.dto.js';
@@ -39,6 +40,7 @@ import {
     DAY_PATTERN_BLOCK_LAYOUTS,
     DAY_PATTERN_LAYOUTS,
     DayPattern,
+    PART_ORDER_PATTERNS,
     getAllowedBlockLayoutsForPattern,
     getAllowedLayoutsForPattern,
 } from '../enums/day-pattern.enum.js';
@@ -78,6 +80,7 @@ export class DayService {
         private readonly curriculumCleanupService: CurriculumCleanupService,
         @Optional() private readonly r2StorageService?: R2StorageService,
         @Optional() private readonly cache?: AppCacheService,
+        @Optional() @InjectModel(Part.name) private PartModel?: Model<Part>,
     ) { }
 
     /**
@@ -140,12 +143,56 @@ export class DayService {
     }
 
     /**
-     * Returns all Part 1 day patterns, their allowed top-level and inner BLOCKS layouts,
+     * Returns day patterns, their allowed top-level and inner BLOCKS layouts,
      * and sample data for each layout.
+     * When `partId` is provided, filters patterns by the Part's order in the database:
+     * - Part 2 (`order: 2`): PATTERN_1 through PATTERN_7
+     * - Part 3 (`order: 3`): PATTERN_8 through PATTERN_16
+     * - Other parts: empty list
      */
-    getDayPatterns(lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
+    async getDayPatterns(
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+        partId?: string,
+    ) {
         const msg = getMessages(lang);
-        const patterns = Object.values(DayPattern).map((pattern) => {
+        let selectedPatterns: readonly DayPattern[] = Object.values(DayPattern);
+        let partSummary:
+            | {
+                  id: string;
+                  partNameAr: string;
+                  partNameEn: string;
+                  color: string | null;
+                  order: number;
+              }
+            | undefined;
+
+        if (partId) {
+            if (!isValidObjectId(partId)) {
+                throw new BadRequestException(msg.invalidPartId);
+            }
+
+            const part = this.PartModel
+                ? await this.PartModel.findById(partId)
+                      .select('partNameAr partNameEn color order')
+                      .lean()
+                      .exec()
+                : null;
+
+            if (!part) {
+                throw new NotFoundException(msg.partNotFound);
+            }
+
+            partSummary = {
+                id: part._id.toString(),
+                partNameAr: part.partNameAr,
+                partNameEn: part.partNameEn,
+                color: part.color ?? null,
+                order: part.order,
+            };
+            selectedPatterns = PART_ORDER_PATTERNS[part.order] ?? [];
+        }
+
+        const patterns = selectedPatterns.map((pattern) => {
             const allowedLayouts = DAY_PATTERN_LAYOUTS[pattern];
             const allowedBlockLayouts = DAY_PATTERN_BLOCK_LAYOUTS[pattern];
             return {
@@ -166,6 +213,7 @@ export class DayService {
 
         return {
             message: msg.dayPatternsRetrievedSuccess,
+            ...(partSummary ? { part: partSummary } : {}),
             count: patterns.length,
             patterns,
         };

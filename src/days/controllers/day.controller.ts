@@ -6,6 +6,7 @@ import { DayService } from '../services/day.service.js';
 import { CreateDayDto } from '../dtos/create-day.dto.js';
 import { UpdateDayDto } from '../dtos/update-day.dto.js';
 import { GetDaysQueryDto } from '../dtos/get-days-query.dto.js';
+import { GetDayPatternsQueryDto } from '../dtos/get-day-patterns-query.dto.js';
 import { GetDayContentQueryDto } from '../dtos/get-day-content-query.dto.js';
 import { CreateDayContentDto } from '../dtos/create-day-content.dto.js';
 import { CreateDayPhaseContentDto } from '../dtos/create-day-phase-content.dto.js';
@@ -516,8 +517,9 @@ export class DayController {
 
     @Get('patterns')
     @ApiOperation({
-        summary: 'Get all day patterns and their allowed layouts with sample data',
-        description: 'Returns all 7 Part 1 day patterns (`PATTERN_1` through `PATTERN_7`) along with `allowedLayouts` and `layouts` (each layout paired with its `sampleData`).',
+        summary: 'Get day patterns and their allowed layouts with sample data (optionally filtered by partId)',
+        description:
+            'Returns all 16 day patterns (`PATTERN_1`–`PATTERN_16`) by default, or filters by optional `partId` query parameter (Part 2 -> `PATTERN_1`–`PATTERN_7`, Part 3 -> `PATTERN_8`–`PATTERN_16`).',
     })
     @ApiResponse({
         status: 200,
@@ -525,6 +527,13 @@ export class DayController {
         schema: {
             example: {
                 message: 'Day patterns retrieved successfully.',
+                part: {
+                    id: '674123abc456def789012346',
+                    partNameAr: 'الجزء الثاني',
+                    partNameEn: 'Part 2',
+                    color: 'BLUE',
+                    order: 2,
+                },
                 count: 7,
                 patterns: [
                     {
@@ -587,8 +596,13 @@ export class DayController {
             },
         },
     })
-    getDayPatterns(@Language() lang: AppLanguage) {
-        return this.dayService.getDayPatterns(lang);
+    @ApiErrorResponse(400, 'Invalid Part ID format.', 'Invalid part ID.', 'Bad Request')
+    @ApiErrorResponse(404, 'Part not found.', 'Part not found.', 'Not Found')
+    getDayPatterns(
+        @Query() query: GetDayPatternsQueryDto,
+        @Language() lang: AppLanguage,
+    ) {
+        return this.dayService.getDayPatterns(lang, query.partId);
     }
 
     @Get()

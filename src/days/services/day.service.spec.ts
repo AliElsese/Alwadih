@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { DayService } from './day.service.js';
 import { DayPattern } from '../enums/day-pattern.enum.js';
@@ -17,6 +17,7 @@ describe('DayService & Day/Step integration', () => {
     let dayModelMock: any;
     let lessonModelMock: any;
     let stepModelForDayMock: any;
+    let partModelMock: any;
     let cleanupServiceMock: any;
     let r2StorageMock: any;
     let dayService: DayService;
@@ -96,17 +97,29 @@ describe('DayService & Day/Step integration', () => {
             deleteAudio: vi.fn().mockResolvedValue({ key: 'deleted' }),
         };
 
+        partModelMock = {
+            findById: vi.fn().mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue(null),
+                    }),
+                }),
+            }),
+        };
+
         dayService = new DayService(
             dayModelMock,
             lessonModelMock,
             stepModelForDayMock,
             cleanupServiceMock,
             r2StorageMock,
+            undefined,
+            partModelMock,
         );
     });
 
-    it('getDayPatterns returns all 16 patterns with their layouts and sampleData', () => {
-        const res = dayService.getDayPatterns(AppLanguage.EN);
+    it('getDayPatterns returns all 16 patterns with their layouts and sampleData', async () => {
+        const res = await dayService.getDayPatterns(AppLanguage.EN);
         expect(res.count).toBe(16);
         expect(res.patterns[0].pattern).toBe(DayPattern.PATTERN_1);
         expect(res.patterns[0].defaultPhases).toEqual([PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING]);
@@ -1427,5 +1440,60 @@ describe('DayService & Day/Step integration', () => {
         expect(cleanupServiceMock.deleteFromStep).toHaveBeenCalledWith(learningStep2Id);
         expect(stepModelForDayMock.bulkWrite).toHaveBeenCalled();
         expect(stepModelForDayMock.insertMany).toHaveBeenCalled();
+    });
+
+    it('getDayPatterns filters patterns by partId (Part 2 -> PATTERN_1..7, Part 3 -> PATTERN_8..16, others -> [])', async () => {
+        const part2Id = new Types.ObjectId();
+        const part3Id = new Types.ObjectId();
+        const part1Id = new Types.ObjectId();
+        const missingId = new Types.ObjectId();
+
+        partModelMock.findById = vi.fn().mockImplementation((id: string) => ({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue(
+                        id === part2Id.toString()
+                            ? { _id: part2Id, partNameAr: 'الجزء الثاني', partNameEn: 'Part 2', color: 'BLUE', order: 2 }
+                            : id === part3Id.toString()
+                                ? { _id: part3Id, partNameAr: 'الجزء الثالث', partNameEn: 'Part 3', color: 'GREEN', order: 3 }
+                                : id === part1Id.toString()
+                                    ? { _id: part1Id, partNameAr: 'الجزء الأول', partNameEn: 'Part 1', color: 'RED', order: 1 }
+                                    : null,
+                    ),
+                }),
+            }),
+        }));
+
+        const p2Res = await dayService.getDayPatterns(AppLanguage.EN, part2Id.toString());
+        expect(p2Res.part).toEqual({
+            id: part2Id.toString(),
+            partNameAr: 'الجزء الثاني',
+            partNameEn: 'Part 2',
+            color: 'BLUE',
+            order: 2,
+        });
+        expect(p2Res.count).toBe(7);
+        expect(p2Res.patterns.map((p) => p.pattern)).toEqual([
+            DayPattern.PATTERN_1,
+            DayPattern.PATTERN_2,
+            DayPattern.PATTERN_3,
+            DayPattern.PATTERN_4,
+            DayPattern.PATTERN_5,
+            DayPattern.PATTERN_6,
+            DayPattern.PATTERN_7,
+        ]);
+
+        const p3Res = await dayService.getDayPatterns(AppLanguage.EN, part3Id.toString());
+        expect(p3Res.part?.order).toBe(3);
+        expect(p3Res.count).toBe(9);
+        expect(p3Res.patterns[0].pattern).toBe(DayPattern.PATTERN_8);
+        expect(p3Res.patterns[p3Res.patterns.length - 1].pattern).toBe(DayPattern.PATTERN_16);
+
+        const p1Res = await dayService.getDayPatterns(AppLanguage.EN, part1Id.toString());
+        expect(p1Res.count).toBe(0);
+        expect(p1Res.patterns).toEqual([]);
+
+        await expect(dayService.getDayPatterns(AppLanguage.EN, 'not-an-id')).rejects.toThrow(BadRequestException);
+        await expect(dayService.getDayPatterns(AppLanguage.EN, missingId.toString())).rejects.toThrow(NotFoundException);
     });
 });

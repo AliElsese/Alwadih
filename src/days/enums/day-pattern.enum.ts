@@ -168,3 +168,32 @@ export function getAllowedBlockLayoutsForPattern(pattern?: DayPattern): StepLayo
     }
     return DAY_PATTERN_BLOCK_LAYOUTS[pattern] ?? [];
 }
+
+
+/**
+ * Maps curriculum Part `order` to its associated DayPatterns:
+ * - Part 2 (`order: 2`): PATTERN_1 through PATTERN_7
+ * - Part 3 (`order: 3`): PATTERN_8 through PATTERN_16
+ */
+export const PART_ORDER_PATTERNS: Readonly<Record<number, readonly DayPattern[]>> = {
+    2: [
+        DayPattern.PATTERN_1,
+        DayPattern.PATTERN_2,
+        DayPattern.PATTERN_3,
+        DayPattern.PATTERN_4,
+        DayPattern.PATTERN_5,
+        DayPattern.PATTERN_6,
+        DayPattern.PATTERN_7,
+    ],
+    3: [
+        DayPattern.PATTERN_8,
+        DayPattern.PATTERN_9,
+        DayPattern.PATTERN_10,
+        DayPattern.PATTERN_11,
+        DayPattern.PATTERN_12,
+        DayPattern.PATTERN_13,
+        DayPattern.PATTERN_14,
+        DayPattern.PATTERN_15,
+        DayPattern.PATTERN_16,
+    ],
+};
