@@ -142,6 +142,7 @@ export const messages = {
 
     // Journey
     journeyRetrievedSuccess: 'Learning journey retrieved successfully.',
+    journeyProgressSummaryRetrievedSuccess: 'Learner progress summary retrieved successfully.',
     journeyProgressUpdatedSuccess: 'Learning journey progress updated successfully.',
     journeyProgressResetSuccess: 'Learning journey progress reset successfully.',
     lessonDaysRetrievedSuccess: 'Lesson days retrieved successfully.',
@@ -313,6 +314,7 @@ export const messages = {
 
     // Journey
     journeyRetrievedSuccess: 'تم استرجاع الرحلة التعليمية بنجاح.',
+    journeyProgressSummaryRetrievedSuccess: 'تم استرجاع ملخص تقدم المتعلم بنجاح.',
     journeyProgressUpdatedSuccess: 'تم تحديث تقدم الرحلة التعليمية بنجاح.',
     journeyProgressResetSuccess: 'تمت إعادة ضبط تقدم الرحلة التعليمية بنجاح.',
     lessonDaysRetrievedSuccess: 'تم استرجاع أيام الدرس بنجاح.',

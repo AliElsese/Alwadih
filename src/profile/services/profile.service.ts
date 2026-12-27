@@ -19,7 +19,7 @@ export class ProfileService {
         const msg = getMessages(lang);
 
         const user = await this.UserModel.findById(userId)
-            .select('name email avatar createdAt updatedAt')
+            .select('name email avatar timezone createdAt updatedAt')
             .lean()
             .exec();
         if (!user) {
@@ -39,10 +39,14 @@ export class ProfileService {
     ) {
         const msg = getMessages(lang);
 
-        const updateData: Partial<{ name: string; email: string }> = {};
+        const updateData: Partial<{ name: string; email: string; timezone: string }> = {};
 
         if (updateProfileDto.name !== undefined) {
             updateData.name = updateProfileDto.name.trim();
+        }
+
+        if (updateProfileDto.timezone !== undefined) {
+            updateData.timezone = updateProfileDto.timezone.trim();
         }
 
         if (updateProfileDto.email !== undefined) {
@@ -68,7 +72,7 @@ export class ProfileService {
             { $set: updateData },
             { new: true },
         )
-            .select('name email avatar createdAt updatedAt')
+            .select('name email avatar timezone createdAt updatedAt')
             .lean()
             .exec();
 
@@ -88,6 +92,7 @@ export class ProfileService {
             name: user.name,
             email: user.email,
             avatar: user.avatar,
+            timezone: user.timezone ?? null,
             createdAt: (user as any).createdAt,
             updatedAt: (user as any).updatedAt,
         };

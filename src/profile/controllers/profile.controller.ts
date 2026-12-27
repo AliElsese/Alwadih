@@ -32,6 +32,7 @@ export class ProfileController {
                     name: 'Ahmed Ali',
                     email: 'user@example.com',
                     avatar: null,
+                    timezone: 'Africa/Cairo',
                     createdAt: '2026-11-01T10:00:00.000Z',
                     updatedAt: '2026-11-01T10:00:00.000Z',
                 },
@@ -46,7 +47,7 @@ export class ProfileController {
     @Patch()
     @ApiOperation({
         summary: 'Update authenticated user profile',
-        description: 'Updates the current user name and/or email address.',
+        description: 'Updates the current user name, email address, and/or saved IANA timezone (applied prospectively).',
     })
     @ApiResponse({
         status: 200,
@@ -59,6 +60,7 @@ export class ProfileController {
                     name: 'Ahmed Mohamed',
                     email: 'ahmed.new@example.com',
                     avatar: null,
+                    timezone: 'Africa/Cairo',
                     createdAt: '2026-11-01T10:00:00.000Z',
                     updatedAt: '2026-11-27T12:00:00.000Z',
                 },

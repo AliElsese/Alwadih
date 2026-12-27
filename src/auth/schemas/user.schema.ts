@@ -27,6 +27,10 @@ export class User extends Document {
     @Prop({ required: false })
     avatar?: string;
 
+    // Learner saved IANA account timezone (applies prospectively for streaks)
+    @Prop({ type: String, required: false, default: null })
+    timezone?: string | null;
+
     // Account verification OTP
     @Prop()
     otp?: string;

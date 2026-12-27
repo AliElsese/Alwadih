@@ -5,6 +5,7 @@ import { Part, PartSchema } from '../parts/schemas/part.schema.js';
 import { Unit, UnitSchema } from '../units/schemas/unit.schema.js';
 import { Lesson, LessonSchema } from '../lessons/schemas/lesson.schema.js';
 import { Day, DaySchema } from '../days/schemas/day.schema.js';
+import { User, UserSchema } from '../auth/schemas/user.schema.js';
 import { Step, StepSchema } from '../steps/schemas/step.schema.js';
 import { JourneyService } from './services/journey.service.js';
 import { JourneyController } from './controllers/journey.controller.js';
@@ -13,6 +14,7 @@ import { JourneyController } from './controllers/journey.controller.js';
     imports: [
         MongooseModule.forFeature([
             { name: UserProgress.name, schema: UserProgressSchema },
+            { name: User.name, schema: UserSchema },
             { name: Part.name, schema: PartSchema },
             { name: Unit.name, schema: UnitSchema },
             { name: Lesson.name, schema: LessonSchema },

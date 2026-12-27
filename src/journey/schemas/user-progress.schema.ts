@@ -7,6 +7,26 @@ import { Lesson } from '../../lessons/schemas/lesson.schema.js';
 import { Day } from '../../days/schemas/day.schema.js';
 import { Step } from '../../steps/schemas/step.schema.js';
 
+@Schema({ _id: false })
+export class DayCompletionRecord {
+    @Prop({ type: SchemaTypes.ObjectId, ref: Day.name, required: true })
+    dayId: Types.ObjectId;
+
+    @Prop({ type: Date, required: true })
+    completedAt: Date;
+
+    @Prop({ type: String, required: true })
+    localDate: string;
+
+    @Prop({ type: String, required: true })
+    timezone: string;
+
+    @Prop({ type: Number, required: true, default: 10 })
+    pointsAwarded: number;
+}
+
+export const DayCompletionRecordSchema = SchemaFactory.createForClass(DayCompletionRecord);
+
 @Schema({ timestamps: true })
 export class UserProgress extends Document {
     @Prop({
@@ -49,6 +69,22 @@ export class UserProgress extends Document {
 
     @Prop({ type: [{ type: SchemaTypes.ObjectId, ref: Step.name }], default: [] })
     completedStepIds: Types.ObjectId[];
+
+    // Authoritative learner progress metrics
+    @Prop({ type: Number, default: 0 })
+    totalPoints: number;
+
+    @Prop({ type: Number, default: 0 })
+    currentStreak: number;
+
+    @Prop({ type: Number, default: 0 })
+    longestStreak: number;
+
+    @Prop({ type: String, default: null })
+    lastCompletedLocalDate?: string | null;
+
+    @Prop({ type: [DayCompletionRecordSchema], default: [] })
+    dayCompletions: DayCompletionRecord[];
 }
 
 export const UserProgressSchema = SchemaFactory.createForClass(UserProgress);

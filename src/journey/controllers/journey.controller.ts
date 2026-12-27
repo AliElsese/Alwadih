@@ -1,7 +1,8 @@
-import { Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Headers, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiHeader, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { JourneyService } from '../services/journey.service.js';
 import { GetJourneyQueryDto } from '../dtos/get-journey-query.dto.js';
+import { CompleteDayDto } from '../dtos/complete-day.dto.js';
 import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { UserRole } from '../../auth/enums/auth.enum.js';
@@ -41,6 +42,7 @@ export class JourneyController {
                         order: 1,
                         isAvailable: true,
                         isCompleted: false,
+                        certificateEligible: false,
                         units: [
                             {
                                 id: '674123abc456def789012346',
@@ -64,6 +66,30 @@ export class JourneyController {
                         ],
                     },
                 ],
+                metrics: {
+                    totalPoints: 20,
+                    completedDaysCount: 2,
+                    completedLessonsCount: 0,
+                    completedPartsCount: 0,
+                    currentStreak: 2,
+                    longestStreak: 2,
+                    lastCompletedLocalDate: '2026-12-27',
+                    timezone: 'Africa/Cairo',
+                },
+                certificates: {
+                    part1Eligible: false,
+                    part2Eligible: false,
+                    parts: [
+                        {
+                            partId: '674123abc456def789012345',
+                            order: 1,
+                            partNameAr: 'الجزء الأول',
+                            partNameEn: 'Part 1',
+                            isCompleted: false,
+                            certificateEligible: false,
+                        },
+                    ],
+                },
             },
         },
     })
@@ -74,6 +100,67 @@ export class JourneyController {
         @Language() lang: AppLanguage,
     ) {
         return this.journeyService.getLearningJourney(req.user.userId, query, lang);
+    }
+
+    @Get('progress')
+    @ApiOperation({
+        summary: 'Get authoritative learner progress summary',
+        description:
+            'Returns server-authoritative points, consecutive-day streak (using saved IANA account timezone), completed day/lesson/part counts, Part 1 & Part 2 certificate eligibility, Part 2 unlock state, and next eligible action.',
+    })
+    @ApiHeader({
+        name: 'x-timezone',
+        required: false,
+        description: 'Optional device IANA timezone used only to initialize the learner account timezone if not yet saved.',
+        example: 'Africa/Cairo',
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Learner progress summary retrieved successfully.',
+        schema: {
+            example: {
+                message: 'Learner progress summary retrieved successfully.',
+                metrics: {
+                    totalPoints: 30,
+                    completedDaysCount: 3,
+                    completedLessonsCount: 1,
+                    completedPartsCount: 0,
+                    currentStreak: 3,
+                    longestStreak: 3,
+                    lastCompletedLocalDate: '2026-12-27',
+                    timezone: 'Africa/Cairo',
+                },
+                part2Unlocked: false,
+                certificates: {
+                    part1Eligible: false,
+                    part2Eligible: false,
+                    parts: [
+                        {
+                            partId: '674123abc456def789012345',
+                            order: 1,
+                            partNameAr: 'الجزء الأول',
+                            partNameEn: 'Part 1',
+                            isCompleted: false,
+                            certificateEligible: false,
+                        },
+                    ],
+                },
+                nextAction: {
+                    type: 'NEXT_DAY',
+                    partId: '674123abc456def789012345',
+                    unitId: '674123abc456def789012346',
+                    lessonId: '674123abc456def789012347',
+                    dayId: '674123abc456def789012348',
+                },
+            },
+        },
+    })
+    async getProgressSummary(
+        @Req() req: any,
+        @Language() lang: AppLanguage,
+        @Headers('x-timezone') headerTimezone?: string,
+    ) {
+        return this.journeyService.getProgressSummary(req.user.userId, lang, headerTimezone);
     }
 
     @Get('lessons/:lessonId/days')
@@ -293,22 +380,108 @@ export class JourneyController {
 
     @Post('complete-day/:dayId')
     @ApiOperation({
-        summary: 'Mark a day as completed',
-        description: 'Marks the specified day as completed and advances user progress to the next day (or automatically completes the lesson and advances to the next published unit/part).',
+        summary: 'Mark a day as completed (day_completed event)',
+        description:
+            'Records Day completion once all Day content is complete. Awards fixed 10 points once per Day (idempotent), updates consecutive-day streak using the saved IANA account timezone (or initializes it from device timezone if missing), distinguishes Day vs Lesson vs Part completion, unlocks Part 2 only after all of Part 1 is complete, and returns certificate eligibility and nextAction.',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
+    @ApiHeader({
+        name: 'x-timezone',
+        required: false,
+        description: 'Optional device IANA timezone used only to initialize the account timezone if not already saved.',
+        example: 'Africa/Cairo',
+    })
     @ApiResponse({
         status: 201,
-        description: 'Day progress updated successfully; returns updated lesson days state.',
+        description: 'Day progress updated successfully; returns updated lesson days state, completion breakdown, metrics, certificates, and nextAction.',
+        schema: {
+            example: {
+                message: 'Day progress updated successfully.',
+                lesson: {
+                    id: '674123abc456def789012347',
+                    nameAr: 'الدرس الأول',
+                    nameEn: 'Lesson 1',
+                    days: 2,
+                    order: 1,
+                    status: 'CURRENT',
+                },
+                days: [
+                    {
+                        id: '674123abc456def789012348',
+                        nameAr: 'اليوم الأول',
+                        nameEn: 'Day 1',
+                        order: 1,
+                        status: 'COMPLETED',
+                    },
+                ],
+                completion: {
+                    event: 'day_completed',
+                    alreadyCompleted: false,
+                    dayCompleted: true,
+                    lessonCompleted: false,
+                    lessonNewlyCompleted: false,
+                    unitCompleted: false,
+                    unitNewlyCompleted: false,
+                    partCompleted: false,
+                    partNewlyCompleted: false,
+                    unlockedPart: null,
+                    part2Unlocked: false,
+                    pointsAwarded: 10,
+                    fixedDayPoints: 10,
+                    completedDayId: '674123abc456def789012348',
+                    completedLessonId: null,
+                    completedPartId: null,
+                },
+                metrics: {
+                    totalPoints: 10,
+                    completedDaysCount: 1,
+                    completedLessonsCount: 0,
+                    completedPartsCount: 0,
+                    currentStreak: 1,
+                    longestStreak: 1,
+                    lastCompletedLocalDate: '2026-12-27',
+                    timezone: 'Africa/Cairo',
+                },
+                certificates: {
+                    part1Eligible: false,
+                    part2Eligible: false,
+                    parts: [
+                        {
+                            partId: '674123abc456def789012345',
+                            order: 1,
+                            partNameAr: 'الجزء الأول',
+                            partNameEn: 'Part 1',
+                            isCompleted: false,
+                            certificateEligible: false,
+                        },
+                    ],
+                },
+                nextAction: {
+                    type: 'NEXT_DAY',
+                    partId: '674123abc456def789012345',
+                    unitId: '674123abc456def789012346',
+                    lessonId: '674123abc456def789012347',
+                    dayId: '674123abc456def789012349',
+                },
+            },
+        },
     })
-    @ApiErrorResponse(400, 'Invalid day ID.', 'Invalid day ID.', 'Bad Request')
+    @ApiErrorResponse(400, 'Invalid day ID or invalid timezone.', 'Invalid day ID.', 'Bad Request')
+    @ApiErrorResponse(403, 'Day is currently LOCKED for the user.', 'This day is locked and cannot be accessed yet.', 'Forbidden')
     @ApiErrorResponse(404, 'Day not found.', 'Day not found.', 'Not Found')
     async completeDay(
         @Param('dayId') dayId: string,
         @Req() req: any,
         @Language() lang: AppLanguage,
+        @Body() body?: CompleteDayDto,
+        @Headers('x-timezone') headerTimezone?: string,
     ) {
-        return this.journeyService.completeDay(req.user.userId, dayId, lang);
+        return this.journeyService.completeDay(
+            req.user.userId,
+            dayId,
+            lang,
+            body?.timezone ?? headerTimezone,
+        );
     }
 
     @Post('complete-lesson/:lessonId')

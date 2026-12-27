@@ -609,4 +609,243 @@ describe('JourneyService', () => {
         expect(res.parts[0].units[0].lessons[0].status).toBe(LessonProgressStatus.CURRENT);
         expect(res.parts[0].units[0].lessons[1].status).toBe(LessonProgressStatus.LOCKED);
     });
+
+    it('should reject completing a LOCKED day with ForbiddenException', async () => {
+        const progressDoc: any = {
+            userId: new Types.ObjectId(mockUserId),
+            currentPartId: mockPart1Id,
+            currentUnitId: mockUnit1Id,
+            currentLessonId: mockLesson1Id,
+            currentDayId: mockDay1Id,
+            completedPartIds: [],
+            completedUnitIds: [],
+            completedLessonIds: [],
+            completedDayIds: [],
+            completedStepIds: [],
+            totalPoints: 0,
+            currentStreak: 0,
+            longestStreak: 0,
+            lastCompletedLocalDate: null,
+            dayCompletions: [],
+            save: vi.fn().mockResolvedValue(undefined),
+        };
+
+        mockUserProgressModel.findOne.mockReturnValue({
+            exec: vi.fn().mockResolvedValue(progressDoc),
+        });
+
+        await expect(
+            service.completeDay(mockUserId, mockDay2Id.toString(), AppLanguage.EN, 'Africa/Cairo'),
+        ).rejects.toThrow();
+        expect(progressDoc.totalPoints).toBe(0);
+        expect(progressDoc.completedDayIds).toHaveLength(0);
+    });
+
+    it('should award exactly 10 points once per Day, update streak, and NOT complete the Lesson until all Days finish', async () => {
+        const mockUserModel: any = {
+            findById: vi.fn().mockReturnValue({
+                select: vi.fn().mockReturnValue({
+                    lean: vi.fn().mockReturnValue({
+                        exec: vi.fn().mockResolvedValue({ timezone: null }),
+                    }),
+                }),
+            }),
+            findByIdAndUpdate: vi.fn().mockReturnValue({
+                exec: vi.fn().mockResolvedValue(undefined),
+            }),
+        };
+
+        const serviceWithUser = new JourneyService(
+            mockUserProgressModel,
+            mockPartModel,
+            mockUnitModel,
+            mockLessonModel,
+            mockDayModel,
+            mockStepModel,
+            undefined,
+            mockUserModel,
+        );
+
+        const progressDoc: any = {
+            userId: new Types.ObjectId(mockUserId),
+            currentPartId: mockPart1Id,
+            currentUnitId: mockUnit1Id,
+            currentLessonId: mockLesson1Id,
+            currentDayId: mockDay1Id,
+            completedPartIds: [] as Types.ObjectId[],
+            completedUnitIds: [] as Types.ObjectId[],
+            completedLessonIds: [] as Types.ObjectId[],
+            completedDayIds: [] as Types.ObjectId[],
+            completedStepIds: [] as Types.ObjectId[],
+            totalPoints: 0,
+            currentStreak: 0,
+            longestStreak: 0,
+            lastCompletedLocalDate: null as string | null,
+            dayCompletions: [] as any[],
+            save: vi.fn().mockResolvedValue(undefined),
+        };
+
+        mockUserProgressModel.findOne.mockReturnValue({
+            exec: vi.fn().mockResolvedValue(progressDoc),
+        });
+
+        const day1Time = new Date('2026-12-26T10:00:00.000Z');
+        const res1 = await serviceWithUser.completeDay(
+            mockUserId,
+            mockDay1Id.toString(),
+            AppLanguage.EN,
+            'Africa/Cairo',
+            day1Time,
+        );
+
+        // Account timezone initialized from device timezone
+        expect(mockUserModel.findByIdAndUpdate).toHaveBeenCalledWith(mockUserId, {
+            $set: { timezone: 'Africa/Cairo' },
+        });
+
+        expect(res1.completion.event).toBe('day_completed');
+        expect(res1.completion.alreadyCompleted).toBe(false);
+        expect(res1.completion.dayCompleted).toBe(true);
+        expect(res1.completion.lessonCompleted).toBe(false);
+        expect(res1.completion.partCompleted).toBe(false);
+        expect(res1.completion.part2Unlocked).toBe(false);
+        expect(res1.completion.pointsAwarded).toBe(10);
+        expect(res1.completion.fixedDayPoints).toBe(10);
+        expect(res1.metrics.totalPoints).toBe(10);
+        expect(res1.metrics.currentStreak).toBe(1);
+        expect(res1.metrics.completedLessonsCount).toBe(0);
+        expect(res1.certificates.part1Eligible).toBe(false);
+        expect(res1.nextAction.type).toBe('NEXT_DAY');
+        expect(res1.nextAction.dayId).toBe(mockDay2Id.toString());
+
+        // Duplicate call for Day 1 must be idempotent: 0 points awarded, streak unchanged
+        mockUserModel.findById.mockReturnValue({
+            select: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue({ timezone: 'Africa/Cairo' }),
+                }),
+            }),
+        });
+        const retryRes = await serviceWithUser.completeDay(
+            mockUserId,
+            mockDay1Id.toString(),
+            AppLanguage.EN,
+            'America/New_York', // ignored because account timezone is already saved
+            day1Time,
+        );
+        expect(retryRes.completion.alreadyCompleted).toBe(true);
+        expect(retryRes.completion.pointsAwarded).toBe(0);
+        expect(retryRes.metrics.totalPoints).toBe(10);
+        expect(retryRes.metrics.currentStreak).toBe(1);
+        expect(retryRes.metrics.timezone).toBe('Africa/Cairo');
+    });
+
+    it('should complete Lesson on final Day, and unlock Part 2 + Part 1 certificate only after all Part 1 Lessons complete', async () => {
+        const mockDay3Id = new Types.ObjectId();
+        const mockDaysLesson2 = [
+            {
+                _id: mockDay3Id,
+                nameAr: 'اليوم الأول للدرس الثاني',
+                nameEn: 'Lesson 2 Day 1',
+                lessonId: mockLesson2Id,
+                order: 1,
+                createdAt: new Date(3000),
+            },
+        ];
+
+        const allDays = [...mockDaysLesson1, ...mockDaysLesson2];
+        mockDayModel.find = vi.fn().mockImplementation((query: any) => ({
+            sort: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue(
+                        query.lessonId?.toString() === mockLesson1Id.toString()
+                            ? mockDaysLesson1
+                            : query.lessonId?.toString() === mockLesson2Id.toString()
+                              ? mockDaysLesson2
+                              : [],
+                    ),
+                }),
+            }),
+        }));
+        mockDayModel.findById = vi.fn().mockImplementation((id: string) => ({
+            exec: vi.fn().mockResolvedValue(allDays.find((d) => d._id.toString() === id.toString())),
+            lean: vi.fn().mockReturnValue({
+                exec: vi.fn().mockResolvedValue(allDays.find((d) => d._id.toString() === id.toString())),
+            }),
+        }));
+
+        const progressDoc: any = {
+            userId: new Types.ObjectId(mockUserId),
+            currentPartId: mockPart1Id,
+            currentUnitId: mockUnit1Id,
+            currentLessonId: mockLesson1Id,
+            currentDayId: mockDay2Id,
+            completedPartIds: [] as Types.ObjectId[],
+            completedUnitIds: [] as Types.ObjectId[],
+            completedLessonIds: [] as Types.ObjectId[],
+            completedDayIds: [mockDay1Id],
+            completedStepIds: [] as Types.ObjectId[],
+            totalPoints: 10,
+            currentStreak: 1,
+            longestStreak: 1,
+            lastCompletedLocalDate: '2026-12-26',
+            dayCompletions: [
+                {
+                    dayId: mockDay1Id,
+                    completedAt: new Date('2026-12-26T10:00:00.000Z'),
+                    localDate: '2026-12-26',
+                    timezone: 'Africa/Cairo',
+                    pointsAwarded: 10,
+                },
+            ],
+            save: vi.fn().mockResolvedValue(undefined),
+        };
+
+        mockUserProgressModel.findOne.mockReturnValue({
+            exec: vi.fn().mockResolvedValue(progressDoc),
+        });
+
+        // Complete Day 2 (final day of Lesson 1) on next consecutive day -> Lesson 1 completes, Part 1 NOT yet complete
+        const day2Res = await service.completeDay(
+            mockUserId,
+            mockDay2Id.toString(),
+            AppLanguage.EN,
+            'Africa/Cairo',
+            new Date('2026-12-27T10:00:00.000Z'),
+        );
+
+        expect(day2Res.completion.lessonCompleted).toBe(true);
+        expect(day2Res.completion.lessonNewlyCompleted).toBe(true);
+        expect(day2Res.completion.partCompleted).toBe(false);
+        expect(day2Res.completion.part2Unlocked).toBe(false);
+        expect(day2Res.completion.pointsAwarded).toBe(10);
+        expect(day2Res.metrics.totalPoints).toBe(20);
+        expect(day2Res.metrics.completedLessonsCount).toBe(1);
+        expect(day2Res.metrics.currentStreak).toBe(2);
+        expect(day2Res.certificates.part1Eligible).toBe(false);
+        expect(day2Res.nextAction.type).toBe('NEXT_LESSON');
+        expect(day2Res.nextAction.lessonId).toBe(mockLesson2Id.toString());
+
+        // Complete Day 3 (final day of Lesson 2, which completes all of Part 1) -> Part 1 complete, Part 2 unlocked, Part 1 certificate eligible!
+        const day3Res = await service.completeDay(
+            mockUserId,
+            mockDay3Id.toString(),
+            AppLanguage.EN,
+            'Africa/Cairo',
+            new Date('2026-12-27T15:00:00.000Z'),
+        );
+
+        expect(day3Res.completion.lessonCompleted).toBe(true);
+        expect(day3Res.completion.partCompleted).toBe(true);
+        expect(day3Res.completion.partNewlyCompleted).toBe(true);
+        expect(day3Res.completion.part2Unlocked).toBe(true);
+        expect(day3Res.completion.unlockedPart?.id).toBe(mockPart2Id.toString());
+        expect(day3Res.completion.pointsAwarded).toBe(10);
+        expect(day3Res.metrics.totalPoints).toBe(30);
+        expect(day3Res.metrics.completedLessonsCount).toBe(2);
+        // Same calendar date as Day 2 -> streak remains 2
+        expect(day3Res.metrics.currentStreak).toBe(2);
+        expect(day3Res.certificates.part1Eligible).toBe(true);
+        expect(day3Res.certificates.part2Eligible).toBe(false);
+    });
 });

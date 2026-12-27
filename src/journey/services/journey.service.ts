@@ -19,6 +19,14 @@ import { GetJourneyQueryDto } from '../dtos/get-journey-query.dto.js';
 import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { AppCacheService, CACHE_PREFIX, CACHE_TTL_MS } from '../../common/cache/app-cache.service.js';
+import { User } from '../../auth/schemas/user.schema.js';
+import {
+    POINTS_PER_COMPLETED_DAY,
+    computeUpdatedStreak,
+    getLiveStreak,
+    getLocalDateString,
+    isValidIanaTimezone,
+} from '../utils/streak.util.js';
 
 @Injectable()
 export class JourneyService {
@@ -30,6 +38,7 @@ export class JourneyService {
         @InjectModel(Day.name) private dayModel: Model<Day>,
         @InjectModel(Step.name) private stepModel: Model<Step>,
         @Optional() private readonly cache?: AppCacheService,
+        @Optional() @InjectModel(User.name) private readonly userModel?: Model<User>,
     ) { }
 
     /**
@@ -201,13 +210,49 @@ export class JourneyService {
                 order: part.order ?? 1,
                 isAvailable: isPartAvailable,
                 isCompleted: isPartCompleted,
+                certificateEligible: isPartCompleted,
                 units: formattedUnits,
             });
         }
 
+        const effectiveTimezone = await this.resolveEffectiveTimezone(userId);
+        const metrics = this.buildProgressMetrics(progress, effectiveTimezone);
+        const certificates = this.buildCertificatesSummary(parts, units, progress);
+
         return {
             message: msg.journeyRetrievedSuccess,
             parts: formattedParts,
+            metrics,
+            certificates,
+        };
+    }
+
+    /**
+     * Returns authoritative learner progress summary (points, streak, completed counts,
+     * certificate eligibility, and next eligible action).
+     */
+    async getProgressSummary(
+        userId: string,
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+        deviceTimezone?: string,
+    ) {
+        const msg = getMessages(lang);
+        this.validateUserId(userId, msg);
+
+        const { parts, units, lessons } = await this.getPublishedCurriculumTree();
+        const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
+        const effectiveTimezone = await this.resolveEffectiveTimezone(userId, deviceTimezone);
+        const metrics = this.buildProgressMetrics(progress, effectiveTimezone);
+        const certificates = this.buildCertificatesSummary(parts, units, progress);
+        const part2Unlocked = this.isPart2Unlocked(parts, units, progress);
+        const nextAction = this.buildNextAction(progress, false, false, null);
+
+        return {
+            message: msg.journeyProgressSummaryRetrievedSuccess,
+            metrics,
+            part2Unlocked,
+            certificates,
+            nextAction,
         };
     }
 
@@ -455,12 +500,19 @@ export class JourneyService {
     }
 
     /**
-     * Marks a day as completed and advances progress to the next day or lesson.
+     * Marks a day as completed (day_completed event):
+     * - Rejects LOCKED days (403)
+     * - Awards fixed 10 points once per completed Day (idempotent on retries)
+     * - Updates consecutive local-calendar-day streak using saved IANA account timezone
+     * - Advances to the next Day, or completes Lesson/Unit/Part when all children are complete
+     * - Returns authoritative completion flags, metrics, certificate eligibility, and nextAction
      */
     async completeDay(
         userId: string,
         dayId: string,
         lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+        deviceTimezone?: string,
+        now: Date = new Date(),
     ) {
         const msg = getMessages(lang);
         this.validateUserId(userId, msg);
@@ -469,9 +521,9 @@ export class JourneyService {
             throw new BadRequestException(msg.invalidDayId);
         }
 
-        const day = await this.dayModel.findById(dayId).exec();
-        if (!day || day.isPublished === false) {
-            throw new NotFoundException(msg.dayNotFound);
+        const { day, dayStatus, lesson, unit, part } = await this.resolveDayWithStatus(userId, dayId, lang);
+        if (dayStatus === DayProgressStatus.LOCKED) {
+            throw new ForbiddenException(msg.dayLocked);
         }
 
         const [parts, units, lessons, daysInLesson] = await Promise.all([
@@ -482,37 +534,151 @@ export class JourneyService {
         ]);
 
         const progress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
+        const effectiveTimezone = await this.resolveEffectiveTimezone(userId, deviceTimezone);
 
-        // Add to completedDayIds
         const dayObjId = new Types.ObjectId(dayId);
-        if (!progress.completedDayIds.some((id) => id.toString() === dayId)) {
-            progress.completedDayIds.push(dayObjId);
+        const existingCompletedDaySet = new Set((progress.completedDayIds ?? []).map((id) => id.toString()));
+        const existingAwardedDaySet = new Set(
+            (progress.dayCompletions ?? []).map((record) => record.dayId.toString()),
+        );
+        const alreadyCompleted = existingCompletedDaySet.has(dayId) || existingAwardedDaySet.has(dayId);
+
+        const lessonIdStr = day.lessonId.toString();
+        const unitIdStr = unit?._id.toString() ?? lesson?.unitId?.toString() ?? null;
+        const partIdStr = part?._id.toString() ?? null;
+
+        const wasLessonCompletedBefore = (progress.completedLessonIds ?? []).some(
+            (id) => id.toString() === lessonIdStr,
+        );
+        const wasUnitCompletedBefore = unitIdStr
+            ? (progress.completedUnitIds ?? []).some((id) => id.toString() === unitIdStr)
+            : false;
+        const wasPartCompletedBefore = partIdStr
+            ? (progress.completedPartIds ?? []).some((id) => id.toString() === partIdStr)
+            : false;
+
+        let pointsAwarded = 0;
+
+        if (!alreadyCompleted) {
+            if (!existingCompletedDaySet.has(dayId)) {
+                progress.completedDayIds.push(dayObjId);
+            }
+
+            const completionLocalDate = getLocalDateString(now, effectiveTimezone);
+            pointsAwarded = POINTS_PER_COMPLETED_DAY;
+            progress.totalPoints = (progress.totalPoints ?? 0) + pointsAwarded;
+
+            if (!Array.isArray(progress.dayCompletions)) {
+                progress.dayCompletions = [];
+            }
+            progress.dayCompletions.push({
+                dayId: dayObjId,
+                completedAt: now,
+                localDate: completionLocalDate,
+                timezone: effectiveTimezone,
+                pointsAwarded,
+            });
+
+            const updatedStreak = computeUpdatedStreak({
+                currentStreak: progress.currentStreak ?? 0,
+                longestStreak: progress.longestStreak ?? 0,
+                lastCompletedLocalDate: progress.lastCompletedLocalDate,
+                completionLocalDate,
+            });
+            progress.currentStreak = updatedStreak.currentStreak;
+            progress.longestStreak = updatedStreak.longestStreak;
+            progress.lastCompletedLocalDate = updatedStreak.lastCompletedLocalDate;
         }
 
-        const completedDaySet = new Set(progress.completedDayIds.map((id) => id.toString()));
+        const completedDaySet = new Set((progress.completedDayIds ?? []).map((id) => id.toString()));
 
-        // Check if all days in this lesson are now completed
+        // A Lesson completes only after ALL of its published Days are complete
         const allDaysCompleted =
             daysInLesson.length > 0 &&
             daysInLesson.every((d) => completedDaySet.has(d._id.toString()));
 
         if (allDaysCompleted) {
-            await progress.save();
-            // Automatically complete the lesson and advance curriculum
-            await this.completeLesson(userId, day.lessonId.toString(), lang);
+            if (typeof progress.save === 'function') {
+                await progress.save();
+            }
+            // Automatically complete the lesson and advance curriculum pointers
+            await this.completeLesson(userId, lessonIdStr, lang);
         } else {
             // Find next incomplete day in this lesson
             const nextDay = daysInLesson.find((d) => !completedDaySet.has(d._id.toString()));
             if (nextDay) {
                 progress.currentDayId = nextDay._id;
             }
-            await progress.save();
+            if (typeof progress.save === 'function') {
+                await progress.save();
+            }
         }
 
-        const lessonDays = await this.getLessonDays(userId, day.lessonId.toString(), lang);
+        const updatedProgress = await this.getOrCreateUserProgress(userId, parts, units, lessons);
+        const lessonDays = await this.getLessonDays(userId, lessonIdStr, lang);
+
+        const isLessonCompletedNow = (updatedProgress.completedLessonIds ?? []).some(
+            (id) => id.toString() === lessonIdStr,
+        );
+        const isUnitCompletedNow = unitIdStr
+            ? (updatedProgress.completedUnitIds ?? []).some((id) => id.toString() === unitIdStr)
+            : false;
+        const isPartCompletedNow = partIdStr
+            ? (updatedProgress.completedPartIds ?? []).some((id) => id.toString() === partIdStr)
+            : false;
+
+        const lessonCompleted = isLessonCompletedNow && !wasLessonCompletedBefore;
+        const unitCompleted = isUnitCompletedNow && !wasUnitCompletedBefore;
+        const partCompleted = isPartCompletedNow && !wasPartCompletedBefore;
+
+        let unlockedPart: { id: string; partNameAr: string; partNameEn: string; order: number } | null = null;
+        if (partCompleted && partIdStr) {
+            const completedPartIndex = parts.findIndex((p) => p._id.toString() === partIdStr);
+            const nextPartDoc = completedPartIndex >= 0 ? parts[completedPartIndex + 1] : undefined;
+            if (nextPartDoc) {
+                unlockedPart = {
+                    id: nextPartDoc._id.toString(),
+                    partNameAr: nextPartDoc.partNameAr,
+                    partNameEn: nextPartDoc.partNameEn,
+                    order: nextPartDoc.order ?? completedPartIndex + 2,
+                };
+            }
+        }
+
+        const metrics = this.buildProgressMetrics(updatedProgress, effectiveTimezone, now);
+        const certificates = this.buildCertificatesSummary(parts, units, updatedProgress);
+        const part2Unlocked = this.isPart2Unlocked(parts, units, updatedProgress);
+        const nextAction = this.buildNextAction(
+            updatedProgress,
+            isLessonCompletedNow,
+            isPartCompletedNow,
+            unlockedPart,
+        );
+
         return {
             ...lessonDays,
             message: msg.dayProgressUpdatedSuccess,
+            completion: {
+                event: 'day_completed' as const,
+                alreadyCompleted,
+                dayCompleted: true,
+                lessonCompleted: isLessonCompletedNow,
+                lessonNewlyCompleted: lessonCompleted,
+                unitCompleted: isUnitCompletedNow,
+                unitNewlyCompleted: unitCompleted,
+                partCompleted: isPartCompletedNow,
+                partNewlyCompleted: partCompleted,
+                unlockedPart,
+                part2Unlocked,
+                pointsAwarded,
+                fixedDayPoints: POINTS_PER_COMPLETED_DAY,
+                completedDayId: dayId,
+                completedLessonId: isLessonCompletedNow ? lessonIdStr : null,
+                completedPartId: isPartCompletedNow ? partIdStr : null,
+            },
+            metrics,
+            certificates,
+            nextAction,
         };
     }
 
@@ -829,5 +995,161 @@ export class JourneyService {
         if (!isValidObjectId(lessonId)) {
             throw new BadRequestException(msg.invalidLessonId);
         }
+    }
+
+    /**
+     * Resolves the learner's effective IANA timezone:
+     * 1. Saved account/profile timezone takes precedence across devices.
+     * 2. If missing, initializes it once from a valid device timezone.
+     * 3. Falls back to 'UTC' if neither is set.
+     */
+    private async resolveEffectiveTimezone(userId: string, deviceTimezone?: string): Promise<string> {
+        if (this.userModel) {
+            const user = await this.userModel
+                .findById(userId)
+                .select('timezone')
+                .lean()
+                .exec();
+
+            if (isValidIanaTimezone(user?.timezone)) {
+                return user.timezone.trim();
+            }
+
+            if (isValidIanaTimezone(deviceTimezone)) {
+                const normalized = deviceTimezone.trim();
+                await this.userModel
+                    .findByIdAndUpdate(userId, { $set: { timezone: normalized } })
+                    .exec();
+                return normalized;
+            }
+        } else if (isValidIanaTimezone(deviceTimezone)) {
+            return deviceTimezone.trim();
+        }
+
+        return 'UTC';
+    }
+
+    private buildProgressMetrics(
+        progress: UserProgress,
+        effectiveTimezone: string,
+        now: Date = new Date(),
+    ) {
+        const todayLocalDate = getLocalDateString(now, effectiveTimezone);
+        const liveStreak = getLiveStreak({
+            currentStreak: progress.currentStreak ?? 0,
+            lastCompletedLocalDate: progress.lastCompletedLocalDate,
+            todayLocalDate,
+        });
+
+        return {
+            totalPoints: progress.totalPoints ?? 0,
+            completedDaysCount: progress.completedDayIds?.length ?? 0,
+            completedLessonsCount: progress.completedLessonIds?.length ?? 0,
+            completedPartsCount: progress.completedPartIds?.length ?? 0,
+            currentStreak: liveStreak,
+            longestStreak: progress.longestStreak ?? 0,
+            lastCompletedLocalDate: progress.lastCompletedLocalDate ?? null,
+            timezone: effectiveTimezone,
+        };
+    }
+
+    private buildCertificatesSummary(parts: any[], units: any[], progress: UserProgress) {
+        const completedPartSet = new Set((progress.completedPartIds ?? []).map((id) => id.toString()));
+        const completedUnitSet = new Set((progress.completedUnitIds ?? []).map((id) => id.toString()));
+
+        const partsSummary = parts.map((part, index) => {
+            const partIdStr = part._id.toString();
+            const partUnits = units.filter(
+                (u) => u.partId.toString() === partIdStr && u.isPublished !== false,
+            );
+            const allUnitsCompleted =
+                partUnits.length > 0 && partUnits.every((u) => completedUnitSet.has(u._id.toString()));
+            const isCompleted = completedPartSet.has(partIdStr) || allUnitsCompleted;
+
+            return {
+                partId: partIdStr,
+                order: part.order ?? index + 1,
+                partNameAr: part.partNameAr,
+                partNameEn: part.partNameEn,
+                isCompleted,
+                certificateEligible: isCompleted,
+            };
+        });
+
+        return {
+            part1Eligible: Boolean(partsSummary[0]?.certificateEligible),
+            part2Eligible: Boolean(partsSummary[1]?.certificateEligible),
+            parts: partsSummary,
+        };
+    }
+
+    private isPart2Unlocked(parts: any[], units: any[], progress: UserProgress): boolean {
+        if (parts.length < 2) return false;
+        const part1IdStr = parts[0]._id.toString();
+        const part2IdStr = parts[1]._id.toString();
+        const completedPartSet = new Set((progress.completedPartIds ?? []).map((id) => id.toString()));
+        const completedUnitSet = new Set((progress.completedUnitIds ?? []).map((id) => id.toString()));
+        const part1Units = units.filter(
+            (u) => u.partId.toString() === part1IdStr && u.isPublished !== false,
+        );
+        const allPart1UnitsCompleted =
+            part1Units.length > 0 && part1Units.every((u) => completedUnitSet.has(u._id.toString()));
+
+        return (
+            completedPartSet.has(part1IdStr) ||
+            allPart1UnitsCompleted ||
+            progress.currentPartId?.toString() === part2IdStr ||
+            completedPartSet.has(part2IdStr)
+        );
+    }
+
+    private buildNextAction(
+        progress: UserProgress,
+        lessonCompleted: boolean,
+        partCompleted: boolean,
+        unlockedPart: { id: string } | null,
+    ) {
+        const partId = progress.currentPartId?.toString() ?? null;
+        const unitId = progress.currentUnitId?.toString() ?? null;
+        const lessonId = progress.currentLessonId?.toString() ?? null;
+        const dayId = progress.currentDayId?.toString() ?? null;
+
+        if (!partId && !lessonId && !dayId) {
+            return {
+                type: 'CURRICULUM_COMPLETED' as const,
+                partId: null,
+                unitId: null,
+                lessonId: null,
+                dayId: null,
+            };
+        }
+
+        if (partCompleted && unlockedPart) {
+            return {
+                type: 'NEXT_PART' as const,
+                partId: unlockedPart.id,
+                unitId,
+                lessonId,
+                dayId,
+            };
+        }
+
+        if (lessonCompleted && lessonId) {
+            return {
+                type: 'NEXT_LESSON' as const,
+                partId,
+                unitId,
+                lessonId,
+                dayId,
+            };
+        }
+
+        return {
+            type: 'NEXT_DAY' as const,
+            partId,
+            unitId,
+            lessonId,
+            dayId,
+        };
     }
 }
