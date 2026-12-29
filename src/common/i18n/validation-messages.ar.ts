@@ -1,19 +1,22 @@
 /**
  * Arabic localization for class-validator DTO errors, NestJS ValidationPipe errors,
  * and step-layout.validator.ts errors when `Accept-Language: ar` is requested.
+ *
+ * All user-facing Arabic messages are pure Arabic (only block/layout names such as
+ * BANNER, GRID-2, RULE-CARD, BLOCKS, etc. remain in English).
  */
 
 const HAS_ARABIC_REGEX = /[\u0600-\u06FF]/;
 
 const EXACT_VALIDATION_TRANSLATIONS: Readonly<Record<string, string>> = {
     // ─── Arrays & Collections ─────────────────────────────────────────────────
-    'dayPhases must be an array.': 'يجب أن تكون المراحل (dayPhases) مصفوفة.',
-    'dayPhases must contain at least one phase.': 'يجب أن تحتوي المراحل (dayPhases) على مرحلة واحدة على الأقل.',
-    'dayPhases cannot contain duplicate values.': 'لا يمكن أن تحتوي المراحل (dayPhases) على قيم مكررة.',
+    'dayPhases must be an array.': 'يجب أن تكون المراحل قائمة صحيحة.',
+    'dayPhases must contain at least one phase.': 'يجب أن تحتوي المراحل على مرحلة واحدة على الأقل.',
+    'dayPhases cannot contain duplicate values.': 'لا يمكن أن تحتوي المراحل على قيم مكررة.',
     'Each phase in dayPhases must be LEARNING, EXAMPLES, or TRAINING.':
-        'يجب أن تكون كل مرحلة في المراحل واحدة من: LEARNING أو EXAMPLES أو TRAINING.',
-    'steps must be an array.': 'يجب أن تكون الخطوات (steps) مصفوفة.',
-    'steps must contain at least one step.': 'يجب أن تحتوي الخطوات (steps) على خطوة واحدة على الأقل.',
+        'يجب أن تكون كل مرحلة واحدة من: التعلم أو الأمثلة أو التدريب.',
+    'steps must be an array.': 'يجب أن تكون الخطوات قائمة صحيحة.',
+    'steps must contain at least one step.': 'يجب أن تحتوي الخطوات على خطوة واحدة على الأقل.',
 
     // ─── Arabic-only / English-only text ──────────────────────────────────────
     'Arabic part name must contain Arabic text only.':
@@ -49,9 +52,9 @@ const EXACT_VALIDATION_TRANSLATIONS: Readonly<Record<string, string>> = {
     'English tab name must contain English text only.':
         'يجب أن يحتوي اسم التبويب بالإنجليزية على نص إنجليزي فقط.',
     'tabNameAr must contain Arabic text only.':
-        'يجب أن يحتوي اسم التبويب بالعربية (tabNameAr) على نص عربي فقط.',
+        'يجب أن يحتوي اسم التبويب بالعربية على نص عربي فقط.',
     'tabNameEn must contain English text only.':
-        'يجب أن يحتوي اسم التبويب بالإنجليزية (tabNameEn) على نص إنجليزي فقط.',
+        'يجب أن يحتوي اسم التبويب بالإنجليزية على نص إنجليزي فقط.',
 
     // ─── Required & Non-Empty String Fields ───────────────────────────────────
     'Part name is required.': 'اسم الجزء مطلوب.',
@@ -107,8 +110,8 @@ const EXACT_VALIDATION_TRANSLATIONS: Readonly<Record<string, string>> = {
     'Arabic tab name must be a valid string.': 'يجب أن يكون اسم التبويب بالعربية نصاً صحيحاً.',
     'English tab name cannot be empty.': 'لا يمكن أن يكون اسم التبويب بالإنجليزية فارغاً.',
     'English tab name must be a valid string.': 'يجب أن يكون اسم التبويب بالإنجليزية نصاً صحيحاً.',
-    'tabNameAr must be a string.': 'يجب أن يكون اسم التبويب بالعربية (tabNameAr) نصاً.',
-    'tabNameEn must be a string.': 'يجب أن يكون اسم التبويب بالإنجليزية (tabNameEn) نصاً.',
+    'tabNameAr must be a string.': 'يجب أن يكون اسم التبويب بالعربية نصاً صحيحاً.',
+    'tabNameEn must be a string.': 'يجب أن يكون اسم التبويب بالإنجليزية نصاً صحيحاً.',
 
     // ─── Auth, Profile, Preferences, Support ──────────────────────────────────
     'Please provide a valid email address.': 'يرجى إدخال بريد إلكتروني صحيح.',
@@ -126,107 +129,104 @@ const EXACT_VALIDATION_TRANSLATIONS: Readonly<Record<string, string>> = {
     'Verification code must be a string.': 'يجب أن يكون رمز التحقق نصاً.',
     'Verification code must be exactly 4 digits.': 'يجب أن يتكون رمز التحقق من 4 أرقام بالضبط.',
     'Reset token must be a string.': 'يجب أن يكون رمز إعادة التعيين نصاً.',
-    'Token must be a string.': 'يجب أن يكون الرمز (token) نصاً.',
-    'idToken must be a string.': 'يجب أن يكون رمز الهوية (idToken) نصاً.',
-    'Credential must be a string.': 'يجب أن تكون بيانات الاعتماد (credential) نصاً.',
+    'Token must be a string.': 'يجب أن يكون الرمز نصاً صحيحاً.',
+    'idToken must be a string.': 'يجب أن يكون رمز الهوية نصاً صحيحاً.',
+    'Credential must be a string.': 'يجب أن تكون بيانات الاعتماد نصاً صحيحاً.',
     'Category is required.': 'الفئة مطلوبة.',
     'Category must be one of: suggestion, technical_issue, note.':
-        'يجب أن تكون الفئة واحدة من: suggestion أو technical_issue أو note.',
+        'يجب أن تكون الفئة واحدة من: اقتراح أو مشكلة تقنية أو ملاحظة.',
     'Message cannot be empty.': 'لا يمكن أن تكون الرسالة فارغة.',
     'Message must be a string.': 'يجب أن تكون الرسالة نصاً.',
-    'Idempotency key must be a string.': 'يجب أن يكون مفتاح عدم التكرار (idempotencyKey) نصاً.',
-    'appearance must be one of: system, dark, light': 'يجب أن يكون المظهر واحداً من: system أو dark أو light.',
+    'Idempotency key must be a string.': 'يجب أن يكون مفتاح عدم التكرار نصاً صحيحاً.',
+    'appearance must be one of: system, dark, light': 'يجب أن يكون المظهر واحداً من: النظام أو داكن أو فاتح.',
     'fontSize must be one of: small, medium, large, extra large':
-        'يجب أن يكون حجم الخط واحداً من: small أو medium أو large أو extra large.',
-    'language must be one of: ar, en': 'يجب أن تكون اللغة واحدة من: ar أو en.',
-    'sound must be a boolean value': 'يجب أن تكون قيمة الصوت منطقية (true أو false).',
-    'haptics must be a boolean value': 'يجب أن تكون قيمة الاهتزاز منطقية (true أو false).',
-    'Unsupported locale. Supported locales are "ar" and "en".': 'اللغة غير مدعومة. اللغات المدعومة هي "ar" و "en".',
+        'يجب أن يكون حجم الخط واحداً من: صغير أو متوسط أو كبير أو كبير جداً.',
+    'language must be one of: ar, en': 'يجب أن تكون اللغة واحدة من: العربية أو الإنجليزية.',
+    'sound must be a boolean value': 'يجب أن تكون قيمة الصوت صحيحة (نعم أو لا).',
+    'haptics must be a boolean value': 'يجب أن تكون قيمة الاهتزاز صحيحة (نعم أو لا).',
+    'Unsupported locale. Supported locales are "ar" and "en".': 'اللغة غير مدعومة. اللغات المدعومة هي العربية والإنجليزية.',
 
     // ─── Curriculum IDs, Numbers, Booleans, Enums, URLs ───────────────────────
     'Part ID is required.': 'معرّف الجزء مطلوب.',
-    'Part ID must be a valid MongoDB ObjectId.': 'يجب أن يكون معرّف الجزء معرّف MongoDB صحيحاً.',
+    'Part ID must be a valid MongoDB ObjectId.': 'معرّف الجزء غير صحيح.',
     'Unit ID is required.': 'معرّف الوحدة مطلوب.',
-    'Unit ID must be a valid MongoDB ObjectId.': 'يجب أن يكون معرّف الوحدة معرّف MongoDB صحيحاً.',
+    'Unit ID must be a valid MongoDB ObjectId.': 'معرّف الوحدة غير صحيح.',
     'Lesson ID is required.': 'معرّف الدرس مطلوب.',
-    'Lesson ID must be a valid MongoDB ObjectId.': 'يجب أن يكون معرّف الدرس معرّف MongoDB صحيحاً.',
+    'Lesson ID must be a valid MongoDB ObjectId.': 'معرّف الدرس غير صحيح.',
     'Day ID is required.': 'معرّف اليوم مطلوب.',
-    'Day ID must be a valid MongoDB ObjectId.': 'يجب أن يكون معرّف اليوم معرّف MongoDB صحيحاً.',
-    'Step id must be a valid MongoDB ObjectId when provided.':
-        'يجب أن يكون معرّف الخطوة معرّف MongoDB صحيحاً عند إدخاله.',
+    'Day ID must be a valid MongoDB ObjectId.': 'معرّف اليوم غير صحيح.',
+    'Step id must be a valid MongoDB ObjectId when provided.': 'معرّف الخطوة غير صحيح.',
 
     'Order must be an integer.': 'يجب أن يكون الترتيب رقماً صحيحاً.',
     'Order must be at least 1.': 'يجب أن يكون الترتيب 1 على الأقل.',
-    'order must be an integer.': 'يجب أن يكون الترتيب (order) رقماً صحيحاً.',
-    'order must be at least 1.': 'يجب أن يكون الترتيب (order) 1 على الأقل.',
-    'fromPage must be an integer.': 'يجب أن يكون رقم صفحة البداية (fromPage) رقماً صحيحاً.',
-    'fromPage must be at least 1.': 'يجب أن يكون رقم صفحة البداية (fromPage) 1 على الأقل.',
-    'toPage must be an integer.': 'يجب أن يكون رقم صفحة النهاية (toPage) رقماً صحيحاً.',
-    'toPage must be at least 1.': 'يجب أن يكون رقم صفحة النهاية (toPage) 1 على الأقل.',
+    'order must be an integer.': 'يجب أن يكون الترتيب رقماً صحيحاً.',
+    'order must be at least 1.': 'يجب أن يكون الترتيب 1 على الأقل.',
+    'fromPage must be an integer.': 'يجب أن يكون رقم صفحة البداية رقماً صحيحاً.',
+    'fromPage must be at least 1.': 'يجب أن يكون رقم صفحة البداية 1 على الأقل.',
+    'toPage must be an integer.': 'يجب أن يكون رقم صفحة النهاية رقماً صحيحاً.',
+    'toPage must be at least 1.': 'يجب أن يكون رقم صفحة النهاية 1 على الأقل.',
     'Expected time in minutes must be an integer.': 'يجب أن يكون الوقت المتوقع بالدقائق رقماً صحيحاً.',
     'Expected time in minutes must be at least 1.': 'يجب أن يكون الوقت المتوقع بالدقائق 1 على الأقل.',
-    'page must be an integer.': 'يجب أن يكون رقم الصفحة (page) رقماً صحيحاً.',
-    'page must be at least 1.': 'يجب أن يكون رقم الصفحة (page) 1 على الأقل.',
-    'limit must be an integer.': 'يجب أن يكون الحد الأقصى للعناصر (limit) رقماً صحيحاً.',
-    'limit must be at least 1.': 'يجب أن يكون الحد الأقصى للعناصر (limit) 1 على الأقل.',
-    'limit must not exceed 100.': 'يجب ألا يتجاوز الحد الأقصى للعناصر (limit) 100.',
+    'page must be an integer.': 'يجب أن يكون رقم الصفحة رقماً صحيحاً.',
+    'page must be at least 1.': 'يجب أن يكون رقم الصفحة 1 على الأقل.',
+    'limit must be an integer.': 'يجب أن يكون الحد الأقصى للعناصر رقماً صحيحاً.',
+    'limit must be at least 1.': 'يجب أن يكون الحد الأقصى للعناصر 1 على الأقل.',
+    'limit must not exceed 100.': 'يجب ألا يتجاوز الحد الأقصى للعناصر 100.',
 
-    'isPublished must be a boolean value.': 'يجب أن تكون قيمة النشر (isPublished) منطقية (true أو false).',
+    'isPublished must be a boolean value.': 'يجب أن تكون حالة النشر صحيحة (نعم أو لا).',
     'Part color is required.': 'لون الجزء مطلوب.',
-    'Part color must be one of: GREEN, RED, BLUE.': 'يجب أن يكون لون الجزء واحداً من: GREEN أو RED أو BLUE.',
+    'Part color must be one of: GREEN, RED, BLUE.': 'يجب أن يكون لون الجزء واحداً من: الأخضر أو الأحمر أو الأزرق.',
 
     'Day pattern is required.': 'نمط اليوم مطلوب.',
     'Pattern must be a valid DayPattern (PATTERN_1 through PATTERN_16).':
-        'يجب أن يكون النمط صحيحاً (من PATTERN_1 إلى PATTERN_16).',
+        'يجب اختيار نمط يوم صحيح (من النمط 1 إلى النمط 16).',
     'Phase type is required.': 'نوع المرحلة مطلوب.',
-    'phaseType is required.': 'نوع المرحلة (phaseType) مطلوب.',
+    'phaseType is required.': 'نوع المرحلة مطلوب.',
     'Phase type must be LEARNING, EXAMPLES, or TRAINING.':
-        'يجب أن يكون نوع المرحلة واحداً من: LEARNING أو EXAMPLES أو TRAINING.',
+        'يجب أن يكون نوع المرحلة واحداً من: التعلم أو الأمثلة أو التدريب.',
     'phaseType must be one of: LEARNING, EXAMPLES, TRAINING.':
-        'يجب أن يكون نوع المرحلة (phaseType) واحداً من: LEARNING أو EXAMPLES أو TRAINING.',
-    'Layout type is required.': 'نوع التخطيط (layoutType) مطلوب.',
-    'layoutType must be a valid StepLayoutType.': 'يجب أن يكون نوع التخطيط (layoutType) صحيحاً.',
+        'يجب أن يكون نوع المرحلة واحداً من: التعلم أو الأمثلة أو التدريب.',
+    'Layout type is required.': 'نوع التخطيط مطلوب.',
+    'layoutType must be a valid StepLayoutType.': 'نوع التخطيط غير صحيح.',
 
-    'Data is required.': 'البيانات (data) مطلوبة.',
-    'data is required.': 'البيانات (data) مطلوبة.',
-    'Data must be a valid object.': 'يجب أن تكون البيانات (data) كائناً (object) صحيحاً.',
-    'data must be a JSON object.': 'يجب أن تكون البيانات (data) كائن JSON صحيحاً.',
+    'Data is required.': 'البيانات مطلوبة.',
+    'data is required.': 'البيانات مطلوبة.',
+    'Data must be a valid object.': 'يجب أن تكون البيانات صالحة.',
+    'data must be a JSON object.': 'يجب أن تكون البيانات صالحة.',
     'Audio URL must be a valid string.': 'يجب أن يكون رابط الصوت نصاً صحيحاً.',
-    'Audio URL must be a valid URL format.': 'يجب أن يكون رابط الصوت بصيغة URL صحيحة.',
+    'Audio URL must be a valid URL format.': 'يجب أن يكون رابط الصوت بصيغة رابط صحيحة.',
 
     // ─── Step Layout Validator Static Messages ────────────────────────────────
-    'Step data must be a non-null object.': 'يجب أن تكون بيانات الخطوة كائناً غير فارغ.',
+    'Step data must be a non-null object.': 'يجب أن تكون بيانات الخطوة صالحة وغير فارغة.',
     'data.subtitle is not supported for QURAN-EXAMPLES; use data.title instead.':
-        'الحقل data.subtitle غير مدعوم في QURAN-EXAMPLES؛ استخدم data.title بدلاً منه.',
+        'العنوان الفرعي غير مدعوم في QURAN-EXAMPLES؛ استخدم العنوان بدلاً منه.',
     'LETTER-FORMS-WORD-BUILDER must contain either "sections" or ("letterForms" and "examples").':
-        'يجب أن يحتوي تخطيط LETTER-FORMS-WORD-BUILDER على "sections" أو ("letterForms" و "examples").',
+        'يجب أن يحتوي تخطيط LETTER-FORMS-WORD-BUILDER على أقسام أو (أشكال الحروف والأمثلة).',
     'RULE-CARD requires at least one of term, definition, letters, facts, or points.':
-        'يتطلب تخطيط RULE-CARD وجود واحد على الأقل من: term أو definition أو letters أو facts أو points.',
+        'يتطلب تخطيط RULE-CARD إدخال عنصر واحد على الأقل من: المصطلح أو التعريف أو الحروف أو الحقائق أو النقاط.',
     'data.blocks is required and must be a non-empty array for BLOCKS layout.':
         'يجب إضافة بلوك واحد على الأقل داخل الخطوة.',
     'Duplicate step id in payload.': 'معرّف الخطوة مكرر في الطلب.',
-    'Invalid empty audio file placeholder "file:".':
-        'اسم الملف الصوتي المرفق غير صالح ("file:" فارغ).',
-    'R2 storage service is unavailable.':
-        'خدمة تخزين الملفات الصوتية (R2) غير متاحة حالياً.',
+    'Invalid empty audio file placeholder "file:".': 'اسم الملف الصوتي المرفق غير صالح.',
+    'R2 storage service is unavailable.': 'خدمة تخزين الملفات الصوتية غير متاحة حالياً.',
     'data.items must be an array for GRID layout types.':
-        'يجب أن يكون الحقل data.items مصفوفة لتخطيطات GRID.',
+        'يجب أن تكون العناصر قائمة صحيحة في تخطيط GRID.',
     'data.sections must be an array for LETTER-FORMS-WORD-BUILDER.':
-        'يجب أن يكون الحقل data.sections مصفوفة لتخطيط LETTER-FORMS-WORD-BUILDER.',
+        'يجب أن تكون الأقسام قائمة صحيحة في تخطيط LETTER-FORMS-WORD-BUILDER.',
     'data.audioUrl is required for BANNER variant SOUND_ONLY.':
-        'الحقل data.audioUrl مطلوب لنوع البانر SOUND_ONLY.',
+        'الملف الصوتي مطلوب لهذا النوع من BANNER.',
     'data.audioUrl is required for BANNER variant SOUND_WITH_DESCRIPTION.':
-        'الحقل data.audioUrl مطلوب لنوع البانر SOUND_WITH_DESCRIPTION.',
+        'الملف الصوتي مطلوب لهذا النوع من BANNER.',
     'data.descriptionAr is required for BANNER variant DESCRIPTION_ONLY.':
-        'الحقل data.descriptionAr مطلوب لنوع البانر DESCRIPTION_ONLY.',
+        'الوصف بالعربية مطلوب لهذا النوع من BANNER.',
     'data.descriptionAr is required for BANNER variant DESCRIPTION_MESSAGE.':
-        'الحقل data.descriptionAr مطلوب لنوع البانر DESCRIPTION_MESSAGE.',
+        'الوصف بالعربية مطلوب لهذا النوع من BANNER.',
     'data.descriptionAr is required for BANNER variant SOUND_WITH_DESCRIPTION.':
-        'الحقل data.descriptionAr مطلوب لنوع البانر SOUND_WITH_DESCRIPTION.',
+        'الوصف بالعربية مطلوب لهذا النوع من BANNER.',
     'data.messageAr is required for BANNER variant DESCRIPTION_MESSAGE.':
-        'الحقل data.messageAr مطلوب لنوع البانر DESCRIPTION_MESSAGE.',
+        'الرسالة بالعربية مطلوبة لهذا النوع من BANNER.',
     'data.messageAr is required for BANNER variant MESSAGE_ONLY.':
-        'الحقل data.messageAr مطلوب لنوع البانر MESSAGE_ONLY.',
+        'الرسالة بالعربية مطلوبة لهذا النوع من BANNER.',
 };
 
 interface PatternRule {
@@ -246,6 +246,9 @@ const EXACT_FIELD_LABELS_AR: Readonly<Record<string, string>> = {
     'data.pairs': 'الأزواج',
     'data.sections': 'الأقسام',
     'data.letterForms': 'أشكال الحروف',
+    'data.letters': 'الحروف',
+    'data.facts': 'الحقائق',
+    'data.points': 'النقاط',
     'data.descriptionAr': 'الوصف بالعربية',
     'data.descriptionEn': 'الوصف بالإنجليزية',
     'data.messageAr': 'الرسالة بالعربية',
@@ -256,7 +259,29 @@ const EXACT_FIELD_LABELS_AR: Readonly<Record<string, string>> = {
     'data.title': 'العنوان',
     'data.heading': 'العنوان الرئيسي',
     'data.subtitle': 'العنوان الفرعي',
+    'data.description': 'الوصف',
+    'data.caption': 'التعليق التوضيحي',
     'data.type': 'النوع',
+    'data.kind': 'التصنيف',
+    'data.tag': 'الوسم',
+    'data.term': 'المصطلح',
+    'data.definition': 'التعريف',
+    'data.numbered': 'الترقيم',
+    'data.arrows': 'الأسهم',
+    'data.resultColumn': 'عمود النتيجة',
+    'data.revealLabel': 'عنوان الإظهار',
+    'data.hangingPoints': 'النقاط المعلقة',
+    'data.syllableLabel': 'عنوان المقطع',
+    'data.wordLabel': 'عنوان الكلمة',
+    'data.table': 'عرض الجدول',
+};
+
+const WORD_BUILDER_PART_LABELS_AR: Readonly<Record<string, string>> = {
+    firstLetter: 'الحرف الأول',
+    targetLetter: 'الحرف المستهدف',
+    blendedPart: 'المقطع المدمج',
+    remainingLetter: 'الحرف المتبقي',
+    fullWord: 'الكلمة الكاملة',
 };
 
 function formatFieldPathAr(path: string): string {
@@ -264,14 +289,153 @@ function formatFieldPathAr(path: string): string {
     if (exact) return exact;
 
     let m: RegExpMatchArray | null;
+
+    // BLOCKS
+    if ((m = path.match(/^data\.blocks\[(\d+)\]\.tabNameAr$/))) return `اسم التبويب بالعربية في البلوك ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.blocks\[(\d+)\]\.tabNameEn$/))) return `اسم التبويب بالإنجليزية في البلوك ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.blocks\[(\d+)\]\.layoutType$/))) return `نوع التخطيط في البلوك ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.blocks\[(\d+)\]\.data$/))) return `بيانات البلوك ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.blocks\[(\d+)\]$/))) return `البلوك ${Number(m[1]) + 1}`;
+
+    // GRID / NUMBERED-NOTES
     if ((m = path.match(/^data\.items\[(\d+)\]\.text$/))) return `النص في العنصر ${Number(m[1]) + 1}`;
     if ((m = path.match(/^data\.items\[(\d+)\]\.audioUrl$/))) return `الصوت في العنصر ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.items\[(\d+)\]$/))) return `العنصر ${Number(m[1]) + 1}`;
+
+    // RULE-CARD
+    if ((m = path.match(/^data\.letters\[(\d+)\]\.text$/))) return `النص في الحرف ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.letters\[(\d+)\]\.audioUrl$/))) return `الصوت في الحرف ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.letters\[(\d+)\]$/))) return `الحرف ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.facts\[(\d+)\]\.text$/))) return `نص الحقيقة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.facts\[(\d+)\]$/))) return `الحقيقة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.points\[(\d+)\]\.text$/))) return `نص النقطة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.points\[(\d+)\]\.label$/))) return `عنوان النقطة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.points\[(\d+)\]\.marker$/))) return `علامة النقطة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.points\[(\d+)\]\.example$/))) return `مثال النقطة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.points\[(\d+)\]$/))) return `النقطة ${Number(m[1]) + 1}`;
+
+    // QURAN-EXAMPLES
     if ((m = path.match(/^data\.examples\[(\d+)\]\.text$/))) return `النص في المثال ${Number(m[1]) + 1}`;
     if ((m = path.match(/^data\.examples\[(\d+)\]\.surah$/))) return `رقم السورة في المثال ${Number(m[1]) + 1}`;
     if ((m = path.match(/^data\.examples\[(\d+)\]\.ayah$/))) return `رقم الآية في المثال ${Number(m[1]) + 1}`;
-    if ((m = path.match(/^data\.blocks\[(\d+)\]\.tabNameAr$/))) return `اسم التبويب بالعربية في البلوك ${Number(m[1]) + 1}`;
-    if ((m = path.match(/^data\.blocks\[(\d+)\]\.tabNameEn$/))) return `اسم التبويب بالإنجليزية في البلوك ${Number(m[1]) + 1}`;
-    return `الحقل (${path})`;
+    if ((m = path.match(/^data\.examples\[(\d+)\]\.target$/))) return `الهدف في المثال ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.examples\[(\d+)\]\.audioUrl$/))) return `الصوت في المثال ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.examples\[(\d+)\]$/))) return `المثال ${Number(m[1]) + 1}`;
+
+    // TRANSFORM-TABLE
+    if ((m = path.match(/^data\.rows\[(\d+)\]\.cells\[(\d+)\]\.parts\[(\d+)\]\.text$/))) {
+        return `نص الجزء ${Number(m[3]) + 1} في الصف ${Number(m[1]) + 1} العمود ${Number(m[2]) + 1}`;
+    }
+    if ((m = path.match(/^data\.rows\[(\d+)\]\.cells\[(\d+)\]\.parts\[(\d+)\]\.audioUrl$/))) {
+        return `صوت الجزء ${Number(m[3]) + 1} في الصف ${Number(m[1]) + 1} العمود ${Number(m[2]) + 1}`;
+    }
+    if ((m = path.match(/^data\.rows\[(\d+)\]\.cells\[(\d+)\]\.parts$/))) {
+        return `الأجزاء في الصف ${Number(m[1]) + 1} العمود ${Number(m[2]) + 1}`;
+    }
+    if ((m = path.match(/^data\.rows\[(\d+)\]\.cells\[(\d+)\]\.text$/))) {
+        return `النص في الصف ${Number(m[1]) + 1} العمود ${Number(m[2]) + 1}`;
+    }
+    if ((m = path.match(/^data\.rows\[(\d+)\]\.cells\[(\d+)\]\.audioUrl$/))) {
+        return `الصوت في الصف ${Number(m[1]) + 1} العمود ${Number(m[2]) + 1}`;
+    }
+    if ((m = path.match(/^data\.rows\[(\d+)\]\.cells\[(\d+)\]\.isTarget$/))) {
+        return `تحديد الهدف في الصف ${Number(m[1]) + 1} العمود ${Number(m[2]) + 1}`;
+    }
+    if ((m = path.match(/^data\.rows\[(\d+)\]\.cells\[(\d+)\]$/))) {
+        return `الخلية في الصف ${Number(m[1]) + 1} العمود ${Number(m[2]) + 1}`;
+    }
+    if ((m = path.match(/^data\.rows\[(\d+)\]\.cells$/))) return `خلايا الصف ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.rows\[(\d+)\]$/))) return `الصف ${Number(m[1]) + 1}`;
+
+    // PARTS-TO-WORD
+    if ((m = path.match(/^data\.words\[(\d+)\]\.parts\[(\d+)\]\.text$/))) return `نص الجزء ${Number(m[2]) + 1} في الكلمة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.words\[(\d+)\]\.parts\[(\d+)\]\.audioUrl$/))) return `صوت الجزء ${Number(m[2]) + 1} في الكلمة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.words\[(\d+)\]\.parts\[(\d+)\]\.isHighlighted$/))) return `تمييز الجزء ${Number(m[2]) + 1} في الكلمة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.words\[(\d+)\]\.parts$/))) return `أجزاء الكلمة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.words\[(\d+)\]\.word\.text$/))) return `نص الكلمة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.words\[(\d+)\]\.word\.audioUrl$/))) return `صوت الكلمة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.words\[(\d+)\]\.word$/))) return `الكلمة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.words\[(\d+)\]$/))) return `الكلمة ${Number(m[1]) + 1}`;
+
+    // NOTEBOOK-PAIRS
+    if ((m = path.match(/^data\.pages\[(\d+)\]\.pairs\[(\d+)\]\.items\[(\d+)\]\.text$/))) {
+        return `نص العنصر ${Number(m[3]) + 1} في الزوج ${Number(m[2]) + 1} بالصفحة ${Number(m[1]) + 1}`;
+    }
+    if ((m = path.match(/^data\.pages\[(\d+)\]\.pairs\[(\d+)\]\.items\[(\d+)\]\.audioUrl$/))) {
+        return `صوت العنصر ${Number(m[3]) + 1} في الزوج ${Number(m[2]) + 1} بالصفحة ${Number(m[1]) + 1}`;
+    }
+    if ((m = path.match(/^data\.pages\[(\d+)\]\.pairs\[(\d+)\]\.items$/))) {
+        return `عناصر الزوج ${Number(m[2]) + 1} بالصفحة ${Number(m[1]) + 1}`;
+    }
+    if ((m = path.match(/^data\.pages\[(\d+)\]\.pairs\[(\d+)\]\.hidden$/))) {
+        return `إخفاء الزوج ${Number(m[2]) + 1} بالصفحة ${Number(m[1]) + 1}`;
+    }
+    if ((m = path.match(/^data\.pages\[(\d+)\]\.pairs\[(\d+)\]$/))) {
+        return `الزوج ${Number(m[2]) + 1} بالصفحة ${Number(m[1]) + 1}`;
+    }
+    if ((m = path.match(/^data\.pages\[(\d+)\]\.pairs$/))) return `أزواج الصفحة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.pages\[(\d+)\]$/))) return `الصفحة ${Number(m[1]) + 1}`;
+
+    // NOTE-COLUMNS
+    if ((m = path.match(/^data\.columns\[(\d+)\]\.items\[(\d+)\]$/))) return `العنصر ${Number(m[2]) + 1} في العمود ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.columns\[(\d+)\]\.items$/))) return `عناصر العمود ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.columns\[(\d+)\]\.heading$/))) return `عنوان العمود ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.columns\[(\d+)\]\.numbered$/))) return `ترقيم العمود ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.columns\[(\d+)\]$/))) return `العمود ${Number(m[1]) + 1}`;
+
+    // TILE-GROUPS
+    if ((m = path.match(/^data\.groups\[(\d+)\]\.items\[(\d+)\]\.text$/))) return `النص في العنصر ${Number(m[2]) + 1} بالمجموعة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.groups\[(\d+)\]\.items\[(\d+)\]\.audioUrl$/))) return `الصوت في العنصر ${Number(m[2]) + 1} بالمجموعة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.groups\[(\d+)\]\.items$/))) return `عناصر المجموعة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.groups\[(\d+)\]\.label$/))) return `عنوان المجموعة ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.groups\[(\d+)\]$/))) return `المجموعة ${Number(m[1]) + 1}`;
+
+    // SYLLABLE-WORD-PAIRS
+    if ((m = path.match(/^data\.pairs\[(\d+)\]\.syllable\.text$/))) return `نص المقطع في الزوج ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.pairs\[(\d+)\]\.syllable\.audioUrl$/))) return `صوت المقطع في الزوج ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.pairs\[(\d+)\]\.syllable$/))) return `المقطع في الزوج ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.pairs\[(\d+)\]\.word\.text$/))) return `نص الكلمة في الزوج ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.pairs\[(\d+)\]\.word\.audioUrl$/))) return `صوت الكلمة في الزوج ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.pairs\[(\d+)\]\.word$/))) return `الكلمة في الزوج ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.pairs\[(\d+)\]$/))) return `الزوج ${Number(m[1]) + 1}`;
+
+    // LETTER-FORMS-WORD-BUILDER (sections or top-level)
+    if ((m = path.match(/^data\.sections\[(\d+)\]\.title$/))) return `عنوان القسم ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.sections\[(\d+)\]\.letterForms\[(\d+)\]\.text$/))) return `نص شكل الحرف ${Number(m[2]) + 1} في القسم ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.sections\[(\d+)\]\.letterForms\[(\d+)\]\.audioUrl$/))) return `صوت شكل الحرف ${Number(m[2]) + 1} في القسم ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.sections\[(\d+)\]\.letterForms\[(\d+)\]\.isTarget$/))) return `تحديد الهدف لشكل الحرف ${Number(m[2]) + 1} في القسم ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.sections\[(\d+)\]\.letterForms$/))) return `أشكال الحروف في القسم ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.sections\[(\d+)\]\.examples\[(\d+)\]\.(\w+)\.text$/))) {
+        const partLabel = WORD_BUILDER_PART_LABELS_AR[m[3]] ?? 'الجزء';
+        return `نص ${partLabel} في المثال ${Number(m[2]) + 1} بالقسم ${Number(m[1]) + 1}`;
+    }
+    if ((m = path.match(/^data\.sections\[(\d+)\]\.examples\[(\d+)\]\.(\w+)\.audioUrl$/))) {
+        const partLabel = WORD_BUILDER_PART_LABELS_AR[m[3]] ?? 'الجزء';
+        return `صوت ${partLabel} في المثال ${Number(m[2]) + 1} بالقسم ${Number(m[1]) + 1}`;
+    }
+    if ((m = path.match(/^data\.sections\[(\d+)\]\.examples\[(\d+)\]\.(\w+)$/))) {
+        const partLabel = WORD_BUILDER_PART_LABELS_AR[m[3]] ?? 'الجزء';
+        return `${partLabel} في المثال ${Number(m[2]) + 1} بالقسم ${Number(m[1]) + 1}`;
+    }
+    if ((m = path.match(/^data\.sections\[(\d+)\]\.examples$/))) return `الأمثلة في القسم ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.sections\[(\d+)\]$/))) return `القسم ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.letterForms\[(\d+)\]\.text$/))) return `نص شكل الحرف ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.letterForms\[(\d+)\]\.audioUrl$/))) return `صوت شكل الحرف ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.letterForms\[(\d+)\]\.isTarget$/))) return `تحديد الهدف لشكل الحرف ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.examples\[(\d+)\]\.(\w+)\.text$/))) {
+        const partLabel = WORD_BUILDER_PART_LABELS_AR[m[2]] ?? 'الجزء';
+        return `نص ${partLabel} في المثال ${Number(m[1]) + 1}`;
+    }
+    if ((m = path.match(/^data\.examples\[(\d+)\]\.(\w+)\.audioUrl$/))) {
+        const partLabel = WORD_BUILDER_PART_LABELS_AR[m[2]] ?? 'الجزء';
+        return `صوت ${partLabel} في المثال ${Number(m[1]) + 1}`;
+    }
+    if ((m = path.match(/^data\.examples\[(\d+)\]\.(\w+)$/))) {
+        const partLabel = WORD_BUILDER_PART_LABELS_AR[m[2]] ?? 'الجزء';
+        return `${partLabel} في المثال ${Number(m[1]) + 1}`;
+    }
+
+    return 'أحد الحقول';
 }
 
 const PATTERN_VALIDATION_TRANSLATIONS: readonly PatternRule[] = [
@@ -303,17 +467,17 @@ const PATTERN_VALIDATION_TRANSLATIONS: readonly PatternRule[] = [
     // Inline audio placeholder missing file
     {
         regex: /^Missing uploaded audio file for placeholder "file:(.+)"\.$/,
-        translate: (m) => `الملف الصوتي المرفق مفقود للمفتاح "${m[1]}".`,
+        translate: () => 'يرجى إرفاق الملف الصوتي المطلوب.',
     },
     // Pattern allowed layouts suffix: e.g. "... (PATTERN_1 allows: BLOCKS)"
     {
-        regex: /^(.+)\s*\((PATTERN_\d+)\s+allows:\s*(.+)\)$/,
-        translate: (m) => `${translateValidationMessageToArabic(m[1])} (${m[2]} يسمح بـ: ${m[3]})`,
+        regex: /^(.+)\s*\(PATTERN_\d+\s+allows:\s*(.+)\)$/,
+        translate: (m) => `${translateValidationMessageToArabic(m[1])} (المسموح: ${m[2]})`,
     },
     // forbidNonWhitelisted from NestJS ValidationPipe
     {
-        regex: /^property (.+) should not exist$/,
-        translate: (m) => `الحقل (${m[1]}) غير مسموح به.`,
+        regex: /^property .+ should not exist$/,
+        translate: () => 'تم إرسال حقل غير مسموح به في الطلب.',
     },
     // Arabic-only / English-only dynamic paths (e.g. data.descriptionAr, data.blocks[0].tabNameAr)
     {
@@ -340,28 +504,28 @@ const PATTERN_VALIDATION_TRANSLATIONS: readonly PatternRule[] = [
     },
     {
         regex: /^type must be one of: (.+)\.$/,
-        translate: (m) => `يجب أن يكون النوع (type) واحداً من: ${m[1]}.`,
+        translate: () => 'قيمة النوع المدخلة غير صحيحة.',
     },
     {
         regex: /^data\.variant must be one of: (.+)\.$/,
-        translate: (m) => `يجب أن يكون نوع البانر (data.variant) واحداً من: ${m[1]}.`,
+        translate: () => 'نوع BANNER المختار غير صحيح.',
     },
     {
         regex: /^data\.facts\[(\d+)\]\.tone must be POSITIVE, NEGATIVE, or NEUTRAL\.$/,
-        translate: (m) => `يجب أن تكون نبرة الحقل (data.facts[${m[1]}].tone) واحدة من: POSITIVE أو NEGATIVE أو NEUTRAL.`,
+        translate: (m) => `يجب أن تكون نبرة الحقيقة ${Number(m[1]) + 1} واحدة من: إيجابية أو سلبية أو محايدة.`,
     },
     // Step layout validator dynamic field rules
     {
         regex: /^No data validator defined for layoutType "(.+)"\.$/,
-        translate: (m) => `لا يوجد محقق بيانات معرّف لنوع التخطيط "${m[1]}".`,
+        translate: (m) => `نوع التخطيط (${m[1]}) غير مدعوم.`,
     },
     {
         regex: /^(.+) cannot exceed nested BLOCKS depth of 1\.$/,
-        translate: (m) => `لا يمكن أن يتجاوز الحقل (${m[1]}) مستوى تداخل واحد لـ BLOCKS.`,
+        translate: () => 'لا يمكن تداخل بلوك BLOCKS أكثر من مستوى واحد.',
     },
     {
         regex: /^(.+) must be a valid StepLayoutType\.$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) نوع تخطيط (StepLayoutType) صحيحاً.`,
+        translate: (m) => `${formatFieldPathAr(m[1])} غير صحيح.`,
     },
     {
         regex: /^(.+) is required and must be a non-empty string \(Arabic letter\)\.$/,
@@ -381,23 +545,23 @@ const PATTERN_VALIDATION_TRANSLATIONS: readonly PatternRule[] = [
     },
     {
         regex: /^(.+) is required and must be a non-empty array of strings\.$/,
-        translate: (m) => `${formatFieldPathAr(m[1])} مطلوب ويجب أن يكون مصفوفة نصوص غير فارغة.`,
+        translate: (m) => `${formatFieldPathAr(m[1])} مطلوب ويجب أن يحتوي على نص واحد على الأقل.`,
     },
     {
         regex: /^(.+) is required and must be a non-empty array\.$/,
-        translate: (m) => `${formatFieldPathAr(m[1])} مطلوب ويجب أن يكون مصفوفة غير فارغة.`,
+        translate: (m) => `${formatFieldPathAr(m[1])} مطلوب ويجب أن يحتوي على عنصر واحد على الأقل.`,
     },
     {
         regex: /^(.+) must be a non-empty array when provided\.$/,
-        translate: (m) => `يجب أن يكون ${formatFieldPathAr(m[1])} مصفوفة غير فارغة عند إدخاله.`,
+        translate: (m) => `يجب أن يحتوي ${formatFieldPathAr(m[1])} على عنصر واحد على الأقل عند إدخاله.`,
     },
     {
         regex: /^(.+) must be a boolean when provided\.$/,
-        translate: (m) => `يجب أن يكون ${formatFieldPathAr(m[1])} قيمة منطقية (true أو false) عند إدخاله.`,
+        translate: (m) => `يجب أن يكون ${formatFieldPathAr(m[1])} قيمة صحيحة (نعم أو لا).`,
     },
     {
         regex: /^(.+) must be a non-negative integer when provided\.$/,
-        translate: (m) => `يجب أن يكون ${formatFieldPathAr(m[1])} رقماً صحيحاً غير سالب عند إدخاله.`,
+        translate: (m) => `يجب أن يكون ${formatFieldPathAr(m[1])} رقماً صحيحاً أكبر من أو يساوي 0.`,
     },
     {
         regex: /^(.+) must be an integer >= 1\.$/,
@@ -405,48 +569,48 @@ const PATTERN_VALIDATION_TRANSLATIONS: readonly PatternRule[] = [
     },
     {
         regex: /^(.+) must be a non-null object\.$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) كائناً غير فارغ.`,
+        translate: (m) => `يجب أن تكون بيانات ${formatFieldPathAr(m[1])} صالحة وغير فارغة.`,
     },
     {
         regex: /^(.+) must be an object\.$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) كائناً (object).`,
+        translate: (m) => `يجب أن تكون بيانات ${formatFieldPathAr(m[1])} صالحة.`,
     },
     {
         regex: /^(.+) must be an array\.$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) مصفوفة.`,
+        translate: (m) => `يجب أن تكون ${formatFieldPathAr(m[1])} قائمة صحيحة.`,
     },
     {
         regex: /^(.+) must contain at least one item\.$/,
-        translate: (m) => `يجب أن يحتوي الحقل (${m[1]}) على عنصر واحد على الأقل.`,
+        translate: (m) => `يجب أن يحتوي ${formatFieldPathAr(m[1])} على عنصر واحد على الأقل.`,
     },
     {
         regex: /^(.+) must contain at least one example\.$/,
-        translate: (m) => `يجب أن يحتوي الحقل (${m[1]}) على مثال واحد على الأقل.`,
+        translate: (m) => `يجب أن يحتوي ${formatFieldPathAr(m[1])} على مثال واحد على الأقل.`,
     },
     {
         regex: /^(.+) must contain at least one section\.$/,
-        translate: (m) => `يجب أن يحتوي الحقل (${m[1]}) على قسم واحد على الأقل.`,
+        translate: (m) => `يجب أن يحتوي ${formatFieldPathAr(m[1])} على قسم واحد على الأقل.`,
     },
     // Generic class-validator default fallbacks
     {
         regex: /^(.+) should not be empty$/,
-        translate: (m) => `لا يمكن أن يكون الحقل (${m[1]}) فارغاً.`,
+        translate: () => 'لا يمكن ترك هذا الحقل فارغاً.',
     },
     {
         regex: /^(.+) must be a string$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) نصاً.`,
+        translate: () => 'يجب أن تكون القيمة نصاً صحيحاً.',
     },
     {
         regex: /^(.+) must be an integer number$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) رقماً صحيحاً.`,
+        translate: () => 'يجب أن تكون القيمة رقماً صحيحاً.',
     },
     {
         regex: /^(.+) must be a boolean value$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) قيمة منطقية (true أو false).`,
+        translate: () => 'يجب أن تكون القيمة صحيحة (نعم أو لا).',
     },
     {
         regex: /^(.+) must be a mongodb id$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) معرّف MongoDB صحيحاً.`,
+        translate: () => 'المعرّف المدخل غير صحيح.',
     },
 ];
 

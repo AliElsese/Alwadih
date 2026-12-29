@@ -79,19 +79,35 @@ describe('ValidationI18nFilter & validation-messages.ar', () => {
 
             expect(
                 translateValidationMessageToArabic(
+                    'steps[0]: data.blocks[0] (BANNER): data.descriptionAr is required for BANNER variant DESCRIPTION_ONLY.',
+                ),
+            ).toBe(
+                'الخطوة 1: البلوك 1 (BANNER): الوصف بالعربية مطلوب لهذا النوع من BANNER.',
+            );
+
+            expect(
+                translateValidationMessageToArabic(
+                    'steps[0]: data.blocks[1] (TRANSFORM-TABLE): data.rows[0].cells[2].text is required and must be a non-empty string.',
+                ),
+            ).toBe(
+                'الخطوة 1: البلوك 2 (TRANSFORM-TABLE): النص في الصف 1 العمود 3 مطلوب ويجب أن يكون نصاً غير فارغ.',
+            );
+
+            expect(
+                translateValidationMessageToArabic(
                     'Missing uploaded audio file for placeholder "file:audio_0".',
                 ),
-            ).toBe('الملف الصوتي المرفق مفقود للمفتاح "audio_0".');
+            ).toBe('يرجى إرفاق الملف الصوتي المطلوب.');
 
             expect(
                 translateValidationMessageToArabic(
                     'steps[0]: هذا التخطيط غير مسموح به (PATTERN_1 allows: BLOCKS)',
                 ),
-            ).toBe('الخطوة 1: هذا التخطيط غير مسموح به (PATTERN_1 يسمح بـ: BLOCKS)');
+            ).toBe('الخطوة 1: هذا التخطيط غير مسموح به (المسموح: BLOCKS)');
 
             expect(
                 translateValidationMessageToArabic('property extraField should not exist'),
-            ).toBe('الحقل (extraField) غير مسموح به.');
+            ).toBe('تم إرسال حقل غير مسموح به في الطلب.');
         });
 
         it('preserves already-Arabic messages unchanged', () => {
