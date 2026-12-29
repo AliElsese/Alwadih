@@ -54,8 +54,40 @@ describe('ValidationI18nFilter & validation-messages.ar', () => {
                     'Step #2: data.blocks[0] (BANNER): data.descriptionAr must contain Arabic text only.',
                 ),
             ).toBe(
-                'الخطوة 2: البلوك 1 (BANNER): يجب أن يحتوي الحقل (data.descriptionAr) على نص عربي فقط.',
+                'الخطوة 2: البلوك 1 (BANNER): يجب أن يحتوي الوصف بالعربية على نص عربي فقط.',
             );
+
+            expect(
+                translateValidationMessageToArabic(
+                    'steps[0]: data.blocks[0] (GRID-2): data.items[0].text is required and must be a non-empty string (Arabic letter).',
+                ),
+            ).toBe(
+                'الخطوة 1: البلوك 1 (GRID-2): النص في العنصر 1 مطلوب ويجب أن يكون نصاً غير فارغ.',
+            );
+
+            expect(
+                translateValidationMessageToArabic(
+                    'steps[0]: data.blocks is required and must be a non-empty array for BLOCKS layout.',
+                ),
+            ).toBe('الخطوة 1: يجب إضافة بلوك واحد على الأقل داخل الخطوة.');
+
+            expect(
+                translateValidationMessageToArabic(
+                    'steps[0].id (674123abc456def789012350): Duplicate step id in payload.',
+                ),
+            ).toBe('الخطوة 1: معرّف الخطوة مكرر في الطلب.');
+
+            expect(
+                translateValidationMessageToArabic(
+                    'Missing uploaded audio file for placeholder "file:audio_0".',
+                ),
+            ).toBe('الملف الصوتي المرفق مفقود للمفتاح "audio_0".');
+
+            expect(
+                translateValidationMessageToArabic(
+                    'steps[0]: هذا التخطيط غير مسموح به (PATTERN_1 allows: BLOCKS)',
+                ),
+            ).toBe('الخطوة 1: هذا التخطيط غير مسموح به (PATTERN_1 يسمح بـ: BLOCKS)');
 
             expect(
                 translateValidationMessageToArabic('property extraField should not exist'),
@@ -133,7 +165,7 @@ describe('ValidationI18nFilter & validation-messages.ar', () => {
             expect(json).toHaveBeenCalledWith({
                 statusCode: 400,
                 message:
-                    'البلوك 1 (BANNER): يجب أن يحتوي الحقل (data.descriptionEn) على نص إنجليزي فقط.',
+                    'البلوك 1 (BANNER): يجب أن يحتوي الوصف بالإنجليزية على نص إنجليزي فقط.',
                 error: 'Bad Request',
             });
         });

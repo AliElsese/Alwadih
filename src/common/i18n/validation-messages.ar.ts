@@ -203,7 +203,12 @@ const EXACT_VALIDATION_TRANSLATIONS: Readonly<Record<string, string>> = {
     'RULE-CARD requires at least one of term, definition, letters, facts, or points.':
         'يتطلب تخطيط RULE-CARD وجود واحد على الأقل من: term أو definition أو letters أو facts أو points.',
     'data.blocks is required and must be a non-empty array for BLOCKS layout.':
-        'الحقل data.blocks مطلوب ويجب أن يكون مصفوفة غير فارغة لتخطيط BLOCKS.',
+        'يجب إضافة بلوك واحد على الأقل داخل الخطوة.',
+    'Duplicate step id in payload.': 'معرّف الخطوة مكرر في الطلب.',
+    'Invalid empty audio file placeholder "file:".':
+        'اسم الملف الصوتي المرفق غير صالح ("file:" فارغ).',
+    'R2 storage service is unavailable.':
+        'خدمة تخزين الملفات الصوتية (R2) غير متاحة حالياً.',
     'data.items must be an array for GRID layout types.':
         'يجب أن يكون الحقل data.items مصفوفة لتخطيطات GRID.',
     'data.sections must be an array for LETTER-FORMS-WORD-BUILDER.':
@@ -229,7 +234,57 @@ interface PatternRule {
     translate: (match: RegExpMatchArray) => string;
 }
 
+const EXACT_FIELD_LABELS_AR: Readonly<Record<string, string>> = {
+    'data.blocks': 'البلوكات',
+    'data.items': 'العناصر',
+    'data.examples': 'الأمثلة',
+    'data.words': 'الكلمات',
+    'data.rows': 'الصفوف',
+    'data.columns': 'الأعمدة',
+    'data.pages': 'الصفحات',
+    'data.groups': 'المجموعات',
+    'data.pairs': 'الأزواج',
+    'data.sections': 'الأقسام',
+    'data.letterForms': 'أشكال الحروف',
+    'data.descriptionAr': 'الوصف بالعربية',
+    'data.descriptionEn': 'الوصف بالإنجليزية',
+    'data.messageAr': 'الرسالة بالعربية',
+    'data.messageEn': 'الرسالة بالإنجليزية',
+    'data.labelAr': 'التسمية بالعربية',
+    'data.labelEn': 'التسمية بالإنجليزية',
+    'data.audioUrl': 'الملف الصوتي',
+    'data.title': 'العنوان',
+    'data.heading': 'العنوان الرئيسي',
+    'data.subtitle': 'العنوان الفرعي',
+    'data.type': 'النوع',
+};
+
+function formatFieldPathAr(path: string): string {
+    const exact = EXACT_FIELD_LABELS_AR[path];
+    if (exact) return exact;
+
+    let m: RegExpMatchArray | null;
+    if ((m = path.match(/^data\.items\[(\d+)\]\.text$/))) return `النص في العنصر ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.items\[(\d+)\]\.audioUrl$/))) return `الصوت في العنصر ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.examples\[(\d+)\]\.text$/))) return `النص في المثال ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.examples\[(\d+)\]\.surah$/))) return `رقم السورة في المثال ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.examples\[(\d+)\]\.ayah$/))) return `رقم الآية في المثال ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.blocks\[(\d+)\]\.tabNameAr$/))) return `اسم التبويب بالعربية في البلوك ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.blocks\[(\d+)\]\.tabNameEn$/))) return `اسم التبويب بالإنجليزية في البلوك ${Number(m[1]) + 1}`;
+    return `الحقل (${path})`;
+}
+
 const PATTERN_VALIDATION_TRANSLATIONS: readonly PatternRule[] = [
+    // DayService bracket step prefix: e.g. "steps[0]: data.blocks[0] (GRID-2): ..."
+    {
+        regex: /^steps\[(\d+)\]:\s*(.+)$/,
+        translate: (m) => `الخطوة ${Number(m[1]) + 1}: ${translateValidationMessageToArabic(m[2])}`,
+    },
+    // DayService step id prefix: e.g. "steps[0].id (674...): Duplicate step id in payload."
+    {
+        regex: /^steps\[(\d+)\]\.id\s*\([^)]+\):\s*(.+)$/,
+        translate: (m) => `الخطوة ${Number(m[1]) + 1}: ${translateValidationMessageToArabic(m[2])}`,
+    },
     // Nested ValidationPipe prefix: e.g. "steps.0.Arabic tab name must contain..."
     {
         regex: /^steps\.(\d+)\.(.+)$/,
@@ -245,6 +300,16 @@ const PATTERN_VALIDATION_TRANSLATIONS: readonly PatternRule[] = [
         regex: /^data\.blocks\[(\d+)\]\s*\(([^)]+)\):\s*(.+)$/,
         translate: (m) => `البلوك ${Number(m[1]) + 1} (${m[2]}): ${translateValidationMessageToArabic(m[3])}`,
     },
+    // Inline audio placeholder missing file
+    {
+        regex: /^Missing uploaded audio file for placeholder "file:(.+)"\.$/,
+        translate: (m) => `الملف الصوتي المرفق مفقود للمفتاح "${m[1]}".`,
+    },
+    // Pattern allowed layouts suffix: e.g. "... (PATTERN_1 allows: BLOCKS)"
+    {
+        regex: /^(.+)\s*\((PATTERN_\d+)\s+allows:\s*(.+)\)$/,
+        translate: (m) => `${translateValidationMessageToArabic(m[1])} (${m[2]} يسمح بـ: ${m[3]})`,
+    },
     // forbidNonWhitelisted from NestJS ValidationPipe
     {
         regex: /^property (.+) should not exist$/,
@@ -253,11 +318,11 @@ const PATTERN_VALIDATION_TRANSLATIONS: readonly PatternRule[] = [
     // Arabic-only / English-only dynamic paths (e.g. data.descriptionAr, data.blocks[0].tabNameAr)
     {
         regex: /^(.+) must contain Arabic text only\.$/,
-        translate: (m) => `يجب أن يحتوي الحقل (${m[1]}) على نص عربي فقط.`,
+        translate: (m) => `يجب أن يحتوي ${formatFieldPathAr(m[1])} على نص عربي فقط.`,
     },
     {
         regex: /^(.+) must contain English text only\.$/,
-        translate: (m) => `يجب أن يحتوي الحقل (${m[1]}) على نص إنجليزي فقط.`,
+        translate: (m) => `يجب أن يحتوي ${formatFieldPathAr(m[1])} على نص إنجليزي فقط.`,
     },
     // Support message length limits
     {
@@ -300,43 +365,43 @@ const PATTERN_VALIDATION_TRANSLATIONS: readonly PatternRule[] = [
     },
     {
         regex: /^(.+) is required and must be a non-empty string \(Arabic letter\)\.$/,
-        translate: (m) => `الحقل (${m[1]}) مطلوب ويجب أن يكون نصاً غير فارغ (حرفاً عربياً).`,
+        translate: (m) => `${formatFieldPathAr(m[1])} مطلوب ويجب أن يكون نصاً غير فارغ.`,
     },
     {
         regex: /^(.+) is required and must be a non-empty string\.$/,
-        translate: (m) => `الحقل (${m[1]}) مطلوب ويجب أن يكون نصاً غير فارغ.`,
+        translate: (m) => `${formatFieldPathAr(m[1])} مطلوب ويجب أن يكون نصاً غير فارغ.`,
     },
     {
         regex: /^(.+) must be a non-empty string when provided\.$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) نصاً غير فارغ عند إدخاله.`,
+        translate: (m) => `يجب أن يكون ${formatFieldPathAr(m[1])} نصاً غير فارغ عند إدخاله.`,
     },
     {
         regex: /^(.+) must be a non-empty string\.$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) نصاً غير فارغ.`,
+        translate: (m) => `يجب أن يكون ${formatFieldPathAr(m[1])} نصاً غير فارغ.`,
     },
     {
         regex: /^(.+) is required and must be a non-empty array of strings\.$/,
-        translate: (m) => `الحقل (${m[1]}) مطلوب ويجب أن يكون مصفوفة نصوص غير فارغة.`,
+        translate: (m) => `${formatFieldPathAr(m[1])} مطلوب ويجب أن يكون مصفوفة نصوص غير فارغة.`,
     },
     {
         regex: /^(.+) is required and must be a non-empty array\.$/,
-        translate: (m) => `الحقل (${m[1]}) مطلوب ويجب أن يكون مصفوفة غير فارغة.`,
+        translate: (m) => `${formatFieldPathAr(m[1])} مطلوب ويجب أن يكون مصفوفة غير فارغة.`,
     },
     {
         regex: /^(.+) must be a non-empty array when provided\.$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) مصفوفة غير فارغة عند إدخاله.`,
+        translate: (m) => `يجب أن يكون ${formatFieldPathAr(m[1])} مصفوفة غير فارغة عند إدخاله.`,
     },
     {
         regex: /^(.+) must be a boolean when provided\.$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) قيمة منطقية (true أو false) عند إدخاله.`,
+        translate: (m) => `يجب أن يكون ${formatFieldPathAr(m[1])} قيمة منطقية (true أو false) عند إدخاله.`,
     },
     {
         regex: /^(.+) must be a non-negative integer when provided\.$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) رقماً صحيحاً غير سالب عند إدخاله.`,
+        translate: (m) => `يجب أن يكون ${formatFieldPathAr(m[1])} رقماً صحيحاً غير سالب عند إدخاله.`,
     },
     {
         regex: /^(.+) must be an integer >= 1\.$/,
-        translate: (m) => `يجب أن يكون الحقل (${m[1]}) رقماً صحيحاً أكبر من أو يساوي 1.`,
+        translate: (m) => `يجب أن يكون ${formatFieldPathAr(m[1])} رقماً صحيحاً أكبر من أو يساوي 1.`,
     },
     {
         regex: /^(.+) must be a non-null object\.$/,
