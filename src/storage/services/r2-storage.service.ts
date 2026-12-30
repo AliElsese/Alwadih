@@ -14,6 +14,18 @@ import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 
 export const MAX_AUDIO_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB max audio file size
+export const MAX_IMAGE_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB max image file size
+
+const ALLOWED_IMAGE_MIME_TYPES: Record<string, string> = {
+    'image/jpeg': '.jpg',
+    'image/jpg': '.jpg',
+    'image/png': '.png',
+    'image/webp': '.webp',
+    'image/heic': '.heic',
+    'image/heif': '.heif',
+};
+
+const ALLOWED_IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif']);
 
 const ALLOWED_AUDIO_MIME_TYPES: Record<string, string> = {
     'audio/mpeg': '.mp3',
@@ -218,5 +230,90 @@ export class R2StorageService {
             message: msg.audioDeletedSuccess,
             key: objectKey,
         };
+    }
+
+    /**
+     * Validates an uploaded profile image's presence, size (<= 4 MB), and MIME type / extension
+     * (JPEG, PNG, WEBP, HEIC, HEIF). Throws BadRequestException on invalid input.
+     */
+    validateImageFile(
+        file: UploadedAudioFile | undefined,
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+    ): { ext: string; mimeType: string } {
+        const msg = getMessages(lang);
+
+        if (!file || !file.buffer || file.size === 0) {
+            throw new BadRequestException(msg.imageFileRequired);
+        }
+
+        if (file.size > MAX_IMAGE_SIZE_BYTES) {
+            throw new BadRequestException(msg.imageFileTooLarge);
+        }
+
+        const normalizedMime = file.mimetype?.toLowerCase() ?? '';
+        const originalExt = path.extname(file.originalname || '').toLowerCase();
+        const ext =
+            ALLOWED_IMAGE_MIME_TYPES[normalizedMime] ??
+            (ALLOWED_IMAGE_EXTENSIONS.has(originalExt) ? originalExt : '');
+
+        if (!ext) {
+            throw new BadRequestException(msg.invalidImageFileType);
+        }
+
+        return { ext, mimeType: normalizedMime || 'image/jpeg' };
+    }
+
+    /**
+     * Uploads a validated learner avatar image to Cloudflare R2 under `avatars/<userId>/...`.
+     */
+    async uploadAvatarImage(
+        file: UploadedAudioFile | undefined,
+        userId: string,
+        lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN,
+    ) {
+        const msg = getMessages(lang);
+        const { ext, mimeType } = this.validateImageFile(file, lang);
+        const safeFile = file!;
+        const key = `avatars/${userId}/${Date.now()}-${randomUUID()}${ext}`;
+        const { client, bucketName, publicUrl } = this.getClient(msg);
+
+        await client.send(
+            new PutObjectCommand({
+                Bucket: bucketName,
+                Key: key,
+                Body: safeFile.buffer,
+                ContentType: mimeType,
+                CacheControl: 'public, max-age=31536000, immutable',
+            }),
+        );
+
+        const url = `${publicUrl}/${key}`;
+        this.logger.log(`Uploaded avatar to R2: ${key} (${safeFile.size} bytes)`);
+
+        return {
+            key,
+            url,
+            size: safeFile.size,
+            mimeType,
+        };
+    }
+
+    /**
+     * Best-effort cleanup of an R2 object only when its URL belongs to our configured R2 bucket.
+     * External URLs (e.g., Google OAuth avatars) are safely ignored.
+     */
+    async deleteManagedUrlIfOwned(url?: string | null): Promise<void> {
+        if (!url) return;
+        const { publicUrl } = this.getR2Config();
+        if (!publicUrl || !url.startsWith(`${publicUrl}/`)) return;
+
+        const key = url.slice(publicUrl.length + 1);
+        if (!key) return;
+
+        try {
+            await this.deleteAudio({ key });
+        } catch (err) {
+            this.logger.warn(`Failed to clean up R2 object ${key}: ${String(err)}`);
+        }
     }
 }

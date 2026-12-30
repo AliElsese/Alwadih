@@ -168,6 +168,9 @@ export const messages = {
     audioFileRequired: 'Audio file is required.',
     invalidAudioFileType: 'Unsupported audio file format. Allowed formats: mp3, wav, m4a, ogg, aac, webm.',
     audioFileTooLarge: 'Audio file size exceeds the maximum allowed limit (4 MB).',
+    imageFileRequired: 'Image file is required.',
+    invalidImageFileType: 'Unsupported image file type. Allowed types: jpg, jpeg, png, webp, heic, heif.',
+    imageFileTooLarge: 'Image file size exceeds the maximum allowed limit (4 MB).',
     storageNotConfigured: 'Cloudflare R2 storage is not configured on the server.',
     invalidAudioKey: 'A valid audio key or audioUrl is required.',
 
@@ -365,6 +368,9 @@ export const messages = {
     audioFileRequired: 'يرجى إرفاق ملف صوتي.',
     invalidAudioFileType: 'صيغة الملف الصوتي غير مدعومة. الصيغ المسموحة: mp3, wav, m4a, ogg, aac, webm.',
     audioFileTooLarge: 'حجم الملف الصوتي يتجاوز الحد الأقصى المسموح به (4 ميجابايت).',
+    imageFileRequired: 'يرجى إرفاق ملف صورة.',
+    invalidImageFileType: 'صيغة الصورة غير مدعومة. الصيغ المسموحة: jpg, jpeg, png, webp, heic, heif.',
+    imageFileTooLarge: 'حجم الصورة يتجاوز الحد الأقصى المسموح به (4 ميجابايت).',
     storageNotConfigured: 'إعدادات تخزين Cloudflare R2 غير مكتملة على السيرفر.',
     invalidAudioKey: 'يرجى إرسال مفتاح الملف (key) أو رابط الصوت (audioUrl) بشكل صحيح.',
 
