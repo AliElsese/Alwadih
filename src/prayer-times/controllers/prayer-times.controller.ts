@@ -1,5 +1,5 @@
-import { Controller, Get, Header, Query } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Header, Headers, Query } from '@nestjs/common';
+import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../auth/decorators/public.decorator.js';
 import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import {
@@ -19,7 +19,19 @@ export class PrayerTimesController {
     @Public()
     @Get()
     @Header('Cache-Control', 'public, max-age=300, stale-while-revalidate=600')
-    @Header('Vary', 'Accept-Language')
+    @Header('Vary', 'Accept-Language, X-Latitude, X-Longitude')
+    @ApiHeader({
+        name: 'X-Latitude',
+        required: false,
+        description: 'Learner latitude (-90 to 90). Alternative to `lat` query parameter.',
+        example: '24.688',
+    })
+    @ApiHeader({
+        name: 'X-Longitude',
+        required: false,
+        description: 'Learner longitude (-180 to 180). Alternative to `lng` query parameter.',
+        example: '46.722',
+    })
     @ApiOperation({
         summary: 'Resolve canonical daily prayer times for a location and timezone',
         description:
@@ -62,8 +74,24 @@ export class PrayerTimesController {
     )
     async getPrayerTimes(
         @Query() query: GetPrayerTimesQueryDto,
+        @Headers('x-latitude') headerLat: string | undefined,
+        @Headers('x-longitude') headerLng: string | undefined,
         @Language() lang: AppLanguage,
     ) {
-        return this.prayerTimesService.getPrayerTimes(query, lang);
+        const resolvedQuery = Object.assign(new GetPrayerTimesQueryDto(), query, {
+            lat:
+                query.lat !== undefined
+                    ? query.lat
+                    : headerLat !== undefined && headerLat.trim() !== ''
+                        ? Number(headerLat)
+                        : undefined,
+            lng:
+                query.lng !== undefined
+                    ? query.lng
+                    : headerLng !== undefined && headerLng.trim() !== ''
+                        ? Number(headerLng)
+                        : undefined,
+        });
+        return this.prayerTimesService.getPrayerTimes(resolvedQuery, lang);
     }
 }

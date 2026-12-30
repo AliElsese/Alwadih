@@ -3,13 +3,14 @@ import {
     Controller,
     Delete,
     Get,
+    Headers,
     Param,
     Patch,
     Post,
     Put,
     Req,
 } from '@nestjs/common';
-import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiHeader, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AppLanguage, Language } from '../../common/i18n/language.decorator.js';
 import {
@@ -22,6 +23,7 @@ import { CreateReminderDto } from '../dtos/create-reminder.dto.js';
 import { UpdateReminderDto } from '../dtos/update-reminder.dto.js';
 import { SyncRemindersDto } from '../dtos/sync-reminders.dto.js';
 import { UpsertDeviceTokenDto } from '../dtos/upsert-device-token.dto.js';
+import { ReminderMode } from '../enums/reminder.enum.js';
 import { RemindersService } from '../services/reminders.service.js';
 
 interface AuthenticatedRequest extends Request {
@@ -38,6 +40,31 @@ export class RemindersController {
 
     private extractUserId(req: AuthenticatedRequest): string {
         return req.userId || req.user?.userId || '';
+    }
+
+    private resolveHeaderLocation(
+        headerLat?: string,
+        headerLng?: string,
+    ): { lat: number; lng: number } | undefined {
+        if (
+            headerLat === undefined ||
+            headerLng === undefined ||
+            headerLat.trim() === '' ||
+            headerLng.trim() === ''
+        ) {
+            return undefined;
+        }
+        return { lat: Number(headerLat), lng: Number(headerLng) };
+    }
+
+    private attachHeaderLocationIfMissing<T extends { mode?: ReminderMode; location?: { label?: string; lat: number; lng: number } }>(
+        item: T,
+        headerLoc?: { lat: number; lng: number },
+    ): T {
+        if (item.mode === ReminderMode.PRAYER && !item.location && headerLoc) {
+            return { ...item, location: headerLoc };
+        }
+        return item;
     }
 
     @Get('reminders')
@@ -103,6 +130,8 @@ export class RemindersController {
     }
 
     @Post('reminders')
+    @ApiHeader({ name: 'X-Latitude', required: false, description: 'Learner latitude (-90 to 90) fallback for `PRAYER` reminders when `location` is omitted.', example: '24.688' })
+    @ApiHeader({ name: 'X-Longitude', required: false, description: 'Learner longitude (-180 to 180) fallback for `PRAYER` reminders when `location` is omitted.', example: '46.722' })
     @ApiOperation({
         summary: 'Create a new reading reminder (PRAYER or CUSTOM)',
         description:
@@ -113,12 +142,21 @@ export class RemindersController {
     async createReminder(
         @Req() req: AuthenticatedRequest,
         @Body() dto: CreateReminderDto,
+        @Headers('x-latitude') headerLat: string | undefined,
+        @Headers('x-longitude') headerLng: string | undefined,
         @Language() lang: AppLanguage,
     ) {
-        return this.remindersService.createReminder(this.extractUserId(req), dto, lang);
+        const headerLoc = this.resolveHeaderLocation(headerLat, headerLng);
+        return this.remindersService.createReminder(
+            this.extractUserId(req),
+            this.attachHeaderLocationIfMissing(dto, headerLoc),
+            lang,
+        );
     }
 
     @Put('reminders')
+    @ApiHeader({ name: 'X-Latitude', required: false, description: 'Learner latitude (-90 to 90) fallback for `PRAYER` reminders when `location` is omitted.', example: '24.688' })
+    @ApiHeader({ name: 'X-Longitude', required: false, description: 'Learner longitude (-180 to 180) fallback for `PRAYER` reminders when `location` is omitted.', example: '46.722' })
     @ApiOperation({
         summary: 'Save changes — sync entire reminder list',
         description:
@@ -130,12 +168,24 @@ export class RemindersController {
     async syncReminders(
         @Req() req: AuthenticatedRequest,
         @Body() dto: SyncRemindersDto,
+        @Headers('x-latitude') headerLat: string | undefined,
+        @Headers('x-longitude') headerLng: string | undefined,
         @Language() lang: AppLanguage,
     ) {
-        return this.remindersService.syncReminders(this.extractUserId(req), dto, lang);
+        const headerLoc = this.resolveHeaderLocation(headerLat, headerLng);
+        const enrichedDto: SyncRemindersDto = headerLoc
+            ? Object.assign(new SyncRemindersDto(), dto, {
+                  reminders: dto.reminders.map((item) =>
+                      this.attachHeaderLocationIfMissing(item, headerLoc),
+                  ),
+              })
+            : dto;
+        return this.remindersService.syncReminders(this.extractUserId(req), enrichedDto, lang);
     }
 
     @Patch('reminders/:id')
+    @ApiHeader({ name: 'X-Latitude', required: false, description: 'Optional updated learner latitude (-90 to 90) for `PRAYER` reminders.', example: '24.688' })
+    @ApiHeader({ name: 'X-Longitude', required: false, description: 'Optional updated learner longitude (-180 to 180) for `PRAYER` reminders.', example: '46.722' })
     @ApiOperation({
         summary: 'Update or enable/disable a single reminder',
         description:
@@ -149,9 +199,17 @@ export class RemindersController {
         @Req() req: AuthenticatedRequest,
         @Param('id') id: string,
         @Body() dto: UpdateReminderDto,
+        @Headers('x-latitude') headerLat: string | undefined,
+        @Headers('x-longitude') headerLng: string | undefined,
         @Language() lang: AppLanguage,
     ) {
-        return this.remindersService.updateReminder(this.extractUserId(req), id, dto, lang);
+        const headerLoc = this.resolveHeaderLocation(headerLat, headerLng);
+        return this.remindersService.updateReminder(
+            this.extractUserId(req),
+            id,
+            this.attachHeaderLocationIfMissing(dto, headerLoc),
+            lang,
+        );
     }
 
     @Delete('reminders/:id')
