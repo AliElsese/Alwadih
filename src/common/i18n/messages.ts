@@ -179,6 +179,22 @@ export const messages = {
     invalidPrayerMethod: 'Unsupported prayer calculation method.',
     invalidPrayerMadhab: 'Unsupported juristic madhab.',
 
+    // Reminders
+    remindersRetrievedSuccess: 'Reminders retrieved successfully.',
+    reminderCreatedSuccess: 'Reminder created successfully.',
+    remindersSavedSuccess: 'Reminders saved successfully.',
+    reminderUpdatedSuccess: 'Reminder updated successfully.',
+    reminderDeletedSuccess: 'Reminder deleted successfully.',
+    deviceTokenUpdatedSuccess: 'Device notification settings updated successfully.',
+    deviceDeactivatedSuccess: 'Device deactivated successfully.',
+    invalidReminderId: 'Invalid reminder ID.',
+    reminderNotFound: 'Reminder not found.',
+    reminderDuplicateId: 'Duplicate reminder ID in payload.',
+    reminderModeCannotChange: 'Cannot change reminder mode; create a new reminder instead.',
+    reminderContradictoryFields: 'Reminder payload contains fields that do not belong to the selected mode.',
+    reminderPrayerFieldsRequired: 'PRAYER reminder requires prayer, offsetMinutes (0 or 10), and valid location coordinates.',
+    reminderCustomTimeRequired: 'CUSTOM reminder requires a valid local time in HH:mm format.',
+
     // General
     helloWorld: 'Hello World!',
   },
@@ -359,6 +375,22 @@ export const messages = {
     invalidPrayerDate: 'التاريخ المدخل غير صحيح. استخدم الصيغة YYYY-MM-DD.',
     invalidPrayerMethod: 'طريقة حساب مواقيت الصلاة غير مدعومة.',
     invalidPrayerMadhab: 'المذهب الفقهي المدخل غير مدعوم.',
+
+    // Reminders
+    remindersRetrievedSuccess: 'تم جلب التذكيرات بنجاح.',
+    reminderCreatedSuccess: 'تم إضافة التذكير بنجاح.',
+    remindersSavedSuccess: 'تم حفظ التذكيرات بنجاح.',
+    reminderUpdatedSuccess: 'تم تحديث التذكير بنجاح.',
+    reminderDeletedSuccess: 'تم حذف التذكير بنجاح.',
+    deviceTokenUpdatedSuccess: 'تم تحديث إعدادات إشعارات الجهاز بنجاح.',
+    deviceDeactivatedSuccess: 'تم تعطيل إشعارات الجهاز بنجاح.',
+    invalidReminderId: 'معرّف التذكير غير صحيح.',
+    reminderNotFound: 'التذكير غير موجود.',
+    reminderDuplicateId: 'معرّف التذكير مكرر في الطلب.',
+    reminderModeCannotChange: 'لا يمكن تغيير نوع التذكير؛ يرجى إنشاء تذكير جديد بدلاً من ذلك.',
+    reminderContradictoryFields: 'البيانات المدخلة تحتوي على حقول لا تتوافق مع نوع التذكير المختار.',
+    reminderPrayerFieldsRequired: 'تذكير الصلاة يتطلب اختيار الصلاة ووقت التنبيه (مع الصلاة أو بعد 10 دقائق) وإحداثيات الموقع.',
+    reminderCustomTimeRequired: 'التذكير المخصص يتطلب وقتاً محلياً صحيحاً بصيغة HH:mm.',
 
     // General
     helloWorld: 'مرحباً بكم في منصة الواضح!',

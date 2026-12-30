@@ -20,6 +20,7 @@ import { AppLanguage } from '../../common/i18n/language.decorator.js';
 import { getMessages } from '../../common/i18n/messages.js';
 import { UserRole } from '../enums/auth.enum.js';
 import { AppCacheService } from '../../common/cache/app-cache.service.js';
+import { RemindersService } from '../../reminders/services/reminders.service.js';
 import {
     OTP_EXPIRY_MS,
     assertNotOtpBlocked,
@@ -36,6 +37,7 @@ export class AuthService {
         private mailService: MailService,
         private configService: ConfigService,
         @Optional() private readonly cache?: AppCacheService,
+        @Optional() private readonly remindersService?: RemindersService,
     ) { }
 
     private generateOtp(): string {
@@ -562,6 +564,7 @@ export class AuthService {
             $inc: { tokenVersion: 1 },
         }).exec();
         this.cache?.invalidateTokenVersion(userId);
+        await this.remindersService?.deactivateAllUserDevices(userId);
 
         return {
             message: msg.logoutSuccess,

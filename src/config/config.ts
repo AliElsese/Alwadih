@@ -22,5 +22,10 @@ export default () => ({
         secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
         bucketName: process.env.R2_BUCKET_NAME,
         publicUrl: process.env.R2_PUBLIC_URL?.replace(/\/+$/, ''),
-    }
+    },
+    firebase: {
+        projectId: process.env.FIREBASE_PROJECT_ID,
+        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+        privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+    },
 });

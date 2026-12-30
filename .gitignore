@@ -15,6 +15,8 @@ node_modules/
 .env.test.local
 .env.production.local
 !.env.example
+*firebase-adminsdk*.json
+firebase-service-account.json
 
 # Logs
 logs/
