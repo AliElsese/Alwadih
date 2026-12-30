@@ -231,20 +231,45 @@ export class JourneyService {
                             labelEn: unit.labelEn,
                             order: unit.order ?? 1,
                             isCompleted: isUnitCompleted,
+                            lessonsCount: unitLessons.length,
+                            completedLessonsCount: unitLessons.filter((l) =>
+                                completedLessonSet.has(l._id.toString()),
+                            ).length,
                             lessons: formattedLessons,
                         });
                     }
                 }
             }
 
+            const partLessons = partUnits.flatMap((u) => lessonsByUnitId.get(u._id.toString()) || []);
+            const partCompletedLessonsCount = partLessons.filter((l) =>
+                completedLessonSet.has(l._id.toString()),
+            ).length;
+            const partCompletedUnitsCount = partUnits.filter((u) => {
+                const uLessons = lessonsByUnitId.get(u._id.toString()) || [];
+                const allDone =
+                    uLessons.length > 0 &&
+                    uLessons.every((l) => completedLessonSet.has(l._id.toString()));
+                return completedUnitSet.has(u._id.toString()) || allDone;
+            }).length;
+
             formattedParts.push({
                 id: partIdStr,
                 partNameAr: part.partNameAr,
                 partNameEn: part.partNameEn,
+                color: part.color ?? null,
                 order: part.order ?? 1,
                 isAvailable: isPartAvailable,
                 isCompleted: isPartCompleted,
                 certificateEligible: isPartCompleted,
+                totalUnitsCount: partUnits.length,
+                completedUnitsCount: partCompletedUnitsCount,
+                totalLessonsCount: partLessons.length,
+                completedLessonsCount: partCompletedLessonsCount,
+                progressPercentage:
+                    partLessons.length > 0
+                        ? Math.round((partCompletedLessonsCount / partLessons.length) * 100)
+                        : 0,
                 units: formattedUnits,
             });
         }
@@ -372,6 +397,8 @@ export class JourneyService {
             };
         });
 
+        const totalExpectedTime = days.reduce((sum, d) => sum + (d.expectedTime ?? 15), 0);
+
         return {
             message: msg.lessonDaysRetrievedSuccess,
             lesson: {
@@ -379,6 +406,7 @@ export class JourneyService {
                 nameAr: lesson.nameAr,
                 nameEn: lesson.nameEn,
                 days: lesson.days,
+                totalExpectedTime,
                 fromPage: lesson.fromPage,
                 toPage: lesson.toPage,
                 order: lesson.order ?? 1,

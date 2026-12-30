@@ -46,10 +46,16 @@ export class JourneyController {
                         id: '674123abc456def789012345',
                         partNameAr: 'الجزء الأول',
                         partNameEn: 'Part 1',
+                        color: 'RED',
                         order: 1,
                         isAvailable: true,
                         isCompleted: false,
                         certificateEligible: false,
+                        totalUnitsCount: 3,
+                        completedUnitsCount: 0,
+                        totalLessonsCount: 9,
+                        completedLessonsCount: 0,
+                        progressPercentage: 0,
                         units: [
                             {
                                 id: '674123abc456def789012346',
@@ -59,6 +65,8 @@ export class JourneyController {
                                 labelEn: 'Part 1 - 3 lessons',
                                 order: 1,
                                 isCompleted: false,
+                                lessonsCount: 3,
+                                completedLessonsCount: 0,
                                 lessons: [
                                     {
                                         id: '674123abc456def789012347',
@@ -192,6 +200,7 @@ export class JourneyController {
                     nameAr: 'الدرس الأول',
                     nameEn: 'Lesson 1',
                     days: 2,
+                    totalExpectedTime: 30,
                     order: 1,
                     status: 'CURRENT',
                 },
@@ -414,6 +423,7 @@ export class JourneyController {
                     nameAr: 'الدرس الأول',
                     nameEn: 'Lesson 1',
                     days: 2,
+                    totalExpectedTime: 30,
                     order: 1,
                     status: 'CURRENT',
                 },
