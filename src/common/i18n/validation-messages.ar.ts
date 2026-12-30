@@ -195,6 +195,14 @@ const EXACT_VALIDATION_TRANSLATIONS: Readonly<Record<string, string>> = {
     'data must be a JSON object.': 'يجب أن تكون البيانات صالحة.',
     'Audio URL must be a valid string.': 'يجب أن يكون رابط الصوت نصاً صحيحاً.',
     'Audio URL must be a valid URL format.': 'يجب أن يكون رابط الصوت بصيغة رابط صحيحة.',
+    'lat must be a valid number.': 'يجب أن يكون خط العرض رقماً صحيحاً.',
+    'lat must be between -90 and 90.': 'يجب أن يكون خط العرض بين -90 و 90.',
+    'lng must be a valid number.': 'يجب أن يكون خط الطول رقماً صحيحاً.',
+    'lng must be between -180 and 180.': 'يجب أن يكون خط الطول بين -180 و 180.',
+    'timeZone must be a valid string.': 'يجب أن تكون المنطقة الزمنية نصاً صحيحاً.',
+    'timeZone is required.': 'المنطقة الزمنية مطلوبة.',
+    'date must be a valid string.': 'يجب أن يكون التاريخ نصاً صحيحاً.',
+    'date must be in YYYY-MM-DD format.': 'يجب أن يكون التاريخ بصيغة YYYY-MM-DD.',
 
     // ─── Step Layout Validator Static Messages ────────────────────────────────
     'Step data must be a non-null object.': 'يجب أن تكون بيانات الخطوة صالحة وغير فارغة.',
@@ -505,6 +513,14 @@ const PATTERN_VALIDATION_TRANSLATIONS: readonly PatternRule[] = [
     {
         regex: /^type must be one of: (.+)\.$/,
         translate: () => 'قيمة النوع المدخلة غير صحيحة.',
+    },
+    {
+        regex: /^method must be one of: (.+)\.$/,
+        translate: () => 'طريقة حساب مواقيت الصلاة غير مدعومة.',
+    },
+    {
+        regex: /^madhab must be one of: (.+)\.$/,
+        translate: () => 'المذهب الفقهي المدخل غير مدعوم.',
     },
     {
         regex: /^data\.variant must be one of: (.+)\.$/,

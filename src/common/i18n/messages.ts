@@ -171,6 +171,14 @@ export const messages = {
     storageNotConfigured: 'Cloudflare R2 storage is not configured on the server.',
     invalidAudioKey: 'A valid audio key or audioUrl is required.',
 
+    // Prayer Times
+    prayerTimesRetrievedSuccess: 'Prayer times retrieved successfully.',
+    invalidLocationCoordinates: 'Valid latitude (-90 to 90) and longitude (-180 to 180) are required.',
+    invalidTimeZone: 'Invalid IANA timezone identifier.',
+    invalidPrayerDate: 'Invalid calendar date. Use YYYY-MM-DD format.',
+    invalidPrayerMethod: 'Unsupported prayer calculation method.',
+    invalidPrayerMadhab: 'Unsupported juristic madhab.',
+
     // General
     helloWorld: 'Hello World!',
   },
@@ -343,6 +351,14 @@ export const messages = {
     audioFileTooLarge: 'حجم الملف الصوتي يتجاوز الحد الأقصى المسموح به (4 ميجابايت).',
     storageNotConfigured: 'إعدادات تخزين Cloudflare R2 غير مكتملة على السيرفر.',
     invalidAudioKey: 'يرجى إرسال مفتاح الملف (key) أو رابط الصوت (audioUrl) بشكل صحيح.',
+
+    // Prayer Times
+    prayerTimesRetrievedSuccess: 'تم جلب مواقيت الصلاة بنجاح.',
+    invalidLocationCoordinates: 'يرجى إدخال إحداثيات موقع صحيحة (خط العرض بين -90 و 90، وخط الطول بين -180 و 180).',
+    invalidTimeZone: 'المنطقة الزمنية المدخلة غير صحيحة.',
+    invalidPrayerDate: 'التاريخ المدخل غير صحيح. استخدم الصيغة YYYY-MM-DD.',
+    invalidPrayerMethod: 'طريقة حساب مواقيت الصلاة غير مدعومة.',
+    invalidPrayerMadhab: 'المذهب الفقهي المدخل غير مدعوم.',
 
     // General
     helloWorld: 'مرحباً بكم في منصة الواضح!',

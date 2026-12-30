@@ -10,6 +10,7 @@ export const CACHE_TTL_MS = {
     CONTENT: 10 * 60 * 1000,       // 10 minutes (public FAQ & Privacy Policy)
     CURRICULUM: 5 * 60 * 1000,     // 5 minutes (invalidated on every curriculum write)
     STATIC: 60 * 60 * 1000,        // 1 hour (static pattern & layout samples)
+    PRAYER_TIMES: 12 * 60 * 60 * 1000, // 12 hours (deterministic date+location prayer times)
     TOKEN_VERSION: 60 * 1000,      // 60 seconds (invalidated immediately on logout)
 } as const;
 
@@ -18,6 +19,7 @@ export const CACHE_PREFIX = {
     CONTENT: 'content:',
     CURRICULUM: 'curriculum:',
     STATIC: 'static:',
+    PRAYER_TIMES: 'prayer-times:',
     TOKEN_VERSION: 'auth:tv:',
 } as const;
 
