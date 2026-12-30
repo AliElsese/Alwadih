@@ -309,11 +309,12 @@ export class AuthService {
         const email = forgotPasswordData.email.trim().toLowerCase();
 
         const user = await this.UserModel.findOne({ email });
-        if (!user) {
-            throw new NotFoundException(msg.emailNotFound);
-        }
-        if (user.isActive === false) {
-            throw new ForbiddenException(msg.accountDeactivated);
+        if (!user || user.isActive === false) {
+            return {
+                message: msg.forgotPasswordNeutral,
+                otpExpiresInSeconds: OTP_EXPIRY_MS / 1000,
+                resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
+            };
         }
 
         assertNotOtpBlocked(user, lang);
@@ -332,7 +333,7 @@ export class AuthService {
         await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
 
         return {
-            message: msg.forgotPasswordOtpSent,
+            message: msg.forgotPasswordNeutral,
             otpExpiresInSeconds: OTP_EXPIRY_MS / 1000,
             resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
         };
@@ -344,11 +345,12 @@ export class AuthService {
         const email = resendResetOtpData.email.trim().toLowerCase();
 
         const user = await this.UserModel.findOne({ email });
-        if (!user) {
-            throw new NotFoundException(msg.emailNotFound);
-        }
-        if (user.isActive === false) {
-            throw new ForbiddenException(msg.accountDeactivated);
+        if (!user || user.isActive === false) {
+            return {
+                message: msg.forgotPasswordNeutral,
+                otpExpiresInSeconds: OTP_EXPIRY_MS / 1000,
+                resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
+            };
         }
 
         assertOtpResendAllowed(user, lang);
@@ -367,7 +369,7 @@ export class AuthService {
         await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
 
         return {
-            message: msg.resetOtpResent,
+            message: msg.forgotPasswordNeutral,
             otpExpiresInSeconds: OTP_EXPIRY_MS / 1000,
             resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
         };
@@ -376,7 +378,8 @@ export class AuthService {
     // Step 2: Verify reset OTP and generate a temporary reset token
     async verifyResetOtp(verifyResetOtpData: VerifyResetOtpDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
-        const { email, otp } = verifyResetOtpData;
+        const email = verifyResetOtpData.email.trim().toLowerCase();
+        const { otp } = verifyResetOtpData;
 
         const user = await this.UserModel.findOne({ email });
         if (!user) {
@@ -416,7 +419,8 @@ export class AuthService {
     // Step 3: Change password
     async resetPassword(resetPasswordData: ResetPasswordDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
-        const { email, newPassword, resetToken } = resetPasswordData;
+        const email = resetPasswordData.email.trim().toLowerCase();
+        const { newPassword, resetToken } = resetPasswordData;
 
         const user = await this.UserModel.findOne({ email });
         if (!user) {
@@ -438,13 +442,17 @@ export class AuthService {
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
         user.password = hashedPassword;
+        // Invalidate previously issued sessions on password reset
+        user.tokenVersion = (user.tokenVersion ?? 0) + 1;
 
-        // Clear reset tokens
+        // Clear reset tokens (single-use)
         user.resetToken = undefined;
         user.resetTokenExpiresAt = undefined;
         user.resetOtp = undefined;
         user.resetOtpExpiresAt = undefined;
         await user.save();
+
+        this.cache?.invalidateTokenVersion(user._id.toString());
 
         return {
             message: msg.passwordResetSuccess

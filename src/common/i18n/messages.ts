@@ -23,6 +23,7 @@ export const messages = {
     // Password Reset
     emailNotFound: 'No account found with this email address.',
     forgotPasswordOtpSent: 'Password reset code has been sent to your email.',
+    forgotPasswordNeutral: 'If an account exists for this email, a password reset code has been sent.',
     resetOtpResent: 'A new password reset code has been sent to your email.',
     resetOtpVerified: 'Verification code verified successfully. You may now reset your password.',
     resetSessionExpired: 'Password reset session has expired or is invalid. Please request a new verification code.',
@@ -242,6 +243,7 @@ export const messages = {
     // Password Reset
     emailNotFound: 'لم يتم العثور على أي حساب مسجل بهذا البريد الإلكتروني.',
     forgotPasswordOtpSent: 'تم إرسال رمز إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
+    forgotPasswordNeutral: 'إذا كان هناك حساب مسجل بهذا البريد الإلكتروني، فقد تم إرسال رمز إعادة تعيين كلمة المرور.',
     resetOtpResent: 'تم إرسال رمز جديد لإعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
     resetOtpVerified: 'تم التحقق من الرمز بنجاح. يمكنك الآن إعادة تعيين كلمة المرور.',
     resetSessionExpired: 'انتهت صلاحية جلسة إعادة تعيين كلمة المرور. يرجى طلب رمز تحقق جديد.',

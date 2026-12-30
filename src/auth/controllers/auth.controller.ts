@@ -144,19 +144,21 @@ export class AuthController {
     @Post('forgot-password')
     @ApiOperation({
         summary: 'Request password reset OTP (Step 1)',
-        description: 'Generates a 4-digit password reset OTP for a registered user email.',
+        description:
+            'Generates and emails a 4-digit password reset OTP (5-minute TTL) if an active account exists for the email. Returns a neutral response to prevent account enumeration.',
     })
     @ApiResponse({
         status: 201,
-        description: 'Password reset OTP generated.',
+        description: 'Neutral password reset confirmation response.',
         schema: {
             example: {
-                message: 'Password reset OTP has been sent to your email.',
+                message: 'If an account exists for this email, a password reset code has been sent.',
+                otpExpiresInSeconds: 300,
+                resendCooldownSeconds: 120,
             },
         },
     })
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
-    @ApiErrorResponse(404, 'Email not found.', 'Email address not found.', 'Not Found')
     async forgotPassword(
         @Body() forgotPasswordData: ForgotPasswordDto,
         @Language() lang: AppLanguage,
@@ -168,19 +170,21 @@ export class AuthController {
     @Post('resend-reset-otp')
     @ApiOperation({
         summary: 'Resend password reset OTP',
-        description: 'Regenerates a fresh 4-digit password reset OTP with a 5-minute expiry. Enforces a 2-minute cooldown between resends.',
+        description:
+            'Regenerates a fresh 4-digit password reset OTP with a 5-minute expiry if an active account exists. Enforces a 2-minute cooldown and returns a neutral response to prevent account enumeration.',
     })
     @ApiResponse({
         status: 201,
-        description: 'Password reset OTP resent.',
+        description: 'Neutral password reset resend confirmation response.',
         schema: {
             example: {
-                message: 'Password reset OTP resent successfully.',
+                message: 'If an account exists for this email, a password reset code has been sent.',
+                otpExpiresInSeconds: 300,
+                resendCooldownSeconds: 120,
             },
         },
     })
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
-    @ApiErrorResponse(404, 'Email not found.', 'Email address not found.', 'Not Found')
     @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
     async resendResetOtp(
         @Body() resendResetOtpData: ResendOtpDto,
