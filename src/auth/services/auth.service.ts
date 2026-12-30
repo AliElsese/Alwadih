@@ -23,6 +23,7 @@ import { AppCacheService } from '../../common/cache/app-cache.service.js';
 import { RemindersService } from '../../reminders/services/reminders.service.js';
 import {
     OTP_EXPIRY_MS,
+    OTP_RESEND_COOLDOWN_MS,
     assertNotOtpBlocked,
     assertOtpResendAllowed,
     recordFailedOtpAttempt,
@@ -95,6 +96,8 @@ export class AuthService {
             message: msg.accountRegisteredSuccess,
             requiresVerification: true,
             email,
+            otpExpiresInSeconds: OTP_EXPIRY_MS / 1000,
+            resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
         };
     }
 
@@ -146,6 +149,8 @@ export class AuthService {
         if (!user || user.isVerified) {
             return {
                 message: msg.otpResentNeutral,
+                otpExpiresInSeconds: OTP_EXPIRY_MS / 1000,
+                resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
             };
         }
 
@@ -162,6 +167,8 @@ export class AuthService {
 
         return {
             message: msg.otpResentNeutral,
+            otpExpiresInSeconds: OTP_EXPIRY_MS / 1000,
+            resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
         };
     }
 
@@ -325,7 +332,9 @@ export class AuthService {
         await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
 
         return {
-            message: msg.forgotPasswordOtpSent
+            message: msg.forgotPasswordOtpSent,
+            otpExpiresInSeconds: OTP_EXPIRY_MS / 1000,
+            resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
         };
     }
 
@@ -358,7 +367,9 @@ export class AuthService {
         await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
 
         return {
-            message: msg.resetOtpResent
+            message: msg.resetOtpResent,
+            otpExpiresInSeconds: OTP_EXPIRY_MS / 1000,
+            resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
         };
     }
 
@@ -491,6 +502,8 @@ export class AuthService {
             message: msg.adminLoginOtpSent,
             requiresOtp: true,
             email: user.email,
+            otpExpiresInSeconds: OTP_EXPIRY_MS / 1000,
+            resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
         };
     }
 
@@ -582,6 +595,8 @@ export class AuthService {
 
         return {
             message: msg.otpResentSuccess,
+            otpExpiresInSeconds: OTP_EXPIRY_MS / 1000,
+            resendCooldownSeconds: OTP_RESEND_COOLDOWN_MS / 1000,
         };
     }
 

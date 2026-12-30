@@ -120,6 +120,9 @@ const EXACT_VALIDATION_TRANSLATIONS: Readonly<Record<string, string>> = {
     'Name must be a valid string.': 'يجب أن يكون الاسم نصاً صحيحاً.',
     'Password is required.': 'كلمة المرور مطلوبة.',
     'Password cannot be empty.': 'لا يمكن أن تكون كلمة المرور فارغة.',
+    'Password must be at least 8 characters long.': 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.',
+    'Password must contain at least one uppercase letter (A-Z) and one special character (%$#@!).':
+        'يجب أن تحتوي كلمة المرور على حرف إنجليزي كبير واحد على الأقل (A-Z) ورمز خاص واحد على الأقل من (%$#@!).',
     'Password must be at least 10 characters long.': 'يجب أن تتكون كلمة المرور من 10 أحرف على الأقل.',
     'Password must contain at least one letter, one number, and one special character.':
         'يجب أن تحتوي كلمة المرور على حرف واحد ورقم واحد ورمز خاص واحد على الأقل.',

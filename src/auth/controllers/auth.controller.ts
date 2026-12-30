@@ -41,6 +41,8 @@ export class AuthController {
                 message: 'Account registered successfully. A verification code has been sent to your email.',
                 requiresVerification: true,
                 email: 'user@example.com',
+                otpExpiresInSeconds: 300,
+                resendCooldownSeconds: 120,
             },
         },
     })
@@ -92,6 +94,8 @@ export class AuthController {
         schema: {
             example: {
                 message: 'If an unverified account exists for this email, a new verification code has been sent.',
+                otpExpiresInSeconds: 300,
+                resendCooldownSeconds: 120,
             },
         },
     })
@@ -249,6 +253,8 @@ export class AuthController {
                 message: 'A verification code has been sent to your email to complete login.',
                 requiresOtp: true,
                 email: 'user@example.com',
+                otpExpiresInSeconds: 300,
+                resendCooldownSeconds: 120,
             },
         },
     })

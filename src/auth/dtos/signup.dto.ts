@@ -18,15 +18,15 @@ export class SignupDto {
     email: string;
 
     @ApiProperty({
-        description: 'Password (min 10 chars, must include at least one letter, one number, and one special character).',
-        example: 'StrongPass123!',
-        minLength: 10,
+        description: 'Password (min 8 chars, at least one uppercase Latin letter A-Z, and at least one special character from %$#@!).',
+        example: 'Alwadih!',
+        minLength: 8,
     })
     @IsString({ message: 'Password is required.' })
     @IsNotEmpty({ message: 'Password is required.' })
-    @MinLength(10, { message: 'Password must be at least 10 characters long.' })
-    @Matches(/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[\W_])/, {
-        message: 'Password must contain at least one letter, one number, and one special character.',
+    @MinLength(8, { message: 'Password must be at least 8 characters long.' })
+    @Matches(/^(?=.*[A-Z])(?=.*[%$#@!])/, {
+        message: 'Password must contain at least one uppercase letter (A-Z) and one special character (%$#@!).',
     })
     password: string;
 }

@@ -10,15 +10,15 @@ export class ResetPasswordDto {
     email: string;
 
     @ApiProperty({
-        description: 'New password (min 10 chars, must include letter, number, and special character).',
-        example: 'NewStrongPass123!',
-        minLength: 10,
+        description: 'New password (min 8 chars, at least one uppercase Latin letter A-Z, and at least one special character from %$#@!).',
+        example: 'Alwadih@',
+        minLength: 8,
     })
     @IsString({ message: 'New password is required.' })
     @IsNotEmpty({ message: 'New password cannot be empty.' })
-    @MinLength(10, { message: 'Password must be at least 10 characters long.' })
-    @Matches(/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[\W_])/, {
-        message: 'Password must contain at least one letter, one number, and one special character.',
+    @MinLength(8, { message: 'Password must be at least 8 characters long.' })
+    @Matches(/^(?=.*[A-Z])(?=.*[%$#@!])/, {
+        message: 'Password must contain at least one uppercase letter (A-Z) and one special character (%$#@!).',
     })
     newPassword: string;
 
