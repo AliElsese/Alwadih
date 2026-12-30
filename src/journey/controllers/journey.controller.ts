@@ -27,7 +27,7 @@ export class JourneyController {
     @ApiOperation({
         summary: 'Get user learning journey (and update daily app-open streak)',
         description:
-            'Retrieves curriculum parts, published units (`isPublished: true` only), and lessons with completion/unlock status (`COMPLETED`, `CURRENT`, `LOCKED`). Also records daily app-open activity (once per local calendar day in the learner saved IANA timezone) to update `currentStreak` and `longestStreak`.',
+            'Retrieves curriculum parts, published units (`isPublished: true` only), and lessons with completion/unlock status (`COMPLETED`, `CURRENT`, `LOCKED`). Part 1 and Part 2 are unlocked from the start (learners can enter Part 2 without completing Part 1), while Part 3+ unlocks only after Part 2 is completed. Also records daily app-open activity (once per local calendar day in the learner saved IANA timezone) to update `currentStreak` and `longestStreak`.',
     })
     @ApiHeader({
         name: 'x-timezone',
@@ -87,6 +87,7 @@ export class JourneyController {
                 certificates: {
                     part1Eligible: false,
                     part2Eligible: false,
+                    part3Eligible: false,
                     parts: [
                         {
                             partId: '674123abc456def789012345',
@@ -115,7 +116,7 @@ export class JourneyController {
     @ApiOperation({
         summary: 'Get authoritative learner progress summary',
         description:
-            'Returns server-authoritative points, consecutive-day streak (using saved IANA account timezone), completed day/lesson/part counts, Part 1 & Part 2 certificate eligibility, Part 2 unlock state, and next eligible action.',
+            'Returns server-authoritative points, consecutive-day streak (using saved IANA account timezone), completed day/lesson/part counts, certificate eligibility, Part 2/Part 3 unlock state (Part 1 & Part 2 open from the start; Part 3 unlocks after Part 2 completes), and next eligible action.',
     })
     @ApiHeader({
         name: 'x-timezone',
@@ -139,10 +140,12 @@ export class JourneyController {
                     lastCompletedLocalDate: '2026-12-27',
                     timezone: 'Africa/Cairo',
                 },
-                part2Unlocked: false,
+                part2Unlocked: true,
+                part3Unlocked: false,
                 certificates: {
                     part1Eligible: false,
                     part2Eligible: false,
+                    part3Eligible: false,
                     parts: [
                         {
                             partId: '674123abc456def789012345',
@@ -391,7 +394,7 @@ export class JourneyController {
     @ApiOperation({
         summary: 'Mark a day as completed (day_completed event)',
         description:
-            'Records Day completion once all Day content is complete. Awards fixed 10 points once per Day (idempotent), distinguishes Day vs Lesson vs Part completion, unlocks Part 2 only after all of Part 1 is complete, and returns certificate eligibility, current metrics, and nextAction.',
+            'Records Day completion once all Day content is complete. Awards fixed 10 points once per Day (idempotent), distinguishes Day vs Lesson vs Part completion, unlocks Part 3 only after all of Part 2 is complete (Part 1 and Part 2 are unlocked from the start), and returns certificate eligibility, current metrics, and nextAction.',
     })
     @ApiParam({ name: 'dayId', description: 'Day MongoDB ObjectId', example: '674123abc456def789012348' })
     @ApiHeader({
@@ -434,7 +437,8 @@ export class JourneyController {
                     partCompleted: false,
                     partNewlyCompleted: false,
                     unlockedPart: null,
-                    part2Unlocked: false,
+                    part2Unlocked: true,
+                    part3Unlocked: false,
                     pointsAwarded: 10,
                     fixedDayPoints: 10,
                     completedDayId: '674123abc456def789012348',
@@ -454,6 +458,7 @@ export class JourneyController {
                 certificates: {
                     part1Eligible: false,
                     part2Eligible: false,
+                    part3Eligible: false,
                     parts: [
                         {
                             partId: '674123abc456def789012345',

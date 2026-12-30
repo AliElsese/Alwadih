@@ -793,7 +793,8 @@ describe('JourneyService', () => {
         expect(res1.completion.dayCompleted).toBe(true);
         expect(res1.completion.lessonCompleted).toBe(false);
         expect(res1.completion.partCompleted).toBe(false);
-        expect(res1.completion.part2Unlocked).toBe(false);
+        expect(res1.completion.part2Unlocked).toBe(true);
+        expect(res1.completion.part3Unlocked).toBe(false);
         expect(res1.completion.pointsAwarded).toBe(10);
         expect(res1.completion.fixedDayPoints).toBe(10);
         expect(res1.metrics.totalPoints).toBe(10);
@@ -825,7 +826,7 @@ describe('JourneyService', () => {
         expect(retryRes.metrics.timezone).toBe('Africa/Cairo');
     });
 
-    it('should complete Lesson on final Day, and unlock Part 2 + Part 1 certificate only after all Part 1 Lessons complete', async () => {
+    it('should complete Lesson on final Day and mark Part 1 certificate eligible after all Part 1 Lessons complete (with Part 2 already open)', async () => {
         const mockDay3Id = new Types.ObjectId();
         const mockDaysLesson2 = [
             {
@@ -902,7 +903,8 @@ describe('JourneyService', () => {
         expect(day2Res.completion.lessonCompleted).toBe(true);
         expect(day2Res.completion.lessonNewlyCompleted).toBe(true);
         expect(day2Res.completion.partCompleted).toBe(false);
-        expect(day2Res.completion.part2Unlocked).toBe(false);
+        expect(day2Res.completion.part2Unlocked).toBe(true);
+        expect(day2Res.completion.part3Unlocked).toBe(false);
         expect(day2Res.completion.pointsAwarded).toBe(10);
         expect(day2Res.metrics.totalPoints).toBe(20);
         expect(day2Res.metrics.completedLessonsCount).toBe(1);
@@ -912,7 +914,7 @@ describe('JourneyService', () => {
         expect(day2Res.nextAction.type).toBe('NEXT_LESSON');
         expect(day2Res.nextAction.lessonId).toBe(mockLesson2Id.toString());
 
-        // Complete Day 3 (final day of Lesson 2, which completes all of Part 1) -> Part 1 complete, Part 2 unlocked, Part 1 certificate eligible!
+        // Complete Day 3 (final day of Lesson 2, which completes all of Part 1) -> Part 1 complete, Part 1 certificate eligible (Part 2 was already open from the start)
         const day3Res = await service.completeDay(
             mockUserId,
             mockDay3Id.toString(),
@@ -925,12 +927,139 @@ describe('JourneyService', () => {
         expect(day3Res.completion.partCompleted).toBe(true);
         expect(day3Res.completion.partNewlyCompleted).toBe(true);
         expect(day3Res.completion.part2Unlocked).toBe(true);
-        expect(day3Res.completion.unlockedPart?.id).toBe(mockPart2Id.toString());
+        expect(day3Res.completion.part3Unlocked).toBe(false);
+        expect(day3Res.completion.unlockedPart).toBeNull();
         expect(day3Res.completion.pointsAwarded).toBe(10);
         expect(day3Res.metrics.totalPoints).toBe(30);
         expect(day3Res.metrics.completedLessonsCount).toBe(2);
         expect(day3Res.metrics.currentStreak).toBe(1);
         expect(day3Res.certificates.part1Eligible).toBe(true);
         expect(day3Res.certificates.part2Eligible).toBe(false);
+    });
+
+    it('should unlock Part 1 and Part 2 from the start, keep Part 3 locked until Part 2 finishes, and allow completing Part 2 without finishing Part 1', async () => {
+        const p3Id = new Types.ObjectId();
+        const u2Id = new Types.ObjectId();
+        const u3Id = new Types.ObjectId();
+        const lPart2Id = new Types.ObjectId();
+        const lPart3Id = new Types.ObjectId();
+        const dPart2Id = new Types.ObjectId();
+        const dPart3Id = new Types.ObjectId();
+
+        const threeParts = [
+            ...mockParts,
+            { _id: p3Id, partNameAr: 'الجزء الثالث', partNameEn: 'Part 3', order: 3, createdAt: new Date(3000) },
+        ];
+        const threeUnits = [
+            ...mockUnits,
+            { _id: u2Id, partId: mockPart2Id, nameAr: 'وحدة 2', nameEn: 'Unit 2', labelAr: 'الوحدة 1', labelEn: 'Unit 1', isPublished: true, order: 1, createdAt: new Date(2000) },
+            { _id: u3Id, partId: p3Id, nameAr: 'وحدة 3', nameEn: 'Unit 3', labelAr: 'الوحدة 1', labelEn: 'Unit 1', isPublished: true, order: 1, createdAt: new Date(3000) },
+        ];
+        const allLessons = [
+            ...mockLessons,
+            { _id: lPart2Id, unitId: u2Id, nameAr: 'درس جزء 2', nameEn: 'Part 2 Lesson 1', days: 1, order: 1, createdAt: new Date(3000) },
+            { _id: lPart3Id, unitId: u3Id, nameAr: 'درس جزء 3', nameEn: 'Part 3 Lesson 1', days: 1, order: 1, createdAt: new Date(4000) },
+        ];
+        const part2Days = [
+            { _id: dPart2Id, nameAr: 'يوم جزء 2', nameEn: 'Part 2 Day 1', lessonId: lPart2Id, order: 1, createdAt: new Date(3000) },
+        ];
+        const part3Days = [
+            { _id: dPart3Id, nameAr: 'يوم جزء 3', nameEn: 'Part 3 Day 1', lessonId: lPart3Id, order: 1, createdAt: new Date(4000) },
+        ];
+        const everyDay = [...mockDaysLesson1, ...part2Days, ...part3Days];
+
+        mockPartModel.find = vi.fn().mockReturnValue({
+            sort: vi.fn().mockReturnValue({ lean: vi.fn().mockReturnValue({ exec: vi.fn().mockResolvedValue(threeParts) }) }),
+        });
+        mockUnitModel.find = vi.fn().mockReturnValue({
+            sort: vi.fn().mockReturnValue({ lean: vi.fn().mockReturnValue({ exec: vi.fn().mockResolvedValue(threeUnits) }) }),
+        });
+        mockLessonModel.find = vi.fn().mockReturnValue({
+            sort: vi.fn().mockReturnValue({ lean: vi.fn().mockReturnValue({ exec: vi.fn().mockResolvedValue(allLessons) }) }),
+        });
+        mockLessonModel.findById = vi.fn().mockImplementation((id: string) => ({
+            exec: vi.fn().mockResolvedValue(allLessons.find((l) => l._id.toString() === id.toString())),
+            lean: vi.fn().mockReturnValue({
+                exec: vi.fn().mockResolvedValue(allLessons.find((l) => l._id.toString() === id.toString())),
+            }),
+        }));
+        mockDayModel.find = vi.fn().mockImplementation((query: any) => ({
+            sort: vi.fn().mockReturnValue({
+                lean: vi.fn().mockReturnValue({
+                    exec: vi.fn().mockResolvedValue(
+                        query.lessonId?.toString() === lPart2Id.toString()
+                            ? part2Days
+                            : query.lessonId?.toString() === lPart3Id.toString()
+                              ? part3Days
+                              : mockDaysLesson1,
+                    ),
+                }),
+            }),
+        }));
+        mockDayModel.findById = vi.fn().mockImplementation((id: string) => ({
+            exec: vi.fn().mockResolvedValue(everyDay.find((d) => d._id.toString() === id.toString())),
+            lean: vi.fn().mockReturnValue({
+                exec: vi.fn().mockResolvedValue(everyDay.find((d) => d._id.toString() === id.toString())),
+            }),
+        }));
+
+        const progressDoc: any = {
+            userId: new Types.ObjectId(mockUserId),
+            currentPartId: mockPart1Id,
+            currentUnitId: mockUnit1Id,
+            currentLessonId: mockLesson1Id,
+            currentDayId: mockDay1Id,
+            completedPartIds: [] as Types.ObjectId[],
+            completedUnitIds: [] as Types.ObjectId[],
+            completedLessonIds: [] as Types.ObjectId[],
+            completedDayIds: [] as Types.ObjectId[],
+            completedStepIds: [] as Types.ObjectId[],
+            totalPoints: 0,
+            currentStreak: 1,
+            longestStreak: 1,
+            lastActiveLocalDate: '2026-12-30',
+            lastCompletedLocalDate: null,
+            dayCompletions: [] as any[],
+            save: vi.fn().mockResolvedValue(undefined),
+        };
+        mockUserProgressModel.findOne.mockReturnValue({
+            exec: vi.fn().mockResolvedValue(progressDoc),
+        });
+
+        // 1. Initial journey: Part 1 & Part 2 are BOTH open, Part 3 is LOCKED
+        const initialJourney = await service.getLearningJourney(mockUserId, {}, AppLanguage.AR, 'UTC', new Date('2026-12-30T10:00:00Z'));
+        expect(initialJourney.parts).toHaveLength(3);
+        expect(initialJourney.parts[0].isAvailable).toBe(true);
+        expect(initialJourney.parts[0].units[0].lessons[0].status).toBe(LessonProgressStatus.CURRENT);
+        expect(initialJourney.parts[1].isAvailable).toBe(true);
+        expect(initialJourney.parts[1].units).toHaveLength(1);
+        expect(initialJourney.parts[1].units[0].lessons[0].status).toBe(LessonProgressStatus.CURRENT);
+        expect(initialJourney.parts[2].isAvailable).toBe(false);
+        expect(initialJourney.parts[2].units).toHaveLength(0);
+
+        // 2. Trying to complete a day in Part 3 before Part 2 finishes MUST be rejected
+        await expect(
+            service.completeDay(mockUserId, dPart3Id.toString(), AppLanguage.EN, 'UTC', new Date('2026-12-30T10:00:00Z')),
+        ).rejects.toThrow();
+
+        // 3. Learner skips Part 1 and completes Part 2's day -> succeeds AND unlocks Part 3!
+        const completePart2Res = await service.completeDay(
+            mockUserId,
+            dPart2Id.toString(),
+            AppLanguage.EN,
+            'UTC',
+            new Date('2026-12-30T10:00:00Z'),
+        );
+        expect(completePart2Res.completion.partCompleted).toBe(true);
+        expect(completePart2Res.completion.part3Unlocked).toBe(true);
+        expect(completePart2Res.completion.unlockedPart?.id).toBe(p3Id.toString());
+
+        // 4. Subsequent journey shows Part 1 still open, Part 2 completed, Part 3 now unlocked with CURRENT lesson
+        const afterJourney = await service.getLearningJourney(mockUserId, {}, AppLanguage.AR, 'UTC', new Date('2026-12-30T10:00:00Z'));
+        expect(afterJourney.parts[0].isAvailable).toBe(true);
+        expect(afterJourney.parts[1].isCompleted).toBe(true);
+        expect(afterJourney.parts[2].isAvailable).toBe(true);
+        expect(afterJourney.parts[2].units).toHaveLength(1);
+        expect(afterJourney.parts[2].units[0].lessons[0].status).toBe(LessonProgressStatus.CURRENT);
     });
 });
