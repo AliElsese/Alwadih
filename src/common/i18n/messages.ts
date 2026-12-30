@@ -33,6 +33,7 @@ export const messages = {
     invalidCredentials: 'Invalid email or password.',
     googleAccountNotice: 'This account was registered using Google. Please sign in with Google or reset your password.',
     accountNotVerified: 'Account is not verified. Please verify your email before logging in.',
+    accountDeactivated: 'This account has been deactivated. Please contact support.',
     loginSuccess: 'Login successful.',
     logoutSuccess: 'Logged out successfully.',
     tokenInvalidated: 'Session expired or token invalidated. Please log in again.',
@@ -198,6 +199,19 @@ export const messages = {
     reminderPrayerFieldsRequired: 'PRAYER reminder requires prayer, offsetMinutes (0 or 10), and valid location coordinates.',
     reminderCustomTimeRequired: 'CUSTOM reminder requires a valid local time in HH:mm format.',
 
+    // Admin - Learners Management
+    learnersSummaryRetrievedSuccess: 'Learners summary retrieved successfully.',
+    learnersRetrievedSuccess: 'Learners retrieved successfully.',
+    learnerRetrievedSuccess: 'Learner details retrieved successfully.',
+    learnerUpdatedSuccess: 'Learner profile updated successfully.',
+    learnerDeactivatedSuccess: 'Learner account deactivated successfully.',
+    learnerReactivatedSuccess: 'Learner account reactivated successfully.',
+    learnerNotFound: 'Learner account not found.',
+    invalidLearnerId: 'Invalid learner ID.',
+    learnerAlreadyDeactivated: 'Learner account is already deactivated.',
+    learnerAlreadyActive: 'Learner account is already active.',
+    learnerCannotModifyAdmin: 'This endpoint manages learner accounts only.',
+
     // General
     helloWorld: 'Hello World!',
   },
@@ -233,6 +247,7 @@ export const messages = {
     invalidCredentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
     googleAccountNotice: 'تم تسجيل هذا الحساب عبر جوجل. يرجى تسجيل الدخول عبر جوجل أو طلب إعادة تعيين كلمة المرور.',
     accountNotVerified: 'الحساب غير مفعل. يرجى تأكيد بريدك الإلكتروني أولاً لتسجيل الدخول.',
+    accountDeactivated: 'تم تعطيل هذا الحساب. يرجى التواصل مع الدعم الفني.',
     loginSuccess: 'تم تسجيل الدخول بنجاح.',
     logoutSuccess: 'تم تسجيل الخروج بنجاح.',
     tokenInvalidated: 'انتهت صلاحية الجلسة أو تم تسجيل الخروج. يرجى تسجيل الدخول مجدداً.',
@@ -397,6 +412,19 @@ export const messages = {
     reminderContradictoryFields: 'البيانات المدخلة تحتوي على حقول لا تتوافق مع نوع التذكير المختار.',
     reminderPrayerFieldsRequired: 'تذكير الصلاة يتطلب اختيار الصلاة ووقت التنبيه (مع الصلاة أو بعد 10 دقائق) وإحداثيات الموقع.',
     reminderCustomTimeRequired: 'التذكير المخصص يتطلب وقتاً محلياً صحيحاً بصيغة HH:mm.',
+
+    // Admin - Learners Management
+    learnersSummaryRetrievedSuccess: 'تم استرجاع ملخص المتعلمين بنجاح.',
+    learnersRetrievedSuccess: 'تم استرجاع قائمة المتعلمين بنجاح.',
+    learnerRetrievedSuccess: 'تم استرجاع تفاصيل المتعلم بنجاح.',
+    learnerUpdatedSuccess: 'تم تحديث بيانات المتعلم بنجاح.',
+    learnerDeactivatedSuccess: 'تم تعطيل حساب المتعلم بنجاح مع الاحتفاظ بتقدمه وشهاداته.',
+    learnerReactivatedSuccess: 'تم إعادة تفعيل حساب المتعلم بنجاح.',
+    learnerNotFound: 'لم يتم العثور على حساب المتعلم.',
+    invalidLearnerId: 'معرّف المتعلم غير صالح.',
+    learnerAlreadyDeactivated: 'حساب المتعلم معطّل بالفعل.',
+    learnerAlreadyActive: 'حساب المتعلم نشط بالفعل.',
+    learnerCannotModifyAdmin: 'هذه العملية مخصصة لحسابات المتعلمين فقط.',
 
     // General
     helloWorld: 'مرحباً بكم في منصة الواضح!',

@@ -66,24 +66,36 @@ export class JwtAuthGuard implements CanActivate {
             throw new UnauthorizedException("Invalid or expired token");
         }
 
-        // Validate tokenVersion for regular users to enforce logout and token invalidation
+        // Validate tokenVersion and active status for regular users to enforce logout, deactivation, and token invalidation
         if (payload.role === UserRole.USER && payload.userId) {
             const userId = String(payload.userId);
             const cacheKey = `${CACHE_PREFIX.TOKEN_VERSION}${userId}`;
-            let currentVersion = this.cache?.get<number>(cacheKey);
+            let cachedState = this.cache?.get<{ tokenVersion: number; isActive: boolean }>(cacheKey);
 
-            if (currentVersion === undefined) {
-                const user = await this.userModel.findById(userId).select('tokenVersion').lean().exec();
+            if (cachedState === undefined) {
+                const user = await this.userModel
+                    .findById(userId)
+                    .select('tokenVersion isActive')
+                    .lean()
+                    .exec();
                 if (!user) {
                     const msg = getMessages(parseLanguage(request.headers?.['accept-language']));
                     throw new UnauthorizedException(msg.accountNotFound);
                 }
-                currentVersion = user.tokenVersion ?? 0;
-                this.cache?.set(cacheKey, currentVersion, CACHE_TTL_MS.TOKEN_VERSION);
+                cachedState = {
+                    tokenVersion: user.tokenVersion ?? 0,
+                    isActive: user.isActive !== false,
+                };
+                this.cache?.set(cacheKey, cachedState, CACHE_TTL_MS.TOKEN_VERSION);
+            }
+
+            if (cachedState.isActive === false) {
+                const msg = getMessages(parseLanguage(request.headers?.['accept-language']));
+                throw new UnauthorizedException(msg.accountDeactivated);
             }
 
             const tokenVersion = payload.tokenVersion ?? 0;
-            if (currentVersion !== tokenVersion) {
+            if (cachedState.tokenVersion !== tokenVersion) {
                 const msg = getMessages(parseLanguage(request.headers?.['accept-language']));
                 throw new UnauthorizedException(msg.tokenInvalidated);
             }

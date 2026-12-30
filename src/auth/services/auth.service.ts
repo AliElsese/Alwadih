@@ -257,6 +257,9 @@ export class AuthService {
                 isVerified: true, // Google accounts are pre-verified
             });
         } else {
+            if (user.isActive === false) {
+                throw new ForbiddenException(msg.accountDeactivated);
+            }
             // Login existing user & link Google account details if missing
             let modified = false;
             if (!user.googleId) {
@@ -302,6 +305,9 @@ export class AuthService {
         if (!user) {
             throw new NotFoundException(msg.emailNotFound);
         }
+        if (user.isActive === false) {
+            throw new ForbiddenException(msg.accountDeactivated);
+        }
 
         assertNotOtpBlocked(user, lang);
 
@@ -332,6 +338,9 @@ export class AuthService {
         if (!user) {
             throw new NotFoundException(msg.emailNotFound);
         }
+        if (user.isActive === false) {
+            throw new ForbiddenException(msg.accountDeactivated);
+        }
 
         assertOtpResendAllowed(user, lang);
 
@@ -361,6 +370,9 @@ export class AuthService {
         const user = await this.UserModel.findOne({ email });
         if (!user) {
             throw new NotFoundException(msg.emailNotFound);
+        }
+        if (user.isActive === false) {
+            throw new ForbiddenException(msg.accountDeactivated);
         }
 
         assertNotOtpBlocked(user, lang);
@@ -398,6 +410,9 @@ export class AuthService {
         const user = await this.UserModel.findOne({ email });
         if (!user) {
             throw new NotFoundException(msg.emailNotFound);
+        }
+        if (user.isActive === false) {
+            throw new ForbiddenException(msg.accountDeactivated);
         }
 
         // Validate that user went through step 2 (OTP verification)
@@ -446,6 +461,10 @@ export class AuthService {
             throw new UnauthorizedException(msg.invalidCredentials);
         }
 
+        if (user.isActive === false) {
+            throw new ForbiddenException(msg.accountDeactivated);
+        }
+
         if (!user.isVerified) {
             throw new ForbiddenException({
                 statusCode: 403,
@@ -485,6 +504,10 @@ export class AuthService {
         const user = await this.UserModel.findOne({ email });
         if (!user) {
             throw new NotFoundException(msg.accountNotFound);
+        }
+
+        if (user.isActive === false) {
+            throw new ForbiddenException(msg.accountDeactivated);
         }
 
         if (!user.isVerified) {
@@ -530,6 +553,10 @@ export class AuthService {
         const user = await this.UserModel.findOne({ email });
         if (!user) {
             throw new NotFoundException(msg.accountNotFound);
+        }
+
+        if (user.isActive === false) {
+            throw new ForbiddenException(msg.accountDeactivated);
         }
 
         if (!user.isVerified) {

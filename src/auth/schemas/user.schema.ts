@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { Document } from "mongoose";
+import { Document, SchemaTypes, Types } from "mongoose";
 import { UserRole } from "../enums/auth.enum.js";
 
 @Schema({ timestamps: true })
@@ -53,6 +53,21 @@ export class User extends Document {
 
     @Prop()
     resetTokenExpiresAt?: Date;
+
+    @Prop({ default: true, index: true })
+    isActive: boolean;
+
+    @Prop({ type: Date, default: null })
+    deactivatedAt?: Date | null;
+
+    @Prop({ type: SchemaTypes.ObjectId, ref: 'User', default: null })
+    deactivatedBy?: Types.ObjectId | null;
+
+    @Prop({ type: Date, default: null })
+    reactivatedAt?: Date | null;
+
+    @Prop({ type: SchemaTypes.ObjectId, ref: 'User', default: null })
+    reactivatedBy?: Types.ObjectId | null;
 
     @Prop({ default: 0 })
     tokenVersion: number;
