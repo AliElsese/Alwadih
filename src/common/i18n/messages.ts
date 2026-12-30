@@ -212,6 +212,11 @@ export const messages = {
     learnerAlreadyActive: 'Learner account is already active.',
     learnerCannotModifyAdmin: 'This endpoint manages learner accounts only.',
 
+    // Admin - Analytics & Reports
+    analyticsOverviewRetrievedSuccess: 'Analytics overview retrieved successfully.',
+    analyticsUsersRetrievedSuccess: 'Users analytics retrieved successfully.',
+    invalidAnalyticsDateRange: 'Custom date range requires valid from and to dates where from is on or before to.',
+
     // General
     helloWorld: 'Hello World!',
   },
@@ -425,6 +430,11 @@ export const messages = {
     learnerAlreadyDeactivated: 'حساب المتعلم معطّل بالفعل.',
     learnerAlreadyActive: 'حساب المتعلم نشط بالفعل.',
     learnerCannotModifyAdmin: 'هذه العملية مخصصة لحسابات المتعلمين فقط.',
+
+    // Admin - Analytics & Reports
+    analyticsOverviewRetrievedSuccess: 'تم استرجاع نظرة عامة للتقارير بنجاح.',
+    analyticsUsersRetrievedSuccess: 'تم استرجاع تحليلات المستخدمين بنجاح.',
+    invalidAnalyticsDateRange: 'النطاق الزمني المخصص يتطلب تاريخ بداية ونهاية صحيحين بحيث يكون تاريخ البداية قبل أو مساوياً لتاريخ النهاية.',
 
     // General
     helloWorld: 'مرحباً بكم في منصة الواضح!',

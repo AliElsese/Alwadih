@@ -22,6 +22,7 @@ import { StorageModule } from './storage/storage.module.js';
 import { PrayerTimesModule } from './prayer-times/prayer-times.module.js';
 import { RemindersModule } from './reminders/reminders.module.js';
 import { LearnersModule } from './learners/learners.module.js';
+import { AnalyticsModule } from './analytics/analytics.module.js';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwtAuth.guard.js';
 import { ArabicDigitsInterceptor } from './common/interceptors/arabic-digits.interceptor.js';
@@ -67,6 +68,7 @@ import { AppCacheModule } from './common/cache/app-cache.module.js';
     PrayerTimesModule,
     RemindersModule,
     LearnersModule,
+    AnalyticsModule,
     AppCacheModule,
   ],
   controllers: [AppController],
