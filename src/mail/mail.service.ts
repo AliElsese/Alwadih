@@ -35,9 +35,9 @@ export class MailService {
         const user = this.configService.get<string>('mail.user') || this.configService.get<string>('EMAIL_USER');
         const from = this.configService.get<string>('mail.from') || this.configService.get<string>('EMAIL_FROM') || '"Alwadih" <info.alwadih@gmail.com>';
 
-        // If credentials are not yet set in .env, log the OTP for easy local testing
+        // If credentials are not yet set in .env, warn without exposing the OTP in logs
         if (!user) {
-            this.logger.warn(`EMAIL_USER is not set in .env. Here is the Registration OTP for ${to}: [ ${otp} ]`);
+            this.logger.warn(`EMAIL_USER is not set in .env; skipping registration OTP email delivery for ${to}.`);
             return;
         }
 
@@ -90,7 +90,7 @@ export class MailService {
         const from = this.configService.get<string>('mail.from') || this.configService.get<string>('EMAIL_FROM') || '"Alwadih" <info.alwadih@gmail.com>';
 
         if (!user) {
-            this.logger.warn(`EMAIL_USER is not set in .env. Here is the Admin Login OTP for ${to}: [ ${otp} ]`);
+            this.logger.warn(`EMAIL_USER is not set in .env; skipping admin login OTP email delivery for ${to}.`);
             return;
         }
 
@@ -142,9 +142,9 @@ export class MailService {
         const user = this.configService.get<string>('mail.user') || this.configService.get<string>('EMAIL_USER');
         const from = this.configService.get<string>('mail.from') || this.configService.get<string>('EMAIL_FROM') || '"Alwadih" <info.alwadih@gmail.com>';
 
-        // If credentials are not yet set in .env, log the OTP for easy local testing
+        // If credentials are not yet set in .env, warn without exposing the OTP in logs
         if (!user) {
-            this.logger.warn(`EMAIL_USER is not set in .env. Here is the Password Reset OTP for ${to}: [ ${otp} ]`);
+            this.logger.warn(`EMAIL_USER is not set in .env; skipping password reset OTP email delivery for ${to}.`);
             return;
         }
 

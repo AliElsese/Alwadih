@@ -28,18 +28,24 @@ export class AuthController {
     @Post('signup')
     @ApiOperation({
         summary: 'Register a new user account',
-        description: 'Creates a new unverified user account (or updates an unverified existing registration) and stores a 4-digit OTP.',
+        description:
+            'Creates a pending unverified user account (`isVerified: false`) and emails a random 4-digit OTP (5-minute TTL). ' +
+            'If an unverified account already exists for the same email, enforces the 2-minute resend cooldown, updates details, invalidates the prior OTP, and issues a fresh OTP. ' +
+            'Verified accounts are never modified or downgraded (returns 400).',
     })
     @ApiResponse({
         status: 201,
         description: 'User registered successfully; OTP verification required.',
         schema: {
             example: {
-                message: 'Account registered successfully. Please check your email for verification OTP.',
+                message: 'Account registered successfully. A verification code has been sent to your email.',
+                requiresVerification: true,
+                email: 'user@example.com',
             },
         },
     })
-    @ApiErrorResponse(400, 'Account already exists or validation failed.', 'Account already exists with this email.', 'Bad Request')
+    @ApiErrorResponse(400, 'Verified account already exists or validation failed.', 'An account with this email address already exists.', 'Bad Request')
+    @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
     async signup(
         @Body() signupData: SignupDto,
         @Language() lang: AppLanguage,
@@ -75,20 +81,21 @@ export class AuthController {
     @Public()
     @Post('resend-otp')
     @ApiOperation({
-        summary: 'Resend account verification OTP',
-        description: 'Generates a fresh 4-digit verification OTP with a 5-minute expiry for an unverified user account. Enforces a 2-minute cooldown between resends.',
+        summary: 'Resend account verification OTP (unverified account recovery)',
+        description:
+            'Generates and emails a fresh random 4-digit verification OTP (5-minute TTL, invalidating any prior code) for an existing unverified user account. ' +
+            'Enforces a 2-minute cooldown and 1-hour block policy. Returns a neutral response for unknown or already-verified emails to prevent account enumeration and never downgrades verified accounts.',
     })
     @ApiResponse({
         status: 201,
-        description: 'OTP resent successfully.',
+        description: 'Neutral confirmation response (fresh OTP sent only if an unverified account exists).',
         schema: {
             example: {
-                message: 'Verification OTP resent successfully.',
+                message: 'If an unverified account exists for this email, a new verification code has been sent.',
             },
         },
     })
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
-    @ApiErrorResponse(404, 'Account not found.', 'No account found with this email.', 'Not Found')
     @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
     async resendOtp(
         @Body() resendOtpData: ResendOtpDto,
@@ -246,7 +253,21 @@ export class AuthController {
         },
     })
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
-    @ApiErrorResponse(401, 'Invalid credentials, Google-only account, or unverified account.', 'Invalid email or password.', 'Unauthorized')
+    @ApiErrorResponse(401, 'Invalid credentials or Google-only account.', 'Invalid email or password.', 'Unauthorized')
+    @ApiResponse({
+        status: 403,
+        description: 'Account exists with valid password but email is not verified yet. Client should navigate to OTP verification and call `POST /auth/resend-otp`.',
+        schema: {
+            example: {
+                statusCode: 403,
+                error: 'Forbidden',
+                code: 'ACCOUNT_NOT_VERIFIED',
+                requiresVerification: true,
+                email: 'user@example.com',
+                message: 'Account is not verified. Please verify your email before logging in.',
+            },
+        },
+    })
     @ApiErrorResponse(429, 'Account temporarily blocked from OTP verification (1 hour).', 'Too many failed OTP attempts. Please try again in 60 minute(s).', 'Too Many Requests')
     async login(
         @Body() loginData: LoginDto,

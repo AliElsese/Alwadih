@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { HttpException, HttpStatus } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service.js';
 import { AdminAuthService } from './admin-auth.service.js';
@@ -109,14 +109,15 @@ describe('AuthService - Logout & Token Expiration', () => {
 
         expect(loginRes.requiresOtp).toBe(true);
         expect(loginRes.email).toBe('ahmed@example.com');
-        expect(userDoc.otp).toBe('1111');
+        expect(userDoc.otp).toMatch(/^\d{4}$/);
+        expect(mockMailService.sendOtpEmail).toHaveBeenCalledWith('ahmed@example.com', userDoc.otp, AppLanguage.EN);
         expect(userDoc.otpLastSentAt).toBeInstanceOf(Date);
         const expiryDiff = userDoc.otpExpiresAt.getTime() - userDoc.otpLastSentAt.getTime();
         expect(expiryDiff).toBeGreaterThanOrEqual(OTP_EXPIRY_MS - 1000);
         expect(expiryDiff).toBeLessThanOrEqual(OTP_EXPIRY_MS + 1000);
 
         const verifyRes = await service.verifyLoginOtp(
-            { email: 'ahmed@example.com', otp: '1111' },
+            { email: 'ahmed@example.com', otp: userDoc.otp },
             AppLanguage.EN,
         );
 
@@ -242,5 +243,142 @@ describe('AuthService - Logout & Token Expiration', () => {
         await adminService.resendResetOtp({ email: 'admin@alwadih.org' }, AppLanguage.EN);
         expect(adminDoc.resetOtp).toBe('1111');
         expect(mockMailService.sendPasswordResetOtpEmail).not.toHaveBeenCalled();
+    });
+
+    describe('Unverified account OTP recovery lifecycle', () => {
+        it('supports register -> leave OTP -> login returns 403 ACCOUNT_NOT_VERIFIED -> resend-otp -> verify -> login', async () => {
+            let storedUser: any = null;
+            mockUserModel.findOne.mockImplementation(async ({ email }: { email: string }) =>
+                storedUser && storedUser.email === email ? storedUser : null,
+            );
+            mockUserModel.create.mockImplementation(async (doc: any) => {
+                storedUser = {
+                    _id: mockUserId,
+                    tokenVersion: 0,
+                    otpFailedAttempts: 0,
+                    ...doc,
+                    save: vi.fn().mockResolvedValue(undefined),
+                };
+                return storedUser;
+            });
+
+            // 1. Register (with mixed-case email)
+            const signupRes = await service.signup(
+                { name: 'Learner', email: 'Learner@Example.com', password: 'StrongPass123!' },
+                AppLanguage.EN,
+            );
+            expect(signupRes.requiresVerification).toBe(true);
+            expect(signupRes.email).toBe('learner@example.com');
+            expect(storedUser.isVerified).toBe(false);
+            const firstOtp = storedUser.otp;
+            expect(firstOtp).toMatch(/^\d{4}$/);
+            expect(mockMailService.sendOtpEmail).toHaveBeenCalledTimes(1);
+
+            // 2. Learner leaves OTP screen and tries to log in -> 403 ACCOUNT_NOT_VERIFIED, no OTP auto-sent
+            try {
+                await service.login(
+                    { email: 'learner@example.com', password: 'StrongPass123!' },
+                    AppLanguage.EN,
+                );
+                expect.unreachable('Expected 403 ACCOUNT_NOT_VERIFIED');
+            } catch (err: any) {
+                expect(err).toBeInstanceOf(ForbiddenException);
+                const resp = err.getResponse();
+                expect(resp.code).toBe('ACCOUNT_NOT_VERIFIED');
+                expect(resp.requiresVerification).toBe(true);
+                expect(resp.email).toBe('learner@example.com');
+            }
+            expect(mockMailService.sendOtpEmail).toHaveBeenCalledTimes(1);
+
+            // 3. Immediate resend within cooldown -> 429 Too Many Requests
+            await expect(
+                service.resendOtp({ email: 'learner@example.com' }, AppLanguage.EN),
+            ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
+
+            // 4. After cooldown -> resend-otp issues fresh OTP & invalidates prior code
+            storedUser.otpLastSentAt = new Date(Date.now() - OTP_RESEND_COOLDOWN_MS - 1000);
+            const resendRes = await service.resendOtp({ email: 'learner@example.com' }, AppLanguage.EN);
+            expect(resendRes.message).toContain('If an unverified account exists');
+            expect(mockMailService.sendOtpEmail).toHaveBeenCalledTimes(2);
+            const freshOtp = storedUser.otp;
+            expect(freshOtp).toMatch(/^\d{4}$/);
+
+            // 5. Verify with current valid OTP completes verification
+            const verifyRes = await service.verifyOtp(
+                { email: 'learner@example.com', otp: freshOtp },
+                AppLanguage.EN,
+            );
+            expect(verifyRes.message).toBe('Account verified successfully.');
+            expect(storedUser.isVerified).toBe(true);
+            expect(storedUser.otp).toBeUndefined();
+
+            // 6. Now normal 2FA login succeeds
+            const loginRes = await service.login(
+                { email: 'learner@example.com', password: 'StrongPass123!' },
+                AppLanguage.EN,
+            );
+            expect(loginRes.requiresOtp).toBe(true);
+            expect(mockMailService.sendOtpEmail).toHaveBeenCalledTimes(3);
+        });
+
+        it('rejects duplicate registration for verified accounts and returns neutral response on resend-otp without downgrading', async () => {
+            const verifiedUser: any = {
+                _id: mockUserId,
+                name: 'Verified Learner',
+                email: 'verified@example.com',
+                password: 'hashed-password',
+                isVerified: true,
+                save: vi.fn().mockResolvedValue(undefined),
+            };
+            mockUserModel.findOne.mockImplementation(async ({ email }: { email: string }) =>
+                email === 'verified@example.com' ? verifiedUser : null,
+            );
+
+            // Duplicate signup blocked with 400
+            await expect(
+                service.signup(
+                    { name: 'Attacker', email: 'verified@example.com', password: 'StrongPass123!' },
+                    AppLanguage.EN,
+                ),
+            ).rejects.toThrow(BadRequestException);
+            expect(verifiedUser.isVerified).toBe(true);
+            expect(verifiedUser.save).not.toHaveBeenCalled();
+
+            // Resend on verified account -> neutral response, no email, no downgrade
+            const verifiedResend = await service.resendOtp({ email: 'verified@example.com' }, AppLanguage.EN);
+            const unknownResend = await service.resendOtp({ email: 'nobody@example.com' }, AppLanguage.EN);
+            expect(verifiedResend).toEqual(unknownResend);
+            expect(verifiedUser.isVerified).toBe(true);
+            expect(verifiedUser.save).not.toHaveBeenCalled();
+            expect(mockMailService.sendOtpEmail).not.toHaveBeenCalled();
+        });
+
+        it('rejects expired OTP cleanly and enforces cooldown on repeated signup for unverified accounts', async () => {
+            const unverifiedUser: any = {
+                _id: mockUserId,
+                name: 'Learner',
+                email: 'pending@example.com',
+                isVerified: false,
+                otp: '4321',
+                otpExpiresAt: new Date(Date.now() - 10_000),
+                otpLastSentAt: new Date(),
+                otpFailedAttempts: 0,
+                save: vi.fn().mockResolvedValue(undefined),
+            };
+            mockUserModel.findOne.mockResolvedValue(unverifiedUser);
+
+            // Expired OTP throws 400
+            await expect(
+                service.verifyOtp({ email: 'pending@example.com', otp: '4321' }, AppLanguage.EN),
+            ).rejects.toThrow(BadRequestException);
+
+            // Immediate retry signup during cooldown -> 429
+            await expect(
+                service.signup(
+                    { name: 'Learner', email: 'pending@example.com', password: 'StrongPass123!' },
+                    AppLanguage.EN,
+                ),
+            ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
+        });
     });
 });

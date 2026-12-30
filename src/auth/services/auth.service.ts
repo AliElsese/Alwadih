@@ -1,10 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException, Optional, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, Optional, UnauthorizedException } from '@nestjs/common';
 import { SignupDto } from '../dtos/signup.dto.js';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from '../schemas/user.schema.js';
 import { Model } from 'mongoose';
 import * as bcrypt from 'bcrypt';
-import { randomBytes } from 'crypto';
+import { randomBytes, randomInt } from 'crypto';
 import { LoginDto } from '../dtos/login.dto.js';
 import { JwtService } from '@nestjs/jwt';
 import { MailService } from '../../mail/mail.service.js';
@@ -38,26 +38,35 @@ export class AuthService {
         @Optional() private readonly cache?: AppCacheService,
     ) { }
 
+    private generateOtp(): string {
+        return randomInt(1000, 10000).toString();
+    }
+
     // --- REGISTRATION & ACCOUNT VERIFICATION ---
     async signup(signupData: SignupDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
-        const { name, email, password } = signupData;
+        const name = signupData.name.trim();
+        const email = signupData.email.trim().toLowerCase();
+        const { password } = signupData;
 
         const existingUser = await this.UserModel.findOne({ email });
         if (existingUser && existingUser.isVerified) {
             throw new BadRequestException(msg.accountAlreadyExists);
         }
 
+        if (existingUser) {
+            assertOtpResendAllowed(existingUser, lang);
+        }
+
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Generate 4-digit OTP code & 5 minutes expiry
-        const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        // Generate fresh 4-digit OTP code & 5 minutes expiry (invalidates any prior OTP)
+        const otp = this.generateOtp();
         const otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
         const now = new Date();
 
         if (existingUser) {
-            assertNotOtpBlocked(existingUser, lang);
-            // User exists but is not verified: update details and issue new OTP
+            // Account exists but is unverified: update details and issue a fresh OTP
             existingUser.name = name;
             existingUser.password = hashedPassword;
             existingUser.otp = otp;
@@ -65,7 +74,7 @@ export class AuthService {
             existingUser.otpLastSentAt = now;
             await existingUser.save();
         } else {
-            // New user registration
+            // New pending/unverified user registration
             await this.UserModel.create({
                 name,
                 email,
@@ -78,17 +87,19 @@ export class AuthService {
             });
         }
 
-        // Send OTP via email (Disabled temporarily)
-        // await this.mailService.sendOtpEmail(email, otp, lang);
+        await this.mailService.sendOtpEmail(email, otp, lang);
 
         return {
-            message: msg.accountRegisteredSuccess
+            message: msg.accountRegisteredSuccess,
+            requiresVerification: true,
+            email,
         };
     }
 
     async verifyOtp(verifyOtpData: VerifyOtpDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
-        const { email, otp } = verifyOtpData;
+        const email = verifyOtpData.email.trim().toLowerCase();
+        const { otp } = verifyOtpData;
 
         const user = await this.UserModel.findOne({ email });
         if (!user) {
@@ -103,12 +114,12 @@ export class AuthService {
 
         assertNotOtpBlocked(user, lang);
 
-        if (!user.otp || user.otp !== otp) {
-            await recordFailedOtpAttempt(user, lang);
+        if (user.otp && user.otpExpiresAt && user.otpExpiresAt < new Date()) {
+            throw new BadRequestException(msg.otpExpired);
         }
 
-        if (user.otpExpiresAt && user.otpExpiresAt < new Date()) {
-            throw new BadRequestException(msg.otpExpired);
+        if (!user.otp || user.otp !== otp) {
+            await recordFailedOtpAttempt(user, lang);
         }
 
         user.isVerified = true;
@@ -124,32 +135,31 @@ export class AuthService {
 
     async resendOtp(resendOtpData: ResendOtpDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
-        const { email } = resendOtpData;
+        const email = resendOtpData.email.trim().toLowerCase();
 
         const user = await this.UserModel.findOne({ email });
-        if (!user) {
-            throw new NotFoundException(msg.accountNotFound);
-        }
 
-        if (user.isVerified) {
+        // Neutral response for unknown or already-verified accounts:
+        // prevents account enumeration and never downgrades/modifies verified accounts.
+        if (!user || user.isVerified) {
             return {
-                message: msg.accountAlreadyVerified
+                message: msg.otpResentNeutral,
             };
         }
 
         assertOtpResendAllowed(user, lang);
 
-        // Generate 4-digit OTP code & 5 minutes expiry
-        const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        // Generate fresh 4-digit OTP code & 5 minutes expiry (invalidates prior OTP)
+        const otp = this.generateOtp();
         user.otp = otp;
         user.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
         user.otpLastSentAt = new Date();
         await user.save();
 
-        // await this.mailService.sendOtpEmail(email, otp, lang);
+        await this.mailService.sendOtpEmail(email, otp, lang);
 
         return {
-            message: msg.otpResentSuccess
+            message: msg.otpResentNeutral,
         };
     }
 
@@ -284,7 +294,7 @@ export class AuthService {
     // Step 1: Send OTP for password reset
     async forgotPassword(forgotPasswordData: ForgotPasswordDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
-        const { email } = forgotPasswordData;
+        const email = forgotPasswordData.email.trim().toLowerCase();
 
         const user = await this.UserModel.findOne({ email });
         if (!user) {
@@ -293,8 +303,8 @@ export class AuthService {
 
         assertNotOtpBlocked(user, lang);
 
-        // Generate 4-digit OTP code & 5 minutes expiry
-        const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        // Generate fresh 4-digit OTP code & 5 minutes expiry
+        const resetOtp = this.generateOtp();
         user.resetOtp = resetOtp;
         user.resetOtpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
         user.otpLastSentAt = new Date();
@@ -304,8 +314,7 @@ export class AuthService {
         user.resetTokenExpiresAt = undefined;
         await user.save();
 
-        // Send Password Reset OTP Email (Disabled temporarily)
-        // await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
+        await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
 
         return {
             message: msg.forgotPasswordOtpSent
@@ -315,7 +324,7 @@ export class AuthService {
     // Resend Reset Password OTP
     async resendResetOtp(resendResetOtpData: ResendOtpDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
-        const { email } = resendResetOtpData;
+        const email = resendResetOtpData.email.trim().toLowerCase();
 
         const user = await this.UserModel.findOne({ email });
         if (!user) {
@@ -324,8 +333,8 @@ export class AuthService {
 
         assertOtpResendAllowed(user, lang);
 
-        // Generate a new 4-digit OTP code & 5 minutes expiry
-        const resetOtp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        // Generate a fresh 4-digit OTP code & 5 minutes expiry
+        const resetOtp = this.generateOtp();
         user.resetOtp = resetOtp;
         user.resetOtpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
         user.otpLastSentAt = new Date();
@@ -335,8 +344,7 @@ export class AuthService {
         user.resetTokenExpiresAt = undefined;
         await user.save();
 
-        // Send Password Reset OTP Email (Disabled temporarily)
-        // await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
+        await this.mailService.sendPasswordResetOtpEmail(email, resetOtp, lang);
 
         return {
             message: msg.resetOtpResent
@@ -419,7 +427,8 @@ export class AuthService {
 
     async login(loginData: LoginDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
-        const { email, password } = loginData;
+        const email = loginData.email.trim().toLowerCase();
+        const { password } = loginData;
 
         const user = await this.UserModel.findOne({ email });
         if (!user) {
@@ -436,20 +445,26 @@ export class AuthService {
         }
 
         if (!user.isVerified) {
-            throw new UnauthorizedException(msg.accountNotVerified);
+            throw new ForbiddenException({
+                statusCode: 403,
+                error: 'Forbidden',
+                code: 'ACCOUNT_NOT_VERIFIED',
+                requiresVerification: true,
+                email: user.email,
+                message: msg.accountNotVerified,
+            });
         }
 
         assertNotOtpBlocked(user, lang);
 
-        // Generate 4-digit 2FA OTP & 5 minutes expiry
-        const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        // Generate fresh 4-digit 2FA OTP & 5 minutes expiry
+        const otp = this.generateOtp();
         user.otp = otp;
         user.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
         user.otpLastSentAt = new Date();
         await user.save();
 
-        // Send OTP via email (Disabled temporarily)
-        // await this.mailService.sendOtpEmail(email, otp, lang);
+        await this.mailService.sendOtpEmail(email, otp, lang);
 
         return {
             message: msg.adminLoginOtpSent,
@@ -462,7 +477,8 @@ export class AuthService {
 
     async verifyLoginOtp(verifyOtpData: VerifyOtpDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
-        const { email, otp } = verifyOtpData;
+        const email = verifyOtpData.email.trim().toLowerCase();
+        const { otp } = verifyOtpData;
 
         const user = await this.UserModel.findOne({ email });
         if (!user) {
@@ -507,7 +523,7 @@ export class AuthService {
 
     async resendLoginOtp(resendOtpData: ResendOtpDto, lang: AppLanguage | 'ar' | 'en' = AppLanguage.EN) {
         const msg = getMessages(lang);
-        const { email } = resendOtpData;
+        const email = resendOtpData.email.trim().toLowerCase();
 
         const user = await this.UserModel.findOne({ email });
         if (!user) {
@@ -515,19 +531,25 @@ export class AuthService {
         }
 
         if (!user.isVerified) {
-            throw new UnauthorizedException(msg.accountNotVerified);
+            throw new ForbiddenException({
+                statusCode: 403,
+                error: 'Forbidden',
+                code: 'ACCOUNT_NOT_VERIFIED',
+                requiresVerification: true,
+                email: user.email,
+                message: msg.accountNotVerified,
+            });
         }
 
         assertOtpResendAllowed(user, lang);
 
-        const otp = '1111'; // Math.floor(1000 + Math.random() * 9000).toString();
+        const otp = this.generateOtp();
         user.otp = otp;
         user.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
         user.otpLastSentAt = new Date();
         await user.save();
 
-        // Send OTP via email (Disabled temporarily)
-        // await this.mailService.sendOtpEmail(email, otp, lang);
+        await this.mailService.sendOtpEmail(email, otp, lang);
 
         return {
             message: msg.otpResentSuccess,
