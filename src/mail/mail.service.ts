@@ -40,15 +40,59 @@ export class MailService {
         lang: AppLanguage | 'ar' | 'en',
     ): Promise<void> {
         const msg = getMessages(lang);
-        const user = this.configService.get<string>('mail.user') || this.configService.get<string>('EMAIL_USER');
-        const pass = this.configService.get<string>('mail.pass') || this.configService.get<string>('EMAIL_PASS');
+        const resendApiKey = (
+            this.configService.get<string>('mail.resendApiKey') ||
+            this.configService.get<string>('RESEND_API_KEY') ||
+            process.env.RESEND_API_KEY
+        )?.trim();
         const from =
             this.configService.get<string>('mail.from') ||
             this.configService.get<string>('EMAIL_FROM') ||
             '"Alwadih" <info.alwadih@gmail.com>';
 
+        if (resendApiKey) {
+            try {
+                const response = await fetch('https://api.resend.com/emails', {
+                    method: 'POST',
+                    headers: {
+                        Authorization: `Bearer ${resendApiKey}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        from,
+                        to: [to],
+                        subject,
+                        html,
+                    }),
+                });
+
+                if (!response.ok) {
+                    const errorBody = await response.text().catch(() => '');
+                    this.logger.error(
+                        `Resend API failed to send ${contextLabel} to ${to} (${response.status}): ${errorBody}`,
+                    );
+                    throw new ServiceUnavailableException(msg.otpEmailDeliveryFailed);
+                }
+
+                this.logger.log(`${contextLabel} successfully sent to ${to} via Resend`);
+                return;
+            } catch (error) {
+                if (error instanceof ServiceUnavailableException) {
+                    throw error;
+                }
+                this.logger.error(`Resend API error sending ${contextLabel} to ${to}:`, error);
+                throw new ServiceUnavailableException(msg.otpEmailDeliveryFailed);
+            }
+        }
+
+        // Fallback to Gmail / SMTP via Nodemailer when RESEND_API_KEY is not configured
+        const user = this.configService.get<string>('mail.user') || this.configService.get<string>('EMAIL_USER');
+        const pass = this.configService.get<string>('mail.pass') || this.configService.get<string>('EMAIL_PASS');
+
         if (!user || !pass) {
-            this.logger.error(`EMAIL_USER or EMAIL_PASS is not configured; cannot deliver ${contextLabel} to ${to}.`);
+            this.logger.error(
+                `Neither RESEND_API_KEY nor EMAIL_USER/EMAIL_PASS is configured; cannot deliver ${contextLabel} to ${to}.`,
+            );
             throw new ServiceUnavailableException(msg.otpEmailDeliveryFailed);
         }
 
@@ -59,9 +103,9 @@ export class MailService {
                 subject,
                 html,
             });
-            this.logger.log(`${contextLabel} successfully sent to ${to}`);
+            this.logger.log(`${contextLabel} successfully sent to ${to} via SMTP`);
         } catch (error) {
-            this.logger.error(`Failed to send ${contextLabel} to ${to}:`, error);
+            this.logger.error(`Failed to send ${contextLabel} to ${to} via SMTP:`, error);
             throw new ServiceUnavailableException(msg.otpEmailDeliveryFailed);
         }
     }
