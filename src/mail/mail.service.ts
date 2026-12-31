@@ -22,14 +22,28 @@ export class MailService {
                 ? {
                     service: 'gmail',
                     auth: user && pass ? { user, pass } : undefined,
+                    connectionTimeout: 8_000,
+                    greetingTimeout: 8_000,
+                    socketTimeout: 10_000,
                 }
                 : {
                     host,
                     port,
                     secure: port === 465,
                     auth: user && pass ? { user, pass } : undefined,
+                    connectionTimeout: 8_000,
+                    greetingTimeout: 8_000,
+                    socketTimeout: 10_000,
                 }
         );
+    }
+
+    private parseSender(fromHeader: string): { name: string; email: string } {
+        const match = fromHeader.match(/^\s*"?([^"<]+?)"?\s*<\s*([^>\s]+)\s*>\s*$/);
+        if (match) {
+            return { name: match[1].trim(), email: match[2].trim() };
+        }
+        return { name: 'Alwadih', email: fromHeader.trim() };
     }
 
     private async dispatchOtpEmail(
@@ -40,6 +54,11 @@ export class MailService {
         lang: AppLanguage | 'ar' | 'en',
     ): Promise<void> {
         const msg = getMessages(lang);
+        const brevoApiKey = (
+            this.configService.get<string>('mail.brevoApiKey') ||
+            this.configService.get<string>('BREVO_API_KEY') ||
+            process.env.BREVO_API_KEY
+        )?.trim();
         const resendApiKey = (
             this.configService.get<string>('mail.resendApiKey') ||
             this.configService.get<string>('RESEND_API_KEY') ||
@@ -49,6 +68,44 @@ export class MailService {
             this.configService.get<string>('mail.from') ||
             this.configService.get<string>('EMAIL_FROM') ||
             '"Alwadih" <info.alwadih@gmail.com>';
+
+        if (brevoApiKey) {
+            try {
+                const sender = this.parseSender(from);
+                const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+                    method: 'POST',
+                    headers: {
+                        'api-key': brevoApiKey,
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                    },
+                    body: JSON.stringify({
+                        sender,
+                        to: [{ email: to }],
+                        subject,
+                        htmlContent: html,
+                    }),
+                    signal: AbortSignal.timeout(10_000),
+                });
+
+                if (!response.ok) {
+                    const errorBody = await response.text().catch(() => '');
+                    this.logger.error(
+                        `Brevo API failed to send ${contextLabel} to ${to} (${response.status}): ${errorBody}`,
+                    );
+                    throw new ServiceUnavailableException(msg.otpEmailDeliveryFailed);
+                }
+
+                this.logger.log(`${contextLabel} successfully sent to ${to} via Brevo`);
+                return;
+            } catch (error) {
+                if (error instanceof ServiceUnavailableException) {
+                    throw error;
+                }
+                this.logger.error(`Brevo API error sending ${contextLabel} to ${to}:`, error);
+                throw new ServiceUnavailableException(msg.otpEmailDeliveryFailed);
+            }
+        }
 
         if (resendApiKey) {
             try {
@@ -64,6 +121,7 @@ export class MailService {
                         subject,
                         html,
                     }),
+                    signal: AbortSignal.timeout(10_000),
                 });
 
                 if (!response.ok) {

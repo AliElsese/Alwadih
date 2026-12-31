@@ -12,6 +12,7 @@ export default () => ({
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS,
         from: process.env.EMAIL_FROM || '"Alwadih" <no-reply@alwadih.com>',
+        brevoApiKey: process.env.BREVO_API_KEY,
         resendApiKey: process.env.RESEND_API_KEY,
     },
     google: {
