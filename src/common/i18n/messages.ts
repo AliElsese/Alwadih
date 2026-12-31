@@ -14,6 +14,7 @@ export const messages = {
     accountVerifiedSuccess: 'Account verified successfully.',
     otpResentSuccess: 'A new verification code has been sent to your email.',
     otpResentNeutral: 'If an unverified account exists for this email, a new verification code has been sent.',
+    otpEmailDeliveryFailed: 'Failed to send verification code email. Please try again later.',
 
     // Google Authentication
     googleTokenRequired: 'Google authentication token is required.',
@@ -234,6 +235,7 @@ export const messages = {
     accountVerifiedSuccess: 'تم تفعيل الحساب بنجاح.',
     otpResentSuccess: 'تم إرسال رمز تحقق جديد إلى بريدك الإلكتروني.',
     otpResentNeutral: 'إذا كان هناك حساب غير مفعّل مرتبط بهذا البريد الإلكتروني، فقد تم إرسال رمز تحقق جديد.',
+    otpEmailDeliveryFailed: 'تعذر إرسال رمز التحقق إلى بريدك الإلكتروني حالياً. يرجى المحاولة لاحقاً.',
 
     // Google Authentication
     googleTokenRequired: 'رمز مصادقة جوجل مطلوب.',
