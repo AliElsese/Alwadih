@@ -130,9 +130,9 @@ describe('DayService & Day/Step integration', () => {
         );
     });
 
-    it('getDayPatterns returns all 16 patterns with their layouts and sampleData', async () => {
+    it('getDayPatterns returns all 18 patterns with their layouts and sampleData', async () => {
         const res = await dayService.getDayPatterns(AppLanguage.EN);
-        expect(res.count).toBe(16);
+        expect(res.count).toBe(18);
         expect(res.patterns[0].pattern).toBe(DayPattern.PATTERN_1);
         expect(res.patterns[0].defaultPhases).toEqual([PhaseType.LEARNING, PhaseType.EXAMPLES, PhaseType.TRAINING]);
         expect(res.patterns[0].allowedLayouts).toEqual([StepLayoutType.BLOCKS]);
@@ -1502,8 +1502,11 @@ describe('DayService & Day/Step integration', () => {
         expect(p3Res.patterns[p3Res.patterns.length - 1].pattern).toBe(DayPattern.PATTERN_16);
 
         const p1Res = await dayService.getDayPatterns(AppLanguage.EN, part1Id.toString());
-        expect(p1Res.count).toBe(0);
-        expect(p1Res.patterns).toEqual([]);
+        expect(p1Res.count).toBe(2);
+        expect(p1Res.patterns.map((p) => p.pattern)).toEqual([
+            DayPattern.PATTERN_17,
+            DayPattern.PATTERN_18,
+        ]);
 
         await expect(dayService.getDayPatterns(AppLanguage.EN, 'not-an-id')).rejects.toThrow(BadRequestException);
         await expect(dayService.getDayPatterns(AppLanguage.EN, missingId.toString())).rejects.toThrow(NotFoundException);

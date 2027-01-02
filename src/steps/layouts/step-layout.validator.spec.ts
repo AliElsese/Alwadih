@@ -387,4 +387,68 @@ describe('validateStepLayoutData (14 StepLayoutType values)', () => {
             }).valid,
         ).toBe(true);
     });
+
+    it('validates Part 1 layouts (LETTER-CARDS, ARCH-LETTER, PICTURE-WORD, LETTER-TRAIN)', () => {
+        // LETTER-CARDS
+        expect(
+            validateStepLayoutData(StepLayoutType.LETTER_CARDS, {
+                title: 'حروف هذا الأسبوع',
+                items: [
+                    { text: 'ه', audioUrl: 'https://media.alwadih.org/audio/ha.mp3', labelAr: 'اليوم الأول', labelEn: 'Day 1' },
+                    { text: 'ح', labelAr: 'اليوم الرابع', labelEn: 'Day 4', isCurrent: true },
+                ],
+            }).valid,
+        ).toBe(true);
+        expect(
+            validateStepLayoutData(StepLayoutType.LETTER_CARDS, { items: [] }).valid,
+        ).toBe(false);
+
+        // ARCH-LETTER
+        expect(
+            validateStepLayoutData(StepLayoutType.ARCH_LETTER, {
+                text: 'ح',
+                audioUrl: 'https://media.alwadih.org/audio/haa.mp3',
+            }).valid,
+        ).toBe(true);
+        expect(
+            validateStepLayoutData(StepLayoutType.ARCH_LETTER, { text: '' }).valid,
+        ).toBe(false);
+
+        // PICTURE-WORD
+        expect(
+            validateStepLayoutData(StepLayoutType.PICTURE_WORD, {
+                text: '**ح**مار',
+                audioUrl: 'https://media.alwadih.org/audio/haa.mp3',
+                imageUrl: 'https://media.alwadih.org/images/donkey.png',
+            }).valid,
+        ).toBe(true);
+        expect(
+            validateStepLayoutData(StepLayoutType.PICTURE_WORD, {
+                text: '**أَ**كَلَ',
+                position: 'START',
+            }).valid,
+        ).toBe(true);
+        expect(
+            validateStepLayoutData(StepLayoutType.PICTURE_WORD, {
+                text: '**أَ**كَلَ',
+                position: 'INVALID_POS',
+            }).valid,
+        ).toBe(false);
+
+        // LETTER-TRAIN
+        expect(
+            validateStepLayoutData(StepLayoutType.LETTER_TRAIN, {
+                items: [
+                    { text: 'بـ', position: 'START' },
+                    { text: 'ـبـ', position: 'MIDDLE' },
+                    { text: 'ـب', position: 'END' },
+                ],
+            }).valid,
+        ).toBe(true);
+        expect(
+            validateStepLayoutData(StepLayoutType.LETTER_TRAIN, {
+                items: [{ text: 'بـ', position: 'WRONG' }],
+            }).valid,
+        ).toBe(false);
+    });
 });

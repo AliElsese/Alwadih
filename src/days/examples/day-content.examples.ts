@@ -1247,4 +1247,109 @@ export const dayContentPatternExamples: Record<DayPattern, DayContentSwaggerExam
             ],
         },
     },
+    [DayPattern.PATTERN_17]: {
+        summary: 'PATTERN_17 (Part 1 - Alphabet Learning: GRID-5, LETTER-CARDS, ARCH-LETTER, PICTURE-WORD, GRID-3)',
+        description: 'Part 1 Pattern 1 (Red Book) alphabet learning example payload.',
+        value: {
+            steps: [
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 1,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'SOUND', descriptionAr: 'اضغط على كل حرف واسمعه' } },
+                            { layoutType: StepLayoutType.GRID_5, data: { title: 'الحروف الأبجدية', items: [{ text: 'إ' }, { text: 'ب' }] } },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 2,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'SOUND', descriptionAr: 'حروف هذا الأسبوع' } },
+                            {
+                                layoutType: StepLayoutType.LETTER_CARDS,
+                                data: {
+                                    title: 'حروف هذا الأسبوع',
+                                    items: [{ text: 'ح', labelAr: 'اليوم الرابع', labelEn: 'Day 4', isCurrent: true }],
+                                },
+                            },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 3,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.ARCH_LETTER, data: { text: 'ح' } },
+                            { layoutType: StepLayoutType.GRID_5, data: { items: [{ text: 'حـ' }, { text: 'ـحـ' }, { text: 'ـح' }, { text: 'ح' }] } },
+                            { layoutType: StepLayoutType.PICTURE_WORD, data: { text: '**ح**مار', imageUrl: 'https://media.alwadih.org/images/donkey.png' } },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 4,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.GRID_3, data: { title: 'مراجعة الحروف', items: [{ text: 'أ' }, { text: 'ب' }, { text: 'ج' }] } },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+    [DayPattern.PATTERN_18]: {
+        summary: 'PATTERN_18 (Part 1 - Letter Positions: LETTER-CARDS, LETTER-TRAIN, PICTURE-WORD + position)',
+        description: 'Part 1 Pattern 2 (Red Book) letter positions example payload.',
+        value: {
+            steps: [
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 1,
+                    data: {
+                        blocks: [
+                            { layoutType: StepLayoutType.BANNER, data: { type: 'SOUND', descriptionAr: 'حروف اليوم' } },
+                            {
+                                layoutType: StepLayoutType.LETTER_CARDS,
+                                data: {
+                                    title: 'حروف اليوم',
+                                    items: [{ text: 'أ', labelAr: 'حرف الألف', labelEn: 'The letter Alif' }],
+                                },
+                            },
+                        ],
+                    },
+                },
+                {
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    order: 2,
+                    data: {
+                        blocks: [
+                            {
+                                layoutType: StepLayoutType.LETTER_TRAIN,
+                                data: {
+                                    items: [
+                                        { text: 'أ', position: 'START' },
+                                        { text: 'ـأ', position: 'MIDDLE' },
+                                        { text: 'ـأ', position: 'END' },
+                                    ],
+                                },
+                            },
+                            { heading: 'كلمات فيها حرف الألف', layoutType: StepLayoutType.PICTURE_WORD, data: { text: '**أَ**كَلَ', position: 'START' } },
+                            { layoutType: StepLayoutType.PICTURE_WORD, data: { text: 'سَ**أَ**لَ', position: 'MIDDLE' } },
+                            { layoutType: StepLayoutType.PICTURE_WORD, data: { text: 'نَشَ**أَ**', position: 'END' } },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
 };

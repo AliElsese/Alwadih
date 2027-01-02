@@ -227,10 +227,49 @@ export interface SyllableWordPairsData {
     pairs: SyllableWordPairEntry[];
 }
 
+// ─── Part 1 Alphabet Layouts ─────────────────────────────────────────────────
+export type LetterPosition = 'START' | 'MIDDLE' | 'END';
+
+export interface LetterCardItem {
+    text: string;
+    audioUrl?: string;
+    labelAr?: string;
+    labelEn?: string;
+    isCurrent?: boolean;
+}
+
+export interface LetterCardsData {
+    title?: string;
+    items: LetterCardItem[];
+}
+
+export interface ArchLetterData {
+    text: string;
+    audioUrl?: string;
+}
+
+export interface PictureWordData {
+    text: string;
+    audioUrl?: string;
+    imageUrl?: string;
+    position?: LetterPosition;
+}
+
+export interface LetterTrainItem {
+    text: string;
+    audioUrl?: string;
+    position?: LetterPosition;
+}
+
+export interface LetterTrainData {
+    items: LetterTrainItem[];
+}
+
 // ─── Blocks (Composite Layout) ───────────────────────────────────────────────
 // Used by: BLOCKS
 export interface StepBlockItem {
     layoutType: StepLayoutType;
+    heading?: string;
     tabNameAr?: string;
     tabNameEn?: string;
     data: Record<string, unknown>;
@@ -257,4 +296,8 @@ export type StepLayoutData =
     | { layoutType: StepLayoutType.NOTE_COLUMNS; data: NoteColumnsData }
     | { layoutType: StepLayoutType.TILE_GROUPS; data: TileGroupsData }
     | { layoutType: StepLayoutType.SYLLABLE_WORD_PAIRS; data: SyllableWordPairsData }
+    | { layoutType: StepLayoutType.LETTER_CARDS; data: LetterCardsData }
+    | { layoutType: StepLayoutType.ARCH_LETTER; data: ArchLetterData }
+    | { layoutType: StepLayoutType.PICTURE_WORD; data: PictureWordData }
+    | { layoutType: StepLayoutType.LETTER_TRAIN; data: LetterTrainData }
     | { layoutType: StepLayoutType.BLOCKS; data: BlocksLayoutData };

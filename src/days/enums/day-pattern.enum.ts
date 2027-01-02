@@ -17,6 +17,8 @@ export enum DayPattern {
     PATTERN_14 = 'PATTERN_14',
     PATTERN_15 = 'PATTERN_15',
     PATTERN_16 = 'PATTERN_16',
+    PATTERN_17 = 'PATTERN_17',
+    PATTERN_18 = 'PATTERN_18',
 }
 
 /**
@@ -39,6 +41,8 @@ export const DAY_PATTERN_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
     [DayPattern.PATTERN_14]: [StepLayoutType.BLOCKS],
     [DayPattern.PATTERN_15]: [StepLayoutType.BLOCKS],
     [DayPattern.PATTERN_16]: [StepLayoutType.BLOCKS],
+    [DayPattern.PATTERN_17]: [StepLayoutType.BLOCKS],
+    [DayPattern.PATTERN_18]: [StepLayoutType.BLOCKS],
 };
 
 /**
@@ -153,6 +157,20 @@ export const DAY_PATTERN_BLOCK_LAYOUTS: Record<DayPattern, StepLayoutType[]> = {
         StepLayoutType.TRANSFORM_TABLE,
         StepLayoutType.QURAN_EXAMPLES,
     ],
+    [DayPattern.PATTERN_17]: [
+        StepLayoutType.GRID_5,
+        StepLayoutType.LETTER_CARDS,
+        StepLayoutType.ARCH_LETTER,
+        StepLayoutType.PICTURE_WORD,
+        StepLayoutType.GRID_3,
+        StepLayoutType.BANNER,
+    ],
+    [DayPattern.PATTERN_18]: [
+        StepLayoutType.LETTER_CARDS,
+        StepLayoutType.LETTER_TRAIN,
+        StepLayoutType.PICTURE_WORD,
+        StepLayoutType.BANNER,
+    ],
 };
 
 export function getAllowedLayoutsForPattern(pattern?: DayPattern): StepLayoutType[] {
@@ -172,10 +190,15 @@ export function getAllowedBlockLayoutsForPattern(pattern?: DayPattern): StepLayo
 
 /**
  * Maps curriculum Part `order` to its associated DayPatterns:
+ * - Part 1 (`order: 1`): PATTERN_17, PATTERN_18
  * - Part 2 (`order: 2`): PATTERN_1 through PATTERN_7
  * - Part 3 (`order: 3`): PATTERN_8 through PATTERN_16
  */
 export const PART_ORDER_PATTERNS: Readonly<Record<number, readonly DayPattern[]>> = {
+    1: [
+        DayPattern.PATTERN_17,
+        DayPattern.PATTERN_18,
+    ],
     2: [
         DayPattern.PATTERN_1,
         DayPattern.PATTERN_2,

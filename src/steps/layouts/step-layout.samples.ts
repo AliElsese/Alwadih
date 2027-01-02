@@ -312,6 +312,40 @@ export const stepLayoutSamples: Record<StepLayoutType, Record<string, unknown>> 
             },
         ],
     },
+    [StepLayoutType.LETTER_CARDS]: {
+        title: 'حروف هذا الأسبوع',
+        items: [
+            {
+                text: 'ه',
+                audioUrl: 'asset:assets/ArabicLetters-audio/Ha/Ha1.mp3',
+                labelAr: 'اليوم الأول',
+                labelEn: 'Day 1',
+            },
+            {
+                text: 'ح',
+                audioUrl: 'asset:assets/ArabicLetters-audio/Haa/Haa1.mp3',
+                labelAr: 'اليوم الرابع',
+                labelEn: 'Day 4',
+                isCurrent: true,
+            },
+        ],
+    },
+    [StepLayoutType.ARCH_LETTER]: {
+        text: 'ح',
+        audioUrl: 'asset:assets/ArabicLetters-audio/Haa/Haa1.mp3',
+    },
+    [StepLayoutType.PICTURE_WORD]: {
+        text: '**ح**مار',
+        audioUrl: 'asset:assets/ArabicLetters-audio/Haa/Haa1.mp3',
+        imageUrl: 'asset:assets/images/donkey.png',
+    },
+    [StepLayoutType.LETTER_TRAIN]: {
+        items: [
+            { text: 'بـ', audioUrl: 'asset:assets/ArabicLetters-audio/Ba/Ba1.mp3', position: 'START' },
+            { text: 'ـبـ', audioUrl: 'asset:assets/ArabicLetters-audio/Ba/Ba1.mp3', position: 'MIDDLE' },
+            { text: 'ـب', audioUrl: 'asset:assets/ArabicLetters-audio/Ba/Ba1.mp3', position: 'END' },
+        ],
+    },
     [StepLayoutType.BLOCKS]: {
         blocks: [
             { layoutType: StepLayoutType.BANNER, data: BANNER_SAMPLE_DATA },

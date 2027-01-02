@@ -148,6 +148,35 @@ export function getEmptyLayoutData(layoutType: StepLayoutType): Record<string, u
                 ],
             };
 
+        case StepLayoutType.LETTER_CARDS:
+            return {
+                title: '',
+                items: [{ text: '', audioUrl: '', labelAr: '', labelEn: '', isCurrent: false }],
+            };
+
+        case StepLayoutType.ARCH_LETTER:
+            return {
+                text: '',
+                audioUrl: '',
+            };
+
+        case StepLayoutType.PICTURE_WORD:
+            return {
+                text: '',
+                audioUrl: '',
+                imageUrl: '',
+                position: '',
+            };
+
+        case StepLayoutType.LETTER_TRAIN:
+            return {
+                items: [
+                    { text: '', audioUrl: '', position: 'START' },
+                    { text: '', audioUrl: '', position: 'MIDDLE' },
+                    { text: '', audioUrl: '', position: 'END' },
+                ],
+            };
+
         case StepLayoutType.BLOCKS:
             return {
                 blocks: [],

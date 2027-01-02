@@ -745,6 +745,126 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
             ],
         },
     ],
+    [DayPattern.PATTERN_17]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.GRID_5 },
+                    ],
+                },
+                {
+                    order: 2,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.LETTER_CARDS },
+                    ],
+                },
+                {
+                    order: 3,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.ARCH_LETTER },
+                        { order: 3, layoutType: StepLayoutType.GRID_5 },
+                        { order: 4, layoutType: StepLayoutType.PICTURE_WORD },
+                    ],
+                },
+                {
+                    order: 4,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.GRID_3 },
+                    ],
+                },
+            ],
+        },
+    ],
+    [DayPattern.PATTERN_18]: [
+        {
+            order: 1,
+            phaseType: PhaseType.LEARNING,
+            steps: [
+                {
+                    order: 1,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.LETTER_CARDS },
+                    ],
+                },
+                {
+                    order: 2,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.LETTER_TRAIN },
+                        { order: 3, layoutType: StepLayoutType.PICTURE_WORD },
+                        { order: 4, layoutType: StepLayoutType.PICTURE_WORD },
+                        { order: 5, layoutType: StepLayoutType.PICTURE_WORD },
+                    ],
+                },
+                {
+                    order: 3,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.LETTER_TRAIN },
+                        { order: 3, layoutType: StepLayoutType.PICTURE_WORD },
+                        { order: 4, layoutType: StepLayoutType.PICTURE_WORD },
+                        { order: 5, layoutType: StepLayoutType.PICTURE_WORD },
+                    ],
+                },
+                {
+                    order: 4,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.LETTER_TRAIN },
+                        { order: 3, layoutType: StepLayoutType.PICTURE_WORD },
+                        { order: 4, layoutType: StepLayoutType.PICTURE_WORD },
+                        { order: 5, layoutType: StepLayoutType.PICTURE_WORD },
+                    ],
+                },
+                {
+                    order: 5,
+                    phaseType: PhaseType.LEARNING,
+                    layoutType: StepLayoutType.BLOCKS,
+                    previewImageUrl: null,
+                    blocks: [
+                        { order: 1, layoutType: StepLayoutType.BANNER },
+                        { order: 2, layoutType: StepLayoutType.LETTER_TRAIN },
+                        { order: 3, layoutType: StepLayoutType.PICTURE_WORD },
+                        { order: 4, layoutType: StepLayoutType.PICTURE_WORD },
+                        { order: 5, layoutType: StepLayoutType.PICTURE_WORD },
+                    ],
+                },
+            ],
+        },
+    ],
 };
 
 /**
@@ -783,4 +903,6 @@ export const DAY_PATTERN_DEFAULT_PHASES: Record<DayPattern, PhaseType[]> = {
     [DayPattern.PATTERN_14]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
     [DayPattern.PATTERN_15]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
     [DayPattern.PATTERN_16]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
+    [DayPattern.PATTERN_17]: [PhaseType.LEARNING],
+    [DayPattern.PATTERN_18]: [PhaseType.LEARNING],
 };

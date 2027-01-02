@@ -181,8 +181,12 @@ const EXACT_VALIDATION_TRANSLATIONS: Readonly<Record<string, string>> = {
     'Part color must be one of: GREEN, RED, BLUE.': 'يجب أن يكون لون الجزء واحداً من: الأخضر أو الأحمر أو الأزرق.',
 
     'Day pattern is required.': 'نمط اليوم مطلوب.',
+    'Pattern must be a valid DayPattern (PATTERN_1 through PATTERN_18).':
+        'يجب اختيار نمط يوم صحيح (من النمط 1 إلى النمط 18).',
     'Pattern must be a valid DayPattern (PATTERN_1 through PATTERN_16).':
         'يجب اختيار نمط يوم صحيح (من النمط 1 إلى النمط 16).',
+    'data.position must be one of: START, MIDDLE, END.':
+        'يجب أن يكون موضع الحرف واحداً من: البداية (START) أو الوسط (MIDDLE) أو النهاية (END).',
     'Phase type is required.': 'نوع المرحلة مطلوب.',
     'phaseType is required.': 'نوع المرحلة مطلوب.',
     'Phase type must be LEARNING, EXAMPLES, or TRAINING.':

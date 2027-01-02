@@ -3,6 +3,7 @@ import { BannerVariant } from './step-layout.types.js';
 import { isArabicText, isEnglishText } from '../../common/validators/language-text.validator.js';
 
 const VALID_BANNER_VARIANTS: ReadonlySet<string> = new Set(Object.values(BannerVariant));
+const VALID_LETTER_POSITIONS: ReadonlySet<string> = new Set(['START', 'MIDDLE', 'END']);
 
 /** Layouts that belong to the GRID family (share the same data shape). */
 const GRID_LAYOUTS: ReadonlySet<string> = new Set([
@@ -58,6 +59,14 @@ export function validateStepLayoutData(
             return validateTileGroupsData(data);
         case StepLayoutType.SYLLABLE_WORD_PAIRS:
             return validateSyllableWordPairsData(data);
+        case StepLayoutType.LETTER_CARDS:
+            return validateLetterCardsData(data);
+        case StepLayoutType.ARCH_LETTER:
+            return validateArchLetterData(data);
+        case StepLayoutType.PICTURE_WORD:
+            return validatePictureWordData(data);
+        case StepLayoutType.LETTER_TRAIN:
+            return validateLetterTrainData(data);
         case StepLayoutType.BLOCKS:
             return validateBlocksData(data, 0);
         default:
@@ -810,6 +819,115 @@ function validateGridData(data: Record<string, unknown>): ValidationResult {
                 valid: false,
                 message: `data.items[${i}].audioUrl must be a non-empty string when provided.`,
             };
+        }
+    }
+
+    return { valid: true };
+}
+
+// ─── LETTER-CARDS validator ───────────────────────────────────────────────────
+function validateLetterCardsData(data: Record<string, unknown>): ValidationResult {
+    if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
+        return { valid: false, message: 'data.title must be a non-empty string when provided.' };
+    }
+    if (!Array.isArray(data.items) || data.items.length === 0) {
+        return { valid: false, message: 'data.items is required and must be a non-empty array.' };
+    }
+
+    for (let i = 0; i < data.items.length; i++) {
+        const item = data.items[i];
+        if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+            return { valid: false, message: `data.items[${i}] must be an object.` };
+        }
+        const rec = item as Record<string, unknown>;
+        if (typeof rec.text !== 'string' || rec.text.trim() === '') {
+            return { valid: false, message: `data.items[${i}].text is required and must be a non-empty string.` };
+        }
+        if (rec.audioUrl !== undefined && (typeof rec.audioUrl !== 'string' || rec.audioUrl.trim() === '')) {
+            return { valid: false, message: `data.items[${i}].audioUrl must be a non-empty string when provided.` };
+        }
+        if (rec.labelAr !== undefined) {
+            if (typeof rec.labelAr !== 'string' || rec.labelAr.trim() === '') {
+                return { valid: false, message: `data.items[${i}].labelAr must be a non-empty string when provided.` };
+            }
+            if (!isArabicText(rec.labelAr)) {
+                return { valid: false, message: `data.items[${i}].labelAr must contain Arabic text only.` };
+            }
+        }
+        if (rec.labelEn !== undefined) {
+            if (typeof rec.labelEn !== 'string' || rec.labelEn.trim() === '') {
+                return { valid: false, message: `data.items[${i}].labelEn must be a non-empty string when provided.` };
+            }
+            if (!isEnglishText(rec.labelEn)) {
+                return { valid: false, message: `data.items[${i}].labelEn must contain English text only.` };
+            }
+        }
+        if (rec.isCurrent !== undefined && typeof rec.isCurrent !== 'boolean') {
+            return { valid: false, message: `data.items[${i}].isCurrent must be a boolean when provided.` };
+        }
+    }
+
+    return { valid: true };
+}
+
+// ─── ARCH-LETTER validator ────────────────────────────────────────────────────
+function validateArchLetterData(data: Record<string, unknown>): ValidationResult {
+    if (typeof data.text !== 'string' || data.text.trim() === '') {
+        return { valid: false, message: 'data.text is required and must be a non-empty string.' };
+    }
+    if (data.audioUrl !== undefined && (typeof data.audioUrl !== 'string' || data.audioUrl.trim() === '')) {
+        return { valid: false, message: 'data.audioUrl must be a non-empty string when provided.' };
+    }
+    return { valid: true };
+}
+
+// ─── PICTURE-WORD validator ───────────────────────────────────────────────────
+function validatePictureWordData(data: Record<string, unknown>): ValidationResult {
+    if (typeof data.text !== 'string' || data.text.trim() === '') {
+        return { valid: false, message: 'data.text is required and must be a non-empty string.' };
+    }
+    if (data.audioUrl !== undefined && (typeof data.audioUrl !== 'string' || data.audioUrl.trim() === '')) {
+        return { valid: false, message: 'data.audioUrl must be a non-empty string when provided.' };
+    }
+    if (data.imageUrl !== undefined && (typeof data.imageUrl !== 'string' || data.imageUrl.trim() === '')) {
+        return { valid: false, message: 'data.imageUrl must be a non-empty string when provided.' };
+    }
+    if (data.position !== undefined) {
+        if (typeof data.position !== 'string' || !VALID_LETTER_POSITIONS.has(data.position.trim().toUpperCase())) {
+            return {
+                valid: false,
+                message: 'data.position must be one of: START, MIDDLE, END.',
+            };
+        }
+    }
+    return { valid: true };
+}
+
+// ─── LETTER-TRAIN validator ───────────────────────────────────────────────────
+function validateLetterTrainData(data: Record<string, unknown>): ValidationResult {
+    if (!Array.isArray(data.items) || data.items.length === 0) {
+        return { valid: false, message: 'data.items is required and must be a non-empty array.' };
+    }
+
+    for (let i = 0; i < data.items.length; i++) {
+        const item = data.items[i];
+        if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+            return { valid: false, message: `data.items[${i}] must be an object.` };
+        }
+        const rec = item as Record<string, unknown>;
+        if (typeof rec.text !== 'string' || rec.text.trim() === '') {
+            return { valid: false, message: `data.items[${i}].text is required and must be a non-empty string.` };
+        }
+        if (rec.audioUrl !== undefined && (typeof rec.audioUrl !== 'string' || rec.audioUrl.trim() === '')) {
+            return { valid: false, message: `data.items[${i}].audioUrl must be a non-empty string when provided.` };
+        }
+        if (rec.position !== undefined) {
+            if (typeof rec.position !== 'string' || !VALID_LETTER_POSITIONS.has(rec.position.trim().toUpperCase())) {
+                return {
+                    valid: false,
+                    message: `data.items[${i}].position must be one of: START, MIDDLE, END.`,
+                };
+            }
         }
     }
 

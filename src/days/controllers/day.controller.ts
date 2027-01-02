@@ -520,7 +520,7 @@ export class DayController {
     @ApiOperation({
         summary: 'Get day patterns and their allowed layouts with sample data (optionally filtered by partId)',
         description:
-            'Returns all 16 day patterns (`PATTERN_1`–`PATTERN_16`) by default, or filters by optional `partId` query parameter (Part 2 -> `PATTERN_1`–`PATTERN_7`, Part 3 -> `PATTERN_8`–`PATTERN_16`).',
+            'Returns all 18 day patterns (`PATTERN_1`–`PATTERN_18`) by default, or filters by optional `partId` query parameter (Part 1 -> `PATTERN_17`–`PATTERN_18`, Part 2 -> `PATTERN_1`–`PATTERN_7`, Part 3 -> `PATTERN_8`–`PATTERN_16`).',
     })
     @ApiResponse({
         status: 200,
