@@ -317,7 +317,7 @@ export class AuthService {
             };
         }
 
-        assertNotOtpBlocked(user, lang);
+        assertOtpResendAllowed(user, lang);
 
         // Generate fresh 4-digit OTP code & 5 minutes expiry
         const resetOtp = this.generateOtp();

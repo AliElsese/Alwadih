@@ -6,7 +6,7 @@ import { User } from '../schemas/user.schema.js';
 export const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
 export const OTP_MAX_FAILED_ATTEMPTS = 5;
 export const OTP_BLOCK_DURATION_MS = 60 * 60 * 1000; // 1 hour
-export const OTP_RESEND_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes
+export const OTP_RESEND_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes (900 seconds)
 
 /**
  * Checks whether the user is currently blocked from OTP operations.
@@ -35,7 +35,7 @@ export function assertNotOtpBlocked(
 }
 
 /**
- * Enforces a 2-minute cooldown between consecutive OTP resend requests (and checks block status).
+ * Enforces a 15-minute cooldown between consecutive OTP resend requests (and checks block status).
  */
 export function assertOtpResendAllowed(
     user: User,
@@ -47,10 +47,15 @@ export function assertOtpResendAllowed(
         const elapsedMs = Date.now() - new Date(user.otpLastSentAt).getTime();
         if (elapsedMs < OTP_RESEND_COOLDOWN_MS) {
             const remainingSeconds = Math.ceil((OTP_RESEND_COOLDOWN_MS - elapsedMs) / 1000);
+            const remainingMinutes = Math.ceil(remainingSeconds / 60);
             const message =
-                lang === AppLanguage.AR
-                    ? `يرجى الانتظار ${remainingSeconds} ثانية قبل طلب رمز تحقق جديد.`
-                    : `Please wait ${remainingSeconds} second(s) before requesting a new verification code.`;
+                remainingSeconds >= 60
+                    ? lang === AppLanguage.AR
+                        ? `يرجى الانتظار ${remainingMinutes} دقيقة قبل طلب رمز تحقق جديد.`
+                        : `Please wait ${remainingMinutes} minute(s) before requesting a new verification code.`
+                    : lang === AppLanguage.AR
+                        ? `يرجى الانتظار ${remainingSeconds} ثانية قبل طلب رمز تحقق جديد.`
+                        : `Please wait ${remainingSeconds} second(s) before requesting a new verification code.`;
             throw new HttpException(message, HttpStatus.TOO_MANY_REQUESTS);
         }
     }

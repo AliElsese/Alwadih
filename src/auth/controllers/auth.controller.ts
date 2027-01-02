@@ -30,7 +30,7 @@ export class AuthController {
         summary: 'Register a new user account',
         description:
             'Creates a pending unverified user account (`isVerified: false`) and emails a random 4-digit OTP (5-minute TTL). ' +
-            'If an unverified account already exists for the same email, enforces the 2-minute resend cooldown, updates details, invalidates the prior OTP, and issues a fresh OTP. ' +
+            'If an unverified account already exists for the same email, enforces the 15-minute resend cooldown, updates details, invalidates the prior OTP, and issues a fresh OTP. ' +
             'Verified accounts are never modified or downgraded (returns 400).',
     })
     @ApiResponse({
@@ -42,12 +42,12 @@ export class AuthController {
                 requiresVerification: true,
                 email: 'user@example.com',
                 otpExpiresInSeconds: 300,
-                resendCooldownSeconds: 120,
+                resendCooldownSeconds: 900,
             },
         },
     })
     @ApiErrorResponse(400, 'Verified account already exists or validation failed.', 'An account with this email address already exists.', 'Bad Request')
-    @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
+    @ApiErrorResponse(429, 'Resend cooldown active (15 minutes) or account temporarily blocked (1 hour).', 'Please wait 15 minute(s) before requesting a new verification code.', 'Too Many Requests')
     async signup(
         @Body() signupData: SignupDto,
         @Language() lang: AppLanguage,
@@ -86,7 +86,7 @@ export class AuthController {
         summary: 'Resend account verification OTP (unverified account recovery)',
         description:
             'Generates and emails a fresh random 4-digit verification OTP (5-minute TTL, invalidating any prior code) for an existing unverified user account. ' +
-            'Enforces a 2-minute cooldown and 1-hour block policy. Returns a neutral response for unknown or already-verified emails to prevent account enumeration and never downgrades verified accounts.',
+            'Enforces a 15-minute cooldown and 1-hour block policy. Returns a neutral response for unknown or already-verified emails to prevent account enumeration and never downgrades verified accounts.',
     })
     @ApiResponse({
         status: 201,
@@ -95,12 +95,12 @@ export class AuthController {
             example: {
                 message: 'If an unverified account exists for this email, a new verification code has been sent.',
                 otpExpiresInSeconds: 300,
-                resendCooldownSeconds: 120,
+                resendCooldownSeconds: 900,
             },
         },
     })
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
-    @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
+    @ApiErrorResponse(429, 'Resend cooldown active (15 minutes) or account temporarily blocked (1 hour).', 'Please wait 15 minute(s) before requesting a new verification code.', 'Too Many Requests')
     async resendOtp(
         @Body() resendOtpData: ResendOtpDto,
         @Language() lang: AppLanguage,
@@ -145,7 +145,7 @@ export class AuthController {
     @ApiOperation({
         summary: 'Request password reset OTP (Step 1)',
         description:
-            'Generates and emails a 4-digit password reset OTP (5-minute TTL) if an active account exists for the email. Returns a neutral response to prevent account enumeration.',
+            'Generates and emails a 4-digit password reset OTP (5-minute TTL) if an active account exists for the email. Enforces a 15-minute cooldown between requests and returns a neutral response to prevent account enumeration.',
     })
     @ApiResponse({
         status: 201,
@@ -154,7 +154,7 @@ export class AuthController {
             example: {
                 message: 'If an account exists for this email, a password reset code has been sent.',
                 otpExpiresInSeconds: 300,
-                resendCooldownSeconds: 120,
+                resendCooldownSeconds: 900,
             },
         },
     })
@@ -171,7 +171,7 @@ export class AuthController {
     @ApiOperation({
         summary: 'Resend password reset OTP',
         description:
-            'Regenerates a fresh 4-digit password reset OTP with a 5-minute expiry if an active account exists. Enforces a 2-minute cooldown and returns a neutral response to prevent account enumeration.',
+            'Regenerates a fresh 4-digit password reset OTP with a 5-minute expiry if an active account exists. Enforces a 15-minute cooldown and returns a neutral response to prevent account enumeration.',
     })
     @ApiResponse({
         status: 201,
@@ -180,12 +180,12 @@ export class AuthController {
             example: {
                 message: 'If an account exists for this email, a password reset code has been sent.',
                 otpExpiresInSeconds: 300,
-                resendCooldownSeconds: 120,
+                resendCooldownSeconds: 900,
             },
         },
     })
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
-    @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
+    @ApiErrorResponse(429, 'Resend cooldown active (15 minutes) or account temporarily blocked (1 hour).', 'Please wait 15 minute(s) before requesting a new verification code.', 'Too Many Requests')
     async resendResetOtp(
         @Body() resendResetOtpData: ResendOtpDto,
         @Language() lang: AppLanguage,
@@ -258,7 +258,7 @@ export class AuthController {
                 requiresOtp: true,
                 email: 'user@example.com',
                 otpExpiresInSeconds: 300,
-                resendCooldownSeconds: 120,
+                resendCooldownSeconds: 900,
             },
         },
     })
@@ -337,7 +337,7 @@ export class AuthController {
     @ApiValidationErrorResponse(['Please provide a valid email address.'])
     @ApiErrorResponse(401, 'Account not verified.', 'Account is not verified. Please verify your email before logging in.', 'Unauthorized')
     @ApiErrorResponse(404, 'Account not found.', 'Account not found with the provided email.', 'Not Found')
-    @ApiErrorResponse(429, 'Resend cooldown active (2 minutes) or account temporarily blocked (1 hour).', 'Please wait 120 second(s) before requesting a new verification code.', 'Too Many Requests')
+    @ApiErrorResponse(429, 'Resend cooldown active (15 minutes) or account temporarily blocked (1 hour).', 'Please wait 15 minute(s) before requesting a new verification code.', 'Too Many Requests')
     async resendLoginOtp(
         @Body() resendOtpData: ResendOtpDto,
         @Language() lang: AppLanguage,
