@@ -95,7 +95,7 @@ export class StepController {
     @Get('layout-samples')
     @ApiOperation({
         summary: 'Get sample payloads for all step layout types',
-        description: 'Returns example `data` structures for all 14 supported `StepLayoutType` values.',
+        description: 'Returns example `data` structures for all 20 supported `StepLayoutType` values.',
     })
     @ApiResponse({
         status: 200,

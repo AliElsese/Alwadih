@@ -1637,11 +1637,15 @@ export class DayService {
             case StepLayoutType.RULE_CARD:
             case StepLayoutType.LETTER_FORMS_WORD_BUILDER:
             case StepLayoutType.TILE_GROUPS:
+            case StepLayoutType.LETTER_CARDS:
+            case StepLayoutType.ARCH_LETTER:
+            case StepLayoutType.LETTER_TRAIN:
                 return AudioFolder.LETTERS;
             case StepLayoutType.PARTS_TO_WORD:
             case StepLayoutType.TRANSFORM_TABLE:
             case StepLayoutType.NOTEBOOK_PAIRS:
             case StepLayoutType.SYLLABLE_WORD_PAIRS:
+            case StepLayoutType.PICTURE_WORD:
                 return AudioFolder.WORDS;
             default:
                 return AudioFolder.GENERAL;

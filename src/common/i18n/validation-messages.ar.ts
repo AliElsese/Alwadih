@@ -311,6 +311,9 @@ const EXACT_FIELD_LABELS_AR: Readonly<Record<string, string>> = {
     'data.syllableLabel': 'عنوان المقطع',
     'data.wordLabel': 'عنوان الكلمة',
     'data.table': 'عرض الجدول',
+    'data.text': 'النص',
+    'data.imageUrl': 'رابط الصورة',
+    'data.position': 'موضع الحرف',
 };
 
 const WORD_BUILDER_PART_LABELS_AR: Readonly<Record<string, string>> = {
@@ -328,6 +331,7 @@ function formatFieldPathAr(path: string): string {
     let m: RegExpMatchArray | null;
 
     // BLOCKS
+    if ((m = path.match(/^data\.blocks\[(\d+)\]\.heading$/))) return `العنوان في البلوك ${Number(m[1]) + 1}`;
     if ((m = path.match(/^data\.blocks\[(\d+)\]\.tabNameAr$/))) return `اسم التبويب بالعربية في البلوك ${Number(m[1]) + 1}`;
     if ((m = path.match(/^data\.blocks\[(\d+)\]\.tabNameEn$/))) return `اسم التبويب بالإنجليزية في البلوك ${Number(m[1]) + 1}`;
     if ((m = path.match(/^data\.blocks\[(\d+)\]\.layoutType$/))) return `نوع التخطيط في البلوك ${Number(m[1]) + 1}`;
@@ -352,6 +356,10 @@ function formatFieldPathAr(path: string): string {
     if ((m = path.match(/^data\.points\[(\d+)\]$/))) return `النقطة ${Number(m[1]) + 1}`;
 
     // QURAN-EXAMPLES
+    if ((m = path.match(/^data\.items\[(\d+)\]\.labelAr$/))) return `العنوان بالعربية في العنصر ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.items\[(\d+)\]\.labelEn$/))) return `العنوان بالإنجليزية في العنصر ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.items\[(\d+)\]\.isCurrent$/))) return `تحديد الحرف الحالي في العنصر ${Number(m[1]) + 1}`;
+    if ((m = path.match(/^data\.items\[(\d+)\]\.position$/))) return `موضع الحرف في العنصر ${Number(m[1]) + 1}`;
     if ((m = path.match(/^data\.examples\[(\d+)\]\.text$/))) return `النص في المثال ${Number(m[1]) + 1}`;
     if ((m = path.match(/^data\.examples\[(\d+)\]\.surah$/))) return `رقم السورة في المثال ${Number(m[1]) + 1}`;
     if ((m = path.match(/^data\.examples\[(\d+)\]\.ayah$/))) return `رقم الآية في المثال ${Number(m[1]) + 1}`;

@@ -782,9 +782,15 @@ export const DAY_PATTERN_TEMPLATES: Record<DayPattern, PatternPhaseTemplate[]> =
                         { order: 4, layoutType: StepLayoutType.PICTURE_WORD },
                     ],
                 },
+            ],
+        },
+        {
+            order: 2,
+            phaseType: PhaseType.TRAINING,
+            steps: [
                 {
                     order: 4,
-                    phaseType: PhaseType.LEARNING,
+                    phaseType: PhaseType.TRAINING,
                     layoutType: StepLayoutType.BLOCKS,
                     previewImageUrl: null,
                     blocks: [
@@ -903,6 +909,6 @@ export const DAY_PATTERN_DEFAULT_PHASES: Record<DayPattern, PhaseType[]> = {
     [DayPattern.PATTERN_14]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
     [DayPattern.PATTERN_15]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
     [DayPattern.PATTERN_16]: [PhaseType.LEARNING, PhaseType.EXAMPLES],
-    [DayPattern.PATTERN_17]: [PhaseType.LEARNING],
+    [DayPattern.PATTERN_17]: [PhaseType.LEARNING, PhaseType.TRAINING],
     [DayPattern.PATTERN_18]: [PhaseType.LEARNING],
 };

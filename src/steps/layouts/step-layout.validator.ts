@@ -431,9 +431,6 @@ function validateQuranExamplesData(data: Record<string, unknown>): ValidationRes
     if (data.title !== undefined && (typeof data.title !== 'string' || data.title.trim() === '')) {
         return { valid: false, message: 'data.title must be a non-empty string when provided.' };
     }
-    if (data.heading !== undefined && (typeof data.heading !== 'string' || data.heading.trim() === '')) {
-        return { valid: false, message: 'data.heading must be a non-empty string when provided.' };
-    }
     if (!Array.isArray(data.examples) || data.examples.length === 0) {
         return { valid: false, message: 'data.examples is required and must be a non-empty array.' };
     }

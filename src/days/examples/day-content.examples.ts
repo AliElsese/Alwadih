@@ -1293,7 +1293,7 @@ export const dayContentPatternExamples: Record<DayPattern, DayContentSwaggerExam
                     },
                 },
                 {
-                    phaseType: PhaseType.LEARNING,
+                    phaseType: PhaseType.TRAINING,
                     layoutType: StepLayoutType.BLOCKS,
                     order: 4,
                     data: {

@@ -100,7 +100,6 @@ export function getEmptyLayoutData(layoutType: StepLayoutType): Record<string, u
         case StepLayoutType.QURAN_EXAMPLES:
             return {
                 title: '',
-                heading: '',
                 examples: [{ text: '', surah: 1, ayah: 1, target: 'mushaf', audioUrl: '' }],
             };
 
